@@ -7,7 +7,8 @@
   <meta name="description" content="Target is a free, offline habit and goal tracker for Android and iPhone. Set daily targets like wake up by 7:00 or run 5 km, log them with a tap, and see streaks, hit rates and charts. Samsung Health ticks fitness targets automatically.">
   <meta name="author" content="Rachit Ratnam Mudaliar">
   <link rel="canonical" href="https://rachitratnammudaliar.github.io/Target-Habit-Goal-Tracker/">
-  <meta name="theme-color" content="#4F46E5">
+  <meta name="theme-color" content="#f3f3fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0c24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Target">
   <meta property="og:title" content="Target: habit and goal tracker for Android and iPhone, with Samsung Health">
@@ -18,85 +19,115 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234F46E5'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='700' font-size='34' text-anchor='middle' fill='white'%3ET%3C/text%3E%3C/svg%3E">
-  <style>
-@font-face{font-family:"Inter Display";src:url("/assets/fonts/inter-display-500.woff") format("woff");font-weight:500;font-display:swap}
+  <link rel="preload" href="fonts/bricolage-800.woff" as="font" type="font/woff" crossorigin>
+  <style>@font-face{font-family:"Inter Display";src:url("/assets/fonts/inter-display-500.woff") format("woff");font-weight:500;font-display:swap}
 @font-face{font-family:"Inter Display";src:url("/assets/fonts/inter-display-600.woff") format("woff");font-weight:600;font-display:swap}
-@font-face{font-family:"Lora";src:url("/assets/fonts/lora-italic-var.woff") format("woff");font-weight:400 700;font-style:italic;font-display:swap}
-:root{
-  --accent:#4F46E5;--accent-deep:#312E81;--accent-soft:#E8E7FD;
-  --paper:#f7f8f6;--surface:#fff;--ink:#121614;--graphite:#4d5651;--rule:#e2e6e3;
-  --on-accent:#fff;--shadow:0 30px 70px -35px rgba(10,20,15,.45);
-  --sans:"Inter Display",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --serif:"Lora",ui-serif,Georgia,serif;
-  --max:72rem;--gutter:clamp(1rem,4vw,2.5rem);color-scheme:light;
-}
-@media (prefers-color-scheme:dark){:root{
-  --accent:#B4B0FF;--accent-soft:#1C1B3A;--paper:#0b0e0d;--surface:#141917;--ink:#eef2ef;
-  --graphite:#a9b3ad;--rule:#26302b;--on-accent:#0b0e0d;--shadow:0 30px 70px -35px rgba(0,0,0,.9);color-scheme:dark}}
+@font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage-800.woff") format("woff");font-weight:800;font-display:swap}
+:root{--accent:#4F46E5;--accent-soft:#e3e1fc;--paper:#f3f3fb;--surface:#fff;--ink:#131236;--graphite:#4d4d78;--rule:#d3d3ea;--on-accent:#fff;--sun:#ff6a1a;--focus:#4F46E5;--band-bg:#1d1a63;--band-fg:#f2f1ff;--band-muted:#c3c1f0;--band-link:#ffb48a;--sans:"Inter Display",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Bricolage Grotesque","Inter Display",ui-sans-serif,system-ui,sans-serif;--max:72rem;--gutter:clamp(1rem,4vw,2.5rem);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--accent:#a5a0ff;--accent-soft:#25236b;--paper:#0d0c24;--surface:#161538;--ink:#efeefe;--graphite:#aeaed8;--rule:#2a2960;--on-accent:#0d0c24;--sun:#ff8a3d;--focus:#a5a0ff;--band-bg:#161538;--band-fg:#efeefe;--band-muted:#aeaed8;--band-link:#ffb48a;color-scheme:dark}}
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:500 1.0625rem/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:.25rem}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
-.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--surface);padding:.5rem 1rem;z-index:9}
-header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--rule)}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--surface);color:var(--ink);padding:.5rem 1rem;z-index:9}
+header.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--rule)}
 .top .wrap{display:flex;align-items:center;gap:1rem;min-height:4rem}
 .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;font-weight:600;font-size:1.15rem}
 .icon{width:2.1rem;height:2.1rem;border-radius:.6rem;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:600}
 nav.links{margin-left:auto;display:flex;gap:1.25rem;font-size:.95rem}
-nav.links a{text-decoration:none;color:var(--graphite)}nav.links a:hover{color:var(--ink)}
+nav.links a{text-decoration:none;color:var(--graphite)}
+nav.links a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:.3em}
 @media (max-width:720px){nav.links{display:none}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.75rem 1.4rem;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid transparent;transition:transform .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.75rem 1.4rem;font-weight:600;text-decoration:none;border:2px solid transparent;transition:transform .15s}
 .btn:hover{transform:translateY(-1px)}
-.btn-main{background:var(--accent);color:var(--on-accent);box-shadow:0 14px 30px -14px var(--accent)}
-.btn-line{border-color:var(--rule);background:var(--surface)}
+.btn-main{background:var(--accent);color:var(--on-accent)}
+.btn-line{border-color:var(--ink);background:transparent;color:var(--ink)}
 .btn-small{min-height:2.4rem;padding:.45rem 1rem;font-size:.92rem}
-.hero{padding:clamp(2.5rem,7vw,5rem) 0 3rem}
-.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(2rem,5vw,4rem);align-items:center}
-@media (max-width:860px){.hero .wrap{grid-template-columns:1fr}}
-.kicker{display:inline-block;font-size:.85rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:.3rem .8rem;border-radius:999px}
-h1{font-size:clamp(2.3rem,5.4vw,4rem);line-height:1.05;letter-spacing:-.035em;margin:1rem 0 1.1rem;font-weight:600}
-h1 em,h2 em{font-family:var(--serif);font-weight:500;color:var(--accent)}
+.hero{padding:clamp(2.5rem,7vw,5rem) 0 3rem;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(2rem,5vw,4rem);align-items:center}
+@media (max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+em{font-style:normal}
 .lead{font-size:1.15rem;color:var(--graphite);max-width:36rem;margin:0 0 1.75rem}
 .actions{display:flex;flex-wrap:wrap;gap:.75rem}
 .note{font-size:.9rem;color:var(--graphite);margin-top:1rem}
-.phone{justify-self:center;width:min(300px,78vw);aspect-ratio:9/20;border-radius:2.4rem;padding:.65rem;background:#111;box-shadow:var(--shadow);transform:rotate(2deg)}
-.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:1.85rem}
+.visual{position:relative;justify-self:center;width:min(440px,92vw)}
+.phone img{width:100%;height:auto;aspect-ratio:9/20;object-fit:cover;object-position:top}
 section{padding:clamp(3rem,7vw,5rem) 0;scroll-margin-top:4rem}
-h2{font-size:clamp(1.8rem,3.6vw,2.6rem);letter-spacing:-.03em;line-height:1.1;margin:0 0 .6rem;font-weight:600}
 .sub{color:var(--graphite);max-width:40rem;margin:0 0 2.25rem}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
-@media (max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.grid{grid-template-columns:1fr}}
-.card{background:var(--surface);border:1px solid var(--rule);border-radius:1.4rem;padding:1.4rem}
-.card .e{font-size:1.6rem;line-height:1}
-.card h3{margin:.8rem 0 .35rem;font-size:1.08rem;letter-spacing:-.01em}
-.card p{margin:0;color:var(--graphite);font-size:.97rem;line-height:1.55}
+.card h3{margin:0 0 .35rem}
+.card p{margin:0;color:var(--graphite);line-height:1.55}
 .shots{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.5rem var(--gutter) 1.5rem;margin:0 calc(var(--gutter)*-1)}
 .shots figure{flex:0 0 auto;width:min(230px,62vw);margin:0;scroll-snap-align:start}
-.shots img{border-radius:1.4rem;border:1px solid var(--rule);box-shadow:var(--shadow);aspect-ratio:9/20;object-fit:cover;width:100%;height:auto;background:var(--surface)}
+.shots img{aspect-ratio:9/20;object-fit:cover;width:100%;height:auto;background:var(--surface)}
 .shots figcaption{font-size:.85rem;color:var(--graphite);margin-top:.6rem}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 @media (max-width:760px){.two{grid-template-columns:1fr}}
-.steps{margin:.75rem 0 0;padding-left:1.2rem;color:var(--graphite)}.steps li{margin:.35rem 0}
-.steps b{color:var(--ink)}
-.band{background:var(--accent-soft)}
-.priv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.steps{margin:.75rem 0 0;padding-left:1.2rem;color:var(--graphite)}.steps li{margin:.35rem 0}.steps b{color:var(--ink)}
+.priv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem 1rem}
 @media (max-width:900px){.priv{grid-template-columns:1fr 1fr}}@media (max-width:520px){.priv{grid-template-columns:1fr}}
-.priv div{border-top:2px solid var(--accent);padding-top:.9rem}
 .priv h3{margin:0 0 .3rem;font-size:1.02rem}.priv p{margin:0;color:var(--graphite);font-size:.95rem}
-.maker{display:grid;grid-template-columns:auto 1fr;gap:clamp(1.25rem,4vw,2.5rem);align-items:center}
-@media (max-width:640px){.maker{grid-template-columns:1fr}}
-.maker img{width:clamp(120px,22vw,180px);height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid var(--surface);box-shadow:var(--shadow)}
-.maker p{color:var(--graphite);margin:.5rem 0}
+.maker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(1.25rem,4vw,2.5rem);align-items:center}
+@media (max-width:640px){.maker{grid-template-columns:minmax(0,1fr)}}
+.maker img{width:clamp(120px,22vw,180px);height:auto;aspect-ratio:1;object-fit:cover}
+.maker p{margin:.5rem 0}
 .maker .actions{margin-top:1.25rem}
 .other{display:flex;align-items:center;gap:1rem;text-decoration:none;margin-top:1rem}
 .other .icon{width:2.6rem;height:2.6rem}
+.band{background:var(--band-bg);color:var(--band-fg)}
+.band .sub,.band .note,.band .maker p{color:var(--band-muted)}
+.band a:not(.btn){color:var(--band-link)}
+.band .steps,.band .steps b{color:inherit}
+.band .btn-line{border-color:var(--band-fg);color:var(--band-fg)}
+.band .btn-main{background:var(--band-fg);color:var(--band-bg)}
 footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--graphite);font-size:.9rem}
 footer .wrap{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;justify-content:space-between}
 footer a{color:var(--graphite)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.band .card{background:var(--surface);color:var(--ink)}
+.band .card a:not(.btn){color:var(--accent)}
+.band a.card{color:var(--ink)}
+.band .card .btn-main{background:var(--accent);color:var(--on-accent)}
+.band .card .btn-line{border-color:var(--ink);color:var(--ink)}
+.band .card .sub,.band .card p{color:var(--graphite)}
+
+html,body{overflow-x:clip}
+h1,h2,h3{text-wrap:balance;overflow-wrap:break-word;min-width:0}
+.btn:active,.card:active,nav.links a:active{transform:translateY(1px)}
+:root{--brand-duedial:#0B5FA5;--brand-kitch:#2E6B3A;--brand-target:#4F46E5;--on-brand:#ffffff;--on-kicker:#101a3a}
+.icon.b-duedial{background:var(--brand-duedial);color:var(--on-brand)}.icon.b-kitch{background:var(--brand-kitch);color:var(--on-brand)}.icon.b-target{background:var(--brand-target);color:var(--on-brand)}
+.osub{color:var(--graphite);font-size:.95rem}
+
+:root{color-scheme:light dark}
+a,button,.btn{touch-action:manipulation}
+.tag,.receipt,.rings,.streak,.dial,.shots figcaption,.grid .card b,.priv b{font-variant-numeric:tabular-nums}
+
+.btn{border-radius:999px}
+.kicker{display:inline-block;font-weight:600;font-size:.85rem;background:var(--sun);color:var(--on-kicker);padding:.35rem .9rem;border-radius:999px}
+h1,h2{font-family:var(--display);font-weight:800}
+h1{font-size:clamp(2.7rem,7vw,5.2rem);line-height:.96;letter-spacing:-.035em;margin:1.1rem 0 1.1rem}
+h2{font-size:clamp(2rem,4.4vw,3.2rem);letter-spacing:-.03em;line-height:1;margin:0 0 .7rem}
+.visual{aspect-ratio:1/1.18}
+.rings{position:absolute;right:-14%;top:-2%;width:94%;height:auto}
+.rings .r1{fill:var(--accent-soft)}.rings .r2{fill:var(--surface);stroke:var(--ink);stroke-width:3}.rings .r3{fill:var(--accent)}.rings .r4{fill:var(--sun)}
+.visual .phone{position:absolute;left:3%;bottom:0;width:54%;border:3px solid var(--ink);border-radius:2rem;padding:.4rem;background:var(--surface)}
+.visual .phone img{border-radius:1.55rem}
+.streak{position:absolute;right:0;bottom:6%;background:var(--surface);color:var(--ink);border:3px solid var(--ink);border-radius:1.1rem;padding:.8rem .9rem}
+.streak .dots{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem}
+.streak i{display:block;width:.95rem;height:.95rem;border-radius:50%;border:2px solid var(--ink)}
+.streak .y{background:var(--accent)}.streak .l{background:var(--sun)}.streak .r{border-style:dashed}
+.streak p{margin:.6rem 0 0;font-size:.74rem;line-height:1.2;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));gap:1rem}
+.grid .card{background:var(--surface);border:3px solid var(--ink);border-radius:1.3rem;padding:1.3rem}
+.grid .card::before{content:"";display:block;width:1.1rem;height:1.1rem;border-radius:.3rem;background:var(--sun);margin-bottom:.9rem}
+.grid .card h3{font-size:1.1rem}
+.two .card{border:3px solid var(--ink);border-radius:1.3rem;padding:1.4rem}
+.shots img{border:3px solid var(--ink);border-radius:1.6rem}
+.priv div{border-top:5px solid var(--sun);padding-top:.9rem}
+.maker img{border-radius:50%;border:4px solid var(--sun)}
+.other.card{border:3px solid var(--ink);border-radius:1.3rem;padding:1rem}
 </style>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -160,7 +191,7 @@ footer a{color:var(--graphite)}
     <section class="hero" aria-labelledby="h1">
       <div class="wrap">
         <div>
-          <span class="kicker">Habit and goal tracker · Android and iPhone · Free</span>
+          <span class="kicker">Habit and goal tracker for Android and iPhone, free</span>
           <h1 id="h1">Hit your <em>daily targets,</em> and see it.</h1>
           <p class="lead">Wake up by 7:00. At the library by 9:00. Run 5 km. 10,000 steps. Log each one with a tap, or let Samsung Health tick it for you, and watch your streaks and hit rate grow.</p>
           <div class="actions">
@@ -169,7 +200,7 @@ footer a{color:var(--graphite)}
           </div>
           <p class="note">Works fully offline. No account, no ads, no tracking. Open source on <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker">GitHub</a>.</p>
         </div>
-        <div class="phone"><img src="img/home.webp" width="540" height="1200" alt="Today: targets, a progress ring and streaks" fetchpriority="high"></div>
+        <div class="visual"><svg class="rings" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle class="r1" cx="200" cy="200" r="195"/><circle class="r2" cx="200" cy="200" r="150"/><circle class="r3" cx="200" cy="200" r="105"/><circle class="r4" cx="200" cy="200" r="55"/></svg><div class="phone"><img src="img/home.webp" width="540" height="1200" alt="Today: targets, a progress ring and streaks" fetchpriority="high"></div><div class="streak" aria-hidden="true"><div class="dots"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="l"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="r"></i><i class="y"></i><i class="y"></i><i class="l"></i></div><p>done, late, rest day</p></div></div>
       </div>
     </section>
 
@@ -178,18 +209,18 @@ footer a{color:var(--graphite)}
         <h2 id="features-h">Everything it does, <em>offline.</em></h2>
         <p class="sub">Made for everyday use: a few taps, clear numbers, nothing to set up.</p>
         <div class="grid">
-        <article class="card"><div class="e" aria-hidden="true">⏰</div><h3>By a time</h3><p>&quot;Wake up by 7:00.&quot; Tap ✓ Now and it saves the time: on time is a hit, after is late.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">🏃</div><h3>Samsung Health</h3><p>Steps, running distance, active time and calories tick your targets by themselves, read on your phone through Health Connect.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">🔥</div><h3>Streaks</h3><p>Current and best streak for every target. Rest days and skipped days never break one.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">📊</div><h3>Hit rate</h3><p>How often you hit your targets over 7, 30 or 90 days, with a bar for every day.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">🟩</div><h3>Heatmaps</h3><p>A calendar for each target: done, late, missed, skipped or a rest day, at a glance.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">📈</div><h3>Charts that mean something</h3><p>Your wake-up times against 7:00, your km against the goal, your gym days each week.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">📅</div><h3>Fits your timetable</h3><p>Run 3 times a week on any days. Library by 10:00 on Tuesday, 13:00 on Thursday. Class moved? Change just today&#x27;s time.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">⏸️</div><h3>Pause and notes</h3><p>Pause a target for a holiday or exams without breaking the streak, and add a note to any day.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">📱</div><h3>Home-screen widget</h3><p>Today&#x27;s targets on your Android home screen, with a one-tap ✓.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">🚶</div><h3>Move, your way</h3><p>Walking, running and steps count together: 10 km or 13,500 steps. 60% is partly achieved, 80% satisfied, 100% done, 130% overachieved.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">🎓</div><h3>Hours that add up</h3><p>Log study hours, or set 15 hours a week in any amounts on any days.</p></article>
-        <article class="card"><div class="e" aria-hidden="true">🗓️</div><h3>Weekly and monthly summary</h3><p>Targets hit against last week, totals, best and toughest day, and a Share button. Clear old history whenever you like.</p></article>
+        <article class="card"><h3>By a time</h3><p>“Wake up by 7:00.” Tap ✓ Now and it saves the time: on time is a hit, after is late.</p></article>
+        <article class="card"><h3>Samsung Health</h3><p>Steps, running distance, active time and calories tick your targets by themselves, read on your phone through Health Connect.</p></article>
+        <article class="card"><h3>Streaks</h3><p>Current and best streak for every target. Rest days and skipped days never break one.</p></article>
+        <article class="card"><h3>Hit rate</h3><p>How often you hit your targets over 7, 30 or 90 days, with a bar for every day.</p></article>
+        <article class="card"><h3>Heatmaps</h3><p>A calendar for each target: done, late, missed, skipped or a rest day, at a glance.</p></article>
+        <article class="card"><h3>Charts that mean something</h3><p>Your wake-up times against 7:00, your km against the goal, your gym days each week.</p></article>
+        <article class="card"><h3>Fits your timetable</h3><p>Run 3 times a week on any days. Library by 10:00 on Tuesday, 13:00 on Thursday. Class moved? Change just today&#x27;s time.</p></article>
+        <article class="card"><h3>Pause and notes</h3><p>Pause a target for a holiday or exams without breaking the streak, and add a note to any day.</p></article>
+        <article class="card"><h3>Home-screen widget</h3><p>Today&#x27;s targets on your Android home screen, with a one-tap ✓.</p></article>
+        <article class="card"><h3>Move, your way</h3><p>Walking, running and steps count together: 10 km or 13,500 steps. 60% is partly achieved, 80% satisfied, 100% done, 130% overachieved.</p></article>
+        <article class="card"><h3>Hours that add up</h3><p>Log study hours, or set 15 hours a week in any amounts on any days.</p></article>
+        <article class="card"><h3>Weekly and monthly summary</h3><p>Targets hit against last week, totals, best and toughest day, and a Share button. Clear old history whenever you like.</p></article>
         </div>
       </div>
     </section>
@@ -213,7 +244,7 @@ footer a{color:var(--graphite)}
     <section id="download" class="band" aria-labelledby="download-h">
       <div class="wrap">
         <h2 id="download-h">Download Target</h2>
-        <p class="sub">Free. Get the latest version from GitHub. It isn't in an app store yet, so your phone asks you to confirm the first time. Updates install over the old version and keep your data.</p>
+        <p class="sub">Free. Get the latest version from GitHub. It isn’t in an app store yet, so your phone asks you to confirm the first time. Updates install over the old version and keep your data.</p>
         <div class="two">
           <article class="card">
             <h3>Android 8.0 and newer</h3>
@@ -221,7 +252,7 @@ footer a{color:var(--graphite)}
               <li>Open <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/releases/latest"><b>the latest release</b></a> on your phone and tap <b>Target-…-Android.apk</b>.</li>
               <li>Open the file. If asked, allow your browser or Files app to <b>install unknown apps</b>.</li>
               <li>If Play Protect warns about an unknown developer, tap <b>More details → Install anyway</b>.</li>
-              <li>Samsung Galaxy: if it's blocked, turn off <b>Auto Blocker</b> in Security and privacy, install, then turn it back on.</li>
+              <li>Samsung Galaxy: if it’s blocked, turn off <b>Auto Blocker</b> in Security and privacy, install, then turn it back on.</li>
             </ol>
             <p style="margin-top:1rem"><a class="btn btn-main btn-small" href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/releases/latest">Get the Android app</a></p>
           </article>
@@ -243,7 +274,7 @@ footer a{color:var(--graphite)}
     <section id="privacy" aria-labelledby="privacy-h">
       <div class="wrap">
         <h2 id="privacy-h">Your data <em>never leaves</em> your phone</h2>
-        <p class="sub">No servers to trust, because there aren't any. <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/blob/main/PRIVACY.md">Read the privacy policy</a>.</p>
+        <p class="sub">No servers to trust, because there aren’t any. <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/blob/main/PRIVACY.md">Read the privacy policy</a>.</p>
         <div class="priv">
         <div><h3>No internet</h3><p>The app has no internet permission at all.</p></div>
         <div><h3>Only on your phone</h3><p>Targets and history stay in the app&#x27;s private storage.</p></div>
@@ -260,9 +291,9 @@ footer a{color:var(--graphite)}
           <img src="/assets/img/rachit-ratnam-mudaliar.webp" width="180" height="180" alt="Rachit Ratnam Mudaliar" loading="lazy">
           <div>
             <h2 id="maker-h">Made by Rachit Ratnam Mudaliar</h2>
-            <p>I'm a Software Systems student at Kauno Kolegija in Kaunas, Lithuania, and a developer who builds and publishes his own apps. I grew up in Birsinghpur Pali, Madhya Pradesh, India, spent two years at a military school in Dehradun, and have been curious about how computers work since I was four.</p>
+            <p>I’m a Software Systems student at Kauno Kolegija in Kaunas, Lithuania, and a developer who builds and publishes his own apps. I grew up in Birsinghpur Pali, Madhya Pradesh, India, spent two years at a military school in Dehradun, and have been curious about how computers work since I was four.</p>
             <p>I build apps I use myself: offline, private and free. Target is one of them; all of my published apps and their code are on my GitHub.</p>
-            <p>You might also have seen me in <a href="https://www.instagram.com/p/DeyyslujT05/?img_index=5" rel="noopener">Kauno Kolegija's library campaign</a> on the college's Instagram.</p>
+            <p>You might also have seen me in <a href="https://www.instagram.com/p/DeyyslujT05/?img_index=5" rel="noopener">Kauno Kolegija’s library campaign</a> on the college’s Instagram.</p>
             <p><b>Coming next:</b> Cohort Hub, my university academic project at Kauno Kolegija. It brings Moodle, the class calendar, the student portal and Gmail together in one web app, launching December 2026.</p>
             <div class="actions">
               <a class="btn btn-main btn-small" href="https://rachitratnammudaliar.github.io/">About me</a>
@@ -272,12 +303,12 @@ footer a{color:var(--graphite)}
               <a class="btn btn-line btn-small" href="mailto:rachit.work@protonmail.com">Email</a>
             </div>
             <a class="other card" href="https://rachitratnammudaliar.github.io/Duedial/">
-              <span class="icon" style="background:#0B5FA5;color:#fff" aria-hidden="true">D</span>
-              <span><b>Also by Rachit: Duedial</b><br><span style="color:var(--graphite);font-size:.95rem">Subscription tracker for Android and iPhone →</span></span>
+              <span class="icon b-duedial" aria-hidden="true">D</span>
+              <span><b>Also by Rachit: Duedial</b><br><span class="osub">Subscription tracker for Android and iPhone</span></span>
             </a>
             <a class="other card" href="https://rachitratnammudaliar.github.io/Kitchtally/">
-              <span class="icon" style="background:#2E6B3A;color:#fff" aria-hidden="true">K</span>
-              <span><b>Also by Rachit: Kitchtally</b><br><span style="color:var(--graphite);font-size:.95rem">Pantry and grocery tracker for Android and iPhone →</span></span>
+              <span class="icon b-kitch" aria-hidden="true">K</span>
+              <span><b>Also by Rachit: Kitchtally</b><br><span class="osub">Pantry and grocery tracker for Android and iPhone</span></span>
             </a>
           </div>
         </div>
@@ -287,8 +318,8 @@ footer a{color:var(--graphite)}
 
   <footer>
     <div class="wrap">
-      <span>© 2026 <a href="https://rachitratnammudaliar.github.io/">Rachit Ratnam Mudaliar</a> · MIT licence</span>
-      <span><a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker">Source code</a> · <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/blob/main/CHANGELOG.md">What's new</a> · <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/blob/main/PRIVACY.md">Privacy</a></span>
+      <span>© 2026 <a href="https://rachitratnammudaliar.github.io/">Rachit Ratnam Mudaliar</a> | MIT licence</span>
+      <span><a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker">Source code</a> | <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/blob/main/CHANGELOG.md">What’s new</a> | <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/blob/main/PRIVACY.md">Privacy</a></span>
     </div>
   </footer>
 </body>
