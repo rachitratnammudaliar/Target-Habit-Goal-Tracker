@@ -9,7 +9,7 @@ class BackupStore(private val db: AppDatabase) {
     suspend fun read(): Backup.Contents {
         val a = db.academic()
         return Backup.Contents(
-            db.dao().targets(), db.dao().logs(), a.courses(), a.assessments(), a.lessons(), a.lessonMarks(), a.studySessions(), a.goals(),
+            db.dao().targets(), db.dao().logs(), a.courses(), a.assessments(), a.lessons(), a.lessonMarks(), a.studySessions(), a.goals(), a.picks(),
         )
     }
 
@@ -41,6 +41,12 @@ class BackupStore(private val db: AppDatabase) {
             a.insert(s.copy(id = 0, courseId = course))
         }
         c.goals.forEach { g -> a.insert(g.copy(id = 0, courseId = g.courseId?.let { courseIds[it] }, targetId = g.targetId?.let { targetIds[it] })) }
+        // Days that already have a pick here keep it; the file's pick is only added for free days.
+        val taken = a.picks().map { it.epochDay }.toMutableSet()
+        c.picks.forEach { p ->
+            val course = courseIds[p.courseId] ?: return@forEach
+            if (taken.add(p.epochDay)) a.putPick(p.copy(id = 0, courseId = course))
+        }
         c.targets.size to c.courses.size
     }
 }

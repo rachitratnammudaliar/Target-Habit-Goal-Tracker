@@ -111,6 +111,23 @@ data class StudySession(
 )
 
 /**
+ * The one subject and topic to study on a day (app 2.2.0). One row per day; choosing again replaces it.
+ * [doneAt] is null until it is ticked.
+ */
+@Entity(
+    tableName = "study_picks",
+    foreignKeys = [ForeignKey(entity = Course::class, parentColumns = ["id"], childColumns = ["courseId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index(value = ["epochDay"], unique = true), Index("courseId")],
+)
+data class StudyPick(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val courseId: Long,
+    val topic: String,
+    val doneAt: Long? = null,
+)
+
+/**
  * A daily or long-term goal. Progress is always computed from courses and targets, never typed in.
  * [threshold] is in hundredths (grades: 8 = 800; percentages: 80% = 8000 basis points; hours: 10 h = 1000).
  */
@@ -148,6 +165,9 @@ interface AcademicDao {
     @Query("SELECT * FROM study_sessions ORDER BY startMillis DESC")
     fun observeStudy(): Flow<List<StudySession>>
 
+    @Query("SELECT * FROM study_picks ORDER BY epochDay DESC")
+    fun observePicks(): Flow<List<StudyPick>>
+
     @Query("SELECT * FROM goals ORDER BY sortOrder, createdAt")
     fun observeGoals(): Flow<List<GoalEntity>>
 
@@ -182,6 +202,12 @@ interface AcademicDao {
     @Insert suspend fun insert(session: StudySession): Long
     @Update suspend fun update(session: StudySession)
     @Query("DELETE FROM study_sessions WHERE id = :id") suspend fun deleteSession(id: Long)
+
+    @Query("SELECT * FROM study_picks") suspend fun picks(): List<StudyPick>
+    @Query("SELECT * FROM study_picks WHERE epochDay = :day") suspend fun pick(day: Long): StudyPick?
+    /** One pick per day: choosing again replaces it. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putPick(pick: StudyPick): Long
+    @Query("DELETE FROM study_picks WHERE epochDay = :day") suspend fun clearPick(day: Long)
 
     @Insert suspend fun insert(goal: GoalEntity): Long
     @Update suspend fun update(goal: GoalEntity)

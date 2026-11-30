@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+
+Android only.
+
+- **Study focus:** pick one subject and one topic for each day on the Today screen. Tick it when it is done, or start the study timer from the card; ticking stops the timer for that course and the time counts toward your study hours. You can choose a topic from the unfinished rows of the course's grading table, or type your own
+- Study focus picks are saved in backups and added when you import one, without replacing a day that already has a pick
+
 ## 2.1.1
 
 Android only.

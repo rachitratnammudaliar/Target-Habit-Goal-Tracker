@@ -126,6 +126,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                         vm, s, today, healthNote, snackbar,
                         lessonCard = { LessonCard(academic, today, now) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
                         courseCard = { CourseTodayCard(academic) { route = "course:$it" } },
+                        pickCard = { d -> StudyPickCard(vm, academic, d, today) },
                         onSettings = { route = "settings" }, onAdd = { route = "edit:0" }, onEdit = { route = "edit:$it" }, padding = padding,
                     )
                     Tab.WEEK -> WeekScreen(s, academic, today, padding, onReview = { route = "review" })

@@ -250,6 +250,15 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+/** Version 5 -> 6 (app 2.2.0): one subject and topic to study each day. Only adds. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `study_picks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `courseId` INTEGER NOT NULL, `topic` TEXT NOT NULL, `doneAt` INTEGER, FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_study_picks_epochDay` ON `study_picks` (`epochDay`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_picks_courseId` ON `study_picks` (`courseId`)")
+    }
+}
+
 /** Version 2 -> 3 (app 1.2.0): weekly totals, like 15 hours of study a week. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -258,8 +267,8 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
 }
 
 @Database(
-    entities = [Habit::class, Entry::class, Course::class, Assessment::class, Lesson::class, LessonMark::class, StudySession::class, GoalEntity::class],
-    version = 5,
+    entities = [Habit::class, Entry::class, Course::class, Assessment::class, Lesson::class, LessonMark::class, StudySession::class, GoalEntity::class, StudyPick::class],
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -268,7 +277,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "target.db"
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         @Volatile
         private var instance: AppDatabase? = null

@@ -8,6 +8,7 @@ import com.rachitratnammudaliar.target.data.GoalEntity
 import com.rachitratnammudaliar.target.data.Habit
 import com.rachitratnammudaliar.target.data.Lesson
 import com.rachitratnammudaliar.target.data.LessonMark
+import com.rachitratnammudaliar.target.data.StudyPick
 import com.rachitratnammudaliar.target.data.StudySession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -65,6 +66,21 @@ class BackupTest {
         )
         val back = Backup.decode(Backup.encode(c))
         assertEquals(c, back)
+    }
+
+    @Test
+    fun studyPicksRoundTripAndBrokenOnesAreSkipped() {
+        val course = Course(id = 9, name = "Programming", createdAt = 7)
+        val picks = listOf(StudyPick(epochDay = 20010, courseId = 9, topic = "Binary trees", doneAt = 55), StudyPick(epochDay = 20011, courseId = 9, topic = "Recursion"))
+        val c = Backup.Contents(targets = emptyList(), entries = emptyList(), courses = listOf(course), picks = picks)
+        assertEquals(picks, Backup.decode(Backup.encode(c)).picks)
+
+        val back = Backup.decode(
+            """{"format":"target-backup","version":3,"targets":[],"courses":[{"ref":1,"name":"Maths"}],
+               "picks":[{"epochDay":5,"course":1,"topic":"  Limits "},{"epochDay":5,"course":1,"topic":"Duplicate day"},
+                        {"epochDay":6,"course":1,"topic":""},{"epochDay":7,"course":99,"topic":"No such course"},{"course":1,"topic":"No day"}]}""",
+        )
+        assertEquals(listOf("Limits"), back.picks.map { it.topic })
     }
 
     @Test

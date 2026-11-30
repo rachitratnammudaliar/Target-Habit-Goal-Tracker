@@ -171,4 +171,17 @@ class MigrationJvmTest {
         }
         assertEquals(expected.sorted(), SCHEMA_4_TABLES.sorted())
     }
+
+    @Test
+    fun studyPicksMigrationMatchesTheExportedSchema() {
+        val schema = JSONObject(File("schemas/com.rachitratnammudaliar.target.data.AppDatabase/6.json").readText()).getJSONObject("database")
+        val entities = schema.getJSONArray("entities")
+        val e = (0 until entities.length()).map { entities.getJSONObject(it) }.single { it.getString("tableName") == "study_picks" }
+        val expected = mutableListOf(e.getString("createSql").replace("\${TABLE_NAME}", "study_picks"))
+        val indices = e.getJSONArray("indices")
+        for (j in 0 until indices.length()) expected += indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", "study_picks")
+        val src = File("src/main/java/com/rachitratnammudaliar/target/data/Data.kt").readText()
+        val block = src.substringAfter("MIGRATION_5_6").substringBefore("/** Version 2 -> 3")
+        expected.forEach { sql -> assertEquals(sql, true, block.contains(sql)) }
+    }
 }

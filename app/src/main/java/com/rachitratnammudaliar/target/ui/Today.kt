@@ -126,6 +126,7 @@ fun TodayScreen(
     snackbar: SnackbarHostState,
     lessonCard: @Composable () -> Unit = {},
     courseCard: @Composable () -> Unit = {},
+    pickCard: @Composable (LocalDate) -> Unit = {},
     onSettings: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (Long) -> Unit,
@@ -175,6 +176,8 @@ fun TodayScreen(
         }
 
         if (day == today) item(key = "lesson") { lessonCard() }
+
+        item(key = "pick") { pickCard(day) }
 
         item(key = "summary") { SummaryCard(state, day, today, score) }
 

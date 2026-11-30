@@ -8,6 +8,7 @@ import com.rachitratnammudaliar.target.data.GoalEntity
 import com.rachitratnammudaliar.target.data.Habit
 import com.rachitratnammudaliar.target.data.Lesson
 import com.rachitratnammudaliar.target.data.LessonMark
+import com.rachitratnammudaliar.target.data.StudyPick
 import com.rachitratnammudaliar.target.data.StudySession
 import com.rachitratnammudaliar.target.domain.AssessmentStatus
 import com.rachitratnammudaliar.target.domain.DayTimes
@@ -41,6 +42,7 @@ object Backup {
         val lessonMarks: List<LessonMark> = emptyList(),
         val study: List<StudySession> = emptyList(),
         val goals: List<GoalEntity> = emptyList(),
+        val picks: List<StudyPick> = emptyList(),
     )
 
     fun encode(targets: List<Habit>, entries: List<Entry>): String = encode(Contents(targets, entries))
@@ -95,6 +97,10 @@ object Backup {
         c.study.filter { it.courseId in courseIds }.forEach { s ->
             study.put(JSONObject().put("course", s.courseId).put("startMillis", s.startMillis).putOpt("endMillis", s.endMillis).put("epochDay", s.epochDay))
         }
+        val picks = JSONArray()
+        c.picks.filter { it.courseId in courseIds }.forEach { p ->
+            picks.put(JSONObject().put("epochDay", p.epochDay).put("course", p.courseId).put("topic", p.topic).put("doneAt", p.doneAt ?: JSONObject.NULL))
+        }
         val goals = JSONArray()
         c.goals.forEach { g ->
             goals.put(
@@ -106,6 +112,7 @@ object Backup {
         return JSONObject().put("format", FORMAT).put("version", VERSION)
             .put("targets", t).put("logs", l).put("courses", courses).put("assessments", assessments)
             .put("lessons", lessons).put("lessonMarks", marks).put("study", study).put("goals", goals)
+            .put("picks", picks)
             .toString(2)
     }
 
@@ -234,9 +241,16 @@ object Backup {
                 archived = o.optBoolean("archived", false), createdAt = o.optLong("createdAt", System.currentTimeMillis()),
             )
         }
-        return Contents(targets, entries, courses, assessments, lessons, marks, study, goals)
+        val picks = rows("picks").mapNotNull { o ->
+            val course = o.optLong("course", -1)
+            val topic = o.optString("topic").trim()
+            if (course !in courseRefs || topic.isEmpty() || !o.has("epochDay")) return@mapNotNull null
+            StudyPick(epochDay = o.getLong("epochDay"), courseId = course, topic = topic.take(MAX_TOPIC), doneAt = o.longOrNull("doneAt"))
+        }.distinctBy { it.epochDay }
+        return Contents(targets, entries, courses, assessments, lessons, marks, study, goals, picks)
     }
 
+    const val MAX_TOPIC = 80
     private val SCHEDULES = setOf("WEEKDAY", "WEEKEND", "CUSTOM")
     private val MARKS = setOf("DONE", "MISSED")
     private val HORIZONS = setOf("DAILY", "LONG")
