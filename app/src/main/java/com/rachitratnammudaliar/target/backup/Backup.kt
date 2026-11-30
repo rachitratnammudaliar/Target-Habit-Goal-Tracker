@@ -16,6 +16,7 @@ import com.rachitratnammudaliar.target.domain.Grades
 import com.rachitratnammudaliar.target.domain.HealthSource
 import com.rachitratnammudaliar.target.domain.Kind
 import com.rachitratnammudaliar.target.domain.LogType
+import com.rachitratnammudaliar.target.domain.Times
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -131,7 +132,7 @@ object Backup {
                 emoji = o.optString("emoji", "🎯").ifBlank { "🎯" }.take(8),
                 kind = Kind.fromName(o.optString("kind")).name,
                 goalValue = num("goalValue", 1.0).takeIf { it > 0 } ?: 1.0,
-                timeMinutes = o.optInt("timeMinutes", 420).coerceIn(0, 1439),
+                timeMinutes = o.optInt("timeMinutes", 420).coerceIn(0, Times.MAX - 1),
                 unit = o.optString("unit").take(20),
                 days = o.optInt("days", Days.ALL).coerceIn(0, Days.ALL).takeIf { it != 0 } ?: Days.ALL,
                 health = HealthSource.fromName(o.optString("health")).name,

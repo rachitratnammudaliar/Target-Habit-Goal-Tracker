@@ -115,4 +115,11 @@ class PlannerTest {
         val days = (0..6).map { start.plusDays(it.toLong()) }.filter { d -> Planner.eventsOn(d, listOf(shower), emptyList(), emptyList(), s).isNotEmpty() }
         assertEquals(listOf(start, start.plusDays(3), start.plusDays(6)), days)
     }
+
+    @Test
+    fun aTimeAfterMidnightHappensTheNextMorning() {
+        val zone = ZoneId.of("Europe/Vilnius")
+        assertEquals(java.time.ZonedDateTime.of(2026, 11, 29, 2, 0, 0, 0, zone).toInstant(), Planner.instant(LocalDate.of(2026, 11, 28), 26 * 60, zone))
+        assertEquals(java.time.ZonedDateTime.of(2026, 11, 28, 23, 45, 0, 0, zone).toInstant(), Planner.instant(LocalDate.of(2026, 11, 28), 23 * 60 + 45, zone))
+    }
 }

@@ -108,4 +108,10 @@ class BackupTest {
         val old = """{"format":"target-backup","version":3,"targets":[{"ref":1,"name":"Gym","kind":"CHECK","startDay":20000}],"logs":[]}"""
         assertEquals(0, Backup.decode(old).targets.single().everyDays)
     }
+
+    @Test
+    fun aBedtimeAfterMidnightSurvives() {
+        val bed = Habit(id = 1, name = "In bed", kind = "BY_TIME", timeMinutes = 23 * 60 + 45, dayTimes = "5=1560;6=1560", startDay = 20000, createdAt = 1)
+        assertEquals(listOf(bed), Backup.decode(Backup.encode(listOf(bed), emptyList())).targets)
+    }
 }

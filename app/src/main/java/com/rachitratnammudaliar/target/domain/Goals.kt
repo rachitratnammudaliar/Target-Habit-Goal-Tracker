@@ -151,7 +151,7 @@ object DayTimes {
     fun parse(text: String): Map<Int, Int> = text.split(';').mapNotNull { part ->
         val (d, m) = part.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
         val day = d.trim().toIntOrNull()?.takeIf { it in 1..7 } ?: return@mapNotNull null
-        val min = m.trim().toIntOrNull()?.takeIf { it in 0 until 24 * 60 } ?: return@mapNotNull null
+        val min = m.trim().toIntOrNull()?.takeIf { it in 0 until Times.MAX } ?: return@mapNotNull null
         day to min
     }.toMap()
 
@@ -159,6 +159,15 @@ object DayTimes {
 }
 
 object Times {
+    /**
+     * An evening target can end after midnight: "in bed by 02:00" is stored as 26:00 (1560), so a time
+     * logged at 01:30 for last night (25:30) is on time. Targets go up to 27:59.
+     */
+    const val MAX = 28 * 60
+
+    /** A time picked on the clock: before 04:00 it means after midnight, for the night before. */
+    fun afterMidnight(picked: Int, night: Boolean): Int = if (night && picked < Goals.NIGHT_CUTOFF) picked + 24 * 60 else picked
+
     /** 420 -> "07:00". */
     fun format(minutes: Int): String {
         val m = Math.floorMod(minutes, 24 * 60)

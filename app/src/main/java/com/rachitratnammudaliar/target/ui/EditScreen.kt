@@ -314,12 +314,12 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
                     dayTimes = DayTimes.format(if (weekendOwn) others + group.associate { it.value to m } else others)
                 }
                 if (weekdayDays.isNotEmpty()) {
-                    OutlinedButton(onClick = { pickTime(context, weekdayTime) { setGroup(weekdayDays, it) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = { pickTime(context, weekdayTime, night = kindValue == Kind.BY_TIME) { setGroup(weekdayDays, it) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text((if (weekendDays.isNotEmpty()) "Weekdays " else "") + (if (kindValue == Kind.BY_TIME) "by " else "at ") + Times.format(weekdayTime))
                     }
                 }
                 if (weekendDays.isNotEmpty()) {
-                    OutlinedButton(onClick = { pickTime(context, weekendTime) { setGroup(weekendDays, it) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = { pickTime(context, weekendTime, night = kindValue == Kind.BY_TIME) { setGroup(weekendDays, it) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text((if (weekdayDays.isNotEmpty()) "Weekend " else "") + (if (kindValue == Kind.BY_TIME) "by " else "at ") + Times.format(weekendTime))
                     }
                 }

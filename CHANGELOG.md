@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1
+
+Android only.
+
+- **Bedtimes after midnight:** an "in bed by" target can now be 02:00. Pick a time before 04:00 and it counts for the night before, so 01:30 logged after midnight is on time. Reminders for it come after midnight too
+
 ## 2.1.0
 
 Android only.

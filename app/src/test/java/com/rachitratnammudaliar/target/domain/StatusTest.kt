@@ -173,4 +173,18 @@ class StatusTest {
         assertEquals(Status.PENDING, DayRules.state(shower, emptyList(), sunday.plusDays(3), sunday.plusDays(3)).status)
         assertEquals(Status.OFF, DayRules.state(shower, emptyList(), sunday.minusDays(3), sunday.plusDays(3)).status)
     }
+
+    @Test
+    fun aBedtimeAfterMidnightCountsForTheNightBefore() {
+        // In bed by 02:00 is stored as 26:00; 01:30 is logged as 25:30.
+        val bed = Goal(Kind.BY_TIME, timeMinutes = 26 * 60, days = Days.ALL, startDay = start)
+        val onTime = st(bed, log(LogType.TIME, value = (25 * 60 + 30).toDouble()))
+        assertEquals(Status.DONE, onTime.status)
+        assertFalse(onTime.late)
+        assertTrue(st(bed, log(LogType.TIME, value = (26 * 60 + 10).toDouble())).late)
+        assertEquals(mapOf(5 to 26 * 60), DayTimes.parse("5=1560"))
+        assertEquals(26 * 60, Times.afterMidnight(2 * 60, night = true))
+        assertEquals(2 * 60, Times.afterMidnight(2 * 60, night = false))
+        assertEquals(7 * 60, Times.afterMidnight(7 * 60, night = true))
+    }
 }

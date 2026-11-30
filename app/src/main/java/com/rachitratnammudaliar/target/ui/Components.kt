@@ -121,6 +121,8 @@ fun pickDate(context: Context, date: java.time.LocalDate, min: java.time.LocalDa
     dialog.show()
 }
 
-fun pickTime(context: Context, minutes: Int, onPicked: (Int) -> Unit) {
-    TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, minutes / 60, minutes % 60, true).show()
+/** [night]: a time before 04:00 means after midnight, for the night before ("in bed by 02:00"). */
+fun pickTime(context: Context, minutes: Int, night: Boolean = false, onPicked: (Int) -> Unit) {
+    val shown = minutes % (24 * 60)
+    TimePickerDialog(context, { _, h, m -> onPicked(com.rachitratnammudaliar.target.domain.Times.afterMidnight(h * 60 + m, night)) }, shown / 60, shown % 60, true).show()
 }

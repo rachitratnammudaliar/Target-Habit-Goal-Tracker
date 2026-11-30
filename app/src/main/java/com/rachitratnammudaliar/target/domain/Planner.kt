@@ -45,7 +45,7 @@ object Planner {
      * (01:30 happens twice) it's the first one, so nothing fires twice.
      */
     fun instant(date: LocalDate, minutes: Int, zone: ZoneId): Instant =
-        ZonedDateTime.of(date, LocalTime.of(minutes / 60 % 24, minutes % 60), zone).toInstant()
+        ZonedDateTime.of(date.plusDays((minutes / (24 * 60)).toLong()), LocalTime.of(minutes % (24 * 60) / 60, minutes % 60), zone).toInstant()
 
     /** All events on [day] (wall-clock), unordered. */
     fun eventsOn(
