@@ -127,3 +127,48 @@ jobs:
           body_path: notes.md
           files: dist/*
           make_latest: true
+
+  # Only for the rebuild branch: saves the result and the error lines of each job on a separate
+  # branch called ci-report, so a failed build can be read without opening the Actions page.
+  report:
+    needs: [android, ios]
+    if: always() && github.ref == 'refs/heads/rebuild'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save build report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          mkdir -p report
+          {
+            echo "commit: $SHA"
+            echo "run: https://github.com/$REPO/actions/runs/$RUN_ID"
+            gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | "\(.name): \(.status) \(.conclusion)"'
+          } > report/summary.txt
+          for id in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name=="android" or .name=="ios") | .id'); do
+            gh api "repos/$REPO/actions/jobs/$id/logs" > "report/job-$id.log" 2>/dev/null || true
+            {
+              echo "== job $id =="
+              grep -E "^e: |^w: .*(Deprecat)|FAILED|error:|What went wrong|Execution failed|tests completed|BUILD " "report/job-$id.log" | sed -E 's/^[0-9T:.Z-]+ //' | head -150
+              echo "-- last 60 lines --"
+              tail -n 60 "report/job-$id.log" | sed -E 's/^[0-9T:.Z-]+ //'
+            } >> report/errors.txt
+            rm -f "report/job-$id.log"
+          done
+          cat report/summary.txt
+      - name: Push report
+        run: |
+          git config user.name "build report"
+          git config user.email "noreply@github.com"
+          git checkout --orphan ci-report
+          git rm -rf --quiet . || true
+          git add -f report
+          git commit -q -m "Build report for $SHA"
+          git push -q --force origin ci-report
