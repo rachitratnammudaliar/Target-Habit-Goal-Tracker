@@ -43,9 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rachitratnammudaliar.target.health.Health
 import com.rachitratnammudaliar.target.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
-import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 enum class Tab(val label: String, val icon: ImageVector) {
     TODAY("Today", Icons.Filled.CheckCircle),
@@ -54,18 +52,29 @@ enum class Tab(val label: String, val icon: ImageVector) {
     GOALS("Goals", Icons.Filled.Star),
 }
 
-/** The app: four tabs (Today, Week, Courses, Goals) plus Add, Settings and the target editor. */
+/** The app: four tabs (Today, Week, Courses, Goals) plus Add, and the screens they open. */
 @Composable
 fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
-    var route by rememberSaveable { mutableStateOf(startScreen) }
+    val tabNames = Tab.entries.map { it.name.lowercase() }
+    var route by rememberSaveable { mutableStateOf(if (startScreen in tabNames) "tabs" else startScreen) }
     var tab by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY) }
+    // A notification asked for a screen while the app was open.
+    androidx.compose.runtime.LaunchedEffect(startScreen) {
+        if (startScreen in tabNames) { tab = Tab.valueOf(startScreen.uppercase()); route = "tabs" } else if (startScreen != "today") route = startScreen
+    }
     var today by remember { mutableStateOf(LocalDate.now()) }
+    var now by remember { mutableStateOf(java.time.LocalTime.now()) }
+    var adding by remember { mutableStateOf(false) }
+    var newCourse by remember { mutableStateOf(false) }
+    var goalDialog by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 today = LocalDate.now()
+                now = java.time.LocalTime.now()
                 vm.refreshHealthStatus()
                 vm.syncHealth()
             }
@@ -73,39 +82,72 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // Roll over to the new day at midnight while the app is open.
+    // Roll over to the new day at midnight, and keep the lesson card current, while the app is open.
     LaunchedEffect(today) {
-        val now = LocalDateTime.now()
-        delay(Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay()).toMillis() + 1_000)
-        today = LocalDate.now()
+        while (true) {
+            delay(30_000)
+            now = java.time.LocalTime.now()
+            if (LocalDate.now() != today) today = LocalDate.now()
+        }
+    }
+    // Android 13+: ask once for notifications, so reminders and lesson prompts can show.
+    val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {
+        com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
+    }
+    LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !vm.prefs.askedNotifications) {
+            vm.prefs.askedNotifications = true
+            askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     val state by vm.state.collectAsStateWithLifecycle()
+    val academic by vm.academic.collectAsStateWithLifecycle()
     val connected by vm.healthConnected.collectAsStateWithLifecycle()
     val parts = route.split(":")
     val id = parts.getOrNull(1)?.toLongOrNull() ?: 0L
-    BackHandler(enabled = parts[0] == "edit" || parts[0] == "settings") { route = "tabs" }
+    BackHandler(enabled = route != "tabs") { route = if (parts[0] == "paste" && id != 0L) "course:$id" else "tabs" }
 
     when (parts[0]) {
         "edit" -> EditScreen(vm, state, id, onDone = { route = "tabs" })
-        "settings" -> SettingsScreen(vm, onBack = { route = "tabs" })
+        "settings" -> SettingsScreen(vm, onBack = { route = "tabs" }, onReliability = { route = "reliability" }, onTimetable = { route = "timetable" })
+        "reliability" -> ReliabilityScreen(onBack = { route = "settings" })
+        "timetable" -> TimetableScreen(vm, academic, onBack = { route = "tabs" })
+        "course" -> CourseScreen(vm, academic, id, onBack = { route = "tabs" }, onPaste = { route = "paste:$id" })
+        "paste" -> PasteScreen(vm, academic, id.takeIf { it != 0L }, onBack = { route = if (id != 0L) "course:$id" else "tabs" }, onDone = { route = "course:$it" })
+        "review" -> state?.let { ReviewScreen(it, academic, today, onBack = { route = "tabs" }) }
         else -> {
             val s = state
             val healthNote = if (s?.usesHealth == true) healthFallback(vm.health.status(), connected) else null
-            Tabs(tab, onTab = { tab = it }, onAdd = { route = "edit:0" }) { padding, snackbar ->
+            Tabs(tab, onTab = { tab = it }, onAdd = { adding = true }) { padding, snackbar ->
                 if (s == null) return@Tabs
                 when (tab) {
                     Tab.TODAY -> TodayScreen(
                         vm, s, today, healthNote, snackbar,
+                        lessonCard = { LessonCard(academic, today, now) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
+                        courseCard = { CourseTodayCard(academic) { route = "course:$it" } },
                         onSettings = { route = "settings" }, onAdd = { route = "edit:0" }, onEdit = { route = "edit:$it" }, padding = padding,
                     )
-                    Tab.WEEK -> ComingSoon("Week", "Targets done per day, the last 6 weeks, hit rate per target and study hours per course.", padding)
-                    Tab.COURSES -> ComingSoon("Courses", "Grading tables, paste import from Moodle, and what you need on the exam.", padding)
-                    Tab.GOALS -> ComingSoon("Goals", "Long-term and daily goals, worked out from your courses and targets.", padding)
+                    Tab.WEEK -> WeekScreen(s, academic, today, padding, onReview = { route = "review" })
+                    Tab.COURSES -> CoursesScreen(academic, today, padding, onOpen = { route = "course:$it" }, onPaste = { route = "paste:0" }, onTimetable = { route = "timetable" }, onNew = { newCourse = true })
+                    Tab.GOALS -> GoalsScreen(vm, s, academic, today, padding)
                 }
             }
         }
     }
+
+    if (adding) AddSheet(
+        onDismiss = { adding = false },
+        onTarget = { adding = false; route = "edit:0" },
+        onCourse = { adding = false; newCourse = true },
+        onPaste = { adding = false; route = "paste:0" },
+        onLesson = { adding = false; route = "timetable" },
+        onGoal = { adding = false; tab = Tab.GOALS; route = "tabs" },
+    )
+    if (newCourse) CourseDialog(com.rachitratnammudaliar.target.data.Course(name = ""), onDismiss = { newCourse = false }, onSave = { c ->
+        newCourse = false
+        vm.saveCourse(c) { route = "course:$it" }
+    })
 }
 
 /** What to say when fitness targets can't fill themselves; null when Samsung Health is connected. */
@@ -139,22 +181,10 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit, onAdd: () -> Unit, content: @Co
             }
         },
         floatingActionButton = {
-            if (tab == Tab.TODAY) FloatingActionButton(onClick = onAdd, containerColor = t.accent, contentColor = t.onAccent) {
+            if (tab != Tab.WEEK) FloatingActionButton(onClick = onAdd, containerColor = t.accent, contentColor = t.onAccent) {
                 Icon(Icons.Filled.Add, contentDescription = "Add")
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding -> content(padding, snackbar) }
-}
-
-@Composable
-private fun ComingSoon(title: String, text: String, padding: PaddingValues) {
-    val t = LocalTokens.current
-    Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, color = t.ink)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = t.muted)
-            Text("Coming in the next build.", style = MaterialTheme.typography.bodySmall, color = t.muted)
-        }
-    }
 }

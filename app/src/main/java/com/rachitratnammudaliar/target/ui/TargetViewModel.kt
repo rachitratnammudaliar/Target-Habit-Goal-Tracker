@@ -14,6 +14,7 @@ import com.rachitratnammudaliar.target.data.goal
 import com.rachitratnammudaliar.target.data.kindValue
 import com.rachitratnammudaliar.target.data.healthValue
 import com.rachitratnammudaliar.target.data.toLog
+import com.rachitratnammudaliar.target.data.toItem
 import com.rachitratnammudaliar.target.domain.Amounts
 import com.rachitratnammudaliar.target.domain.DayRules
 import com.rachitratnammudaliar.target.domain.DayState
@@ -73,12 +74,126 @@ sealed interface TapResult {
     data class StillDone(val amount: Double?) : TapResult
 }
 
+/** Courses, timetable, study time and goals, kept together like [TargetState]. */
+data class AcademicState(
+    val courses: List<com.rachitratnammudaliar.target.data.Course>,
+    val assessments: List<com.rachitratnammudaliar.target.data.Assessment>,
+    val lessons: List<com.rachitratnammudaliar.target.data.Lesson>,
+    val marks: List<com.rachitratnammudaliar.target.data.LessonMark>,
+    val study: List<com.rachitratnammudaliar.target.data.StudySession>,
+    val goals: List<com.rachitratnammudaliar.target.data.GoalEntity>,
+) {
+    val activeCourses = courses.filter { !it.archived }
+    fun course(id: Long?) = courses.firstOrNull { it.id == id }
+    fun table(courseId: Long) = assessments.filter { it.courseId == courseId }.sortedWith(compareBy({ it.sortOrder }, { it.id }))
+    fun summary(c: com.rachitratnammudaliar.target.data.Course) =
+        com.rachitratnammudaliar.target.domain.Grades.summary(table(c.id).map { it.toItem() }, c.target, c.floor)
+    fun mark(lessonId: Long, day: LocalDate): String? = marks.firstOrNull { it.lessonId == lessonId && it.epochDay == day.toEpochDay() }?.status
+    fun lessonsOn(day: LocalDate) = lessons.filter { !it.archived && it.weekday == day.dayOfWeek.value }.sortedBy { it.startMinutes }
+    val running: com.rachitratnammudaliar.target.data.StudySession? get() = study.firstOrNull { it.endMillis == null }
+
+    companion object {
+        val EMPTY = AcademicState(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+    }
+}
+
 class TargetViewModel(app: Application) : AndroidViewModel(app) {
     private val db = AppDatabase.get(app)
     private val dao = db.dao()
     val health = Health(app)
 
     val prefs = Prefs.get(app)
+
+    private val ac = db.academic()
+
+    val academic: StateFlow<AcademicState> = combine(
+        combine(ac.observeCourses(), ac.observeAssessments(), ac.observeLessons()) { c, a, l -> Triple(c, a, l) },
+        combine(ac.observeLessonMarks(), ac.observeStudy(), ac.observeGoals()) { m, st, g -> Triple(m, st, g) },
+    ) { x, y -> AcademicState(x.first, x.second, x.third, y.first, y.second, y.third) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AcademicState.EMPTY)
+
+    private fun replan() = com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(getApplication())
+
+    /* ---------- Timetable ---------- */
+
+    fun saveLesson(l: com.rachitratnammudaliar.target.data.Lesson) {
+        viewModelScope.launch { if (l.id == 0L) ac.insert(l) else ac.update(l); replan() }
+    }
+    fun deleteLesson(id: Long) { viewModelScope.launch { ac.deleteLesson(id); replan() } }
+    /** "Are you at the lesson?" Yes, No, or null to clear the answer. */
+    fun answerLesson(lessonId: Long, day: LocalDate, attended: Boolean?) {
+        viewModelScope.launch { com.rachitratnammudaliar.target.data.DayActions.answerLesson(db, lessonId, day, attended) }
+    }
+
+    /* ---------- Courses ---------- */
+
+    fun saveCourse(c: com.rachitratnammudaliar.target.data.Course, onSaved: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = if (c.id == 0L) ac.insert(c.copy(sortOrder = (ac.courses().maxOfOrNull { it.sortOrder } ?: 0) + 1)) else { ac.update(c); c.id }
+            onSaved(id)
+        }
+    }
+    fun deleteCourse(id: Long) { viewModelScope.launch { ac.deleteCourse(id); replan() } }
+    /** A pasted Moodle table, confirmed: the course and its rows in one go. */
+    fun importCourse(c: com.rachitratnammudaliar.target.data.Course, rows: List<com.rachitratnammudaliar.target.domain.PasteImport.Row>, onSaved: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = ac.insertCourse(
+                c.copy(sortOrder = (ac.courses().maxOfOrNull { it.sortOrder } ?: 0) + 1),
+                rows.map { com.rachitratnammudaliar.target.data.Assessment(courseId = 0, name = it.name, details = it.details, weight = it.weight, isExam = it.isExam) },
+            )
+            onSaved(id)
+        }
+    }
+    /** Adds pasted rows to an existing course, after its current rows. */
+    fun addRows(courseId: Long, rows: List<com.rachitratnammudaliar.target.domain.PasteImport.Row>) {
+        viewModelScope.launch {
+            val start = (ac.assessments(courseId).maxOfOrNull { it.sortOrder } ?: -1) + 1
+            ac.insertAssessments(rows.mapIndexed { i, r -> com.rachitratnammudaliar.target.data.Assessment(courseId = courseId, name = r.name, details = r.details, weight = r.weight, isExam = r.isExam, sortOrder = start + i) })
+        }
+    }
+    fun saveAssessment(a: com.rachitratnammudaliar.target.data.Assessment) {
+        viewModelScope.launch {
+            if (a.id == 0L) ac.insert(a.copy(sortOrder = (ac.assessments(a.courseId).maxOfOrNull { it.sortOrder } ?: -1) + 1)) else ac.update(a)
+            replan()
+        }
+    }
+    fun deleteAssessment(id: Long) { viewModelScope.launch { ac.deleteAssessment(id); replan() } }
+    /** New weights for a course's rows (basis points, same order), e.g. after "scale to 100%". */
+    fun setWeights(rows: List<com.rachitratnammudaliar.target.data.Assessment>) { viewModelScope.launch { ac.updateAssessments(rows) } }
+
+    /* ---------- Study timer ---------- */
+
+    /** Starts the timer for [courseId]; a timer already running for another course is stopped first. */
+    fun startStudy(courseId: Long) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            ac.runningSession()?.let { ac.update(it.copy(endMillis = now)) }
+            ac.insert(com.rachitratnammudaliar.target.data.StudySession(courseId = courseId, startMillis = now, epochDay = LocalDate.now().toEpochDay()))
+            com.rachitratnammudaliar.target.notify.StudyNotice.refresh(getApplication())
+        }
+    }
+    fun stopStudy() {
+        viewModelScope.launch {
+            ac.runningSession()?.let { ac.update(it.copy(endMillis = System.currentTimeMillis())) }
+            com.rachitratnammudaliar.target.notify.StudyNotice.refresh(getApplication())
+        }
+    }
+    /** Time studied added by hand, for a session the timer didn't catch. */
+    fun addStudy(courseId: Long, day: LocalDate, minutes: Int) {
+        if (minutes <= 0) return
+        viewModelScope.launch {
+            val start = day.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            ac.insert(com.rachitratnammudaliar.target.data.StudySession(courseId = courseId, startMillis = start, endMillis = start + minutes * 60_000L, epochDay = day.toEpochDay()))
+        }
+    }
+    fun deleteSession(id: Long) { viewModelScope.launch { ac.deleteSession(id) } }
+
+    /* ---------- Goals ---------- */
+
+    fun saveGoal(g: com.rachitratnammudaliar.target.data.GoalEntity) {
+        viewModelScope.launch { if (g.id == 0L) ac.insert(g.copy(sortOrder = (ac.goals().maxOfOrNull { it.sortOrder } ?: 0) + 1)) else ac.update(g) }
+    }
+    fun deleteGoal(id: Long) { viewModelScope.launch { ac.deleteGoal(id) } }
 
     val state: StateFlow<TargetState?> = combine(dao.observeTargets(), dao.observeLogs()) { t, l -> TargetState(t, l, prefs.rulesFrom) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -91,6 +206,7 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
     val healthConnected: StateFlow<Boolean> = _healthConnected.asStateFlow()
 
     fun saveTarget(target: Habit, onSaved: (Long) -> Unit = {}) {
+        replanSoon()
         viewModelScope.launch {
             val id = if (target.id == 0L) dao.insert(target.copy(sortOrder = dao.maxSort() + 1)) else {
                 dao.update(target)
@@ -102,6 +218,7 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteTarget(target: Habit) {
+        replanSoon()
         viewModelScope.launch { dao.delete(target) }
     }
 
@@ -177,6 +294,7 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pauses from [from] to [to], both included; those days count as skipped. */
     fun pause(target: Habit, from: LocalDate, to: LocalDate) {
+        replanSoon()
         viewModelScope.launch { dao.update(target.copy(pauseStart = from.toEpochDay(), pauseEnd = maxOf(from, to).toEpochDay())) }
     }
 
@@ -233,19 +351,8 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { markNow(target, day, status, value) }
     }
 
-    private suspend fun markNow(target: Habit, day: LocalDate, status: Status, value: Double? = null) {
-        val d = day.toEpochDay()
-        db.withTransaction {
-            marks.forEach { dao.deleteOfType(target.id, d, it.name) }
-            when (status) {
-                Status.DONE -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.DONE.name))
-                Status.PARTLY -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.PARTLY.name, value = (value ?: 0.0).coerceAtLeast(0.0)))
-                Status.MISSED -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.MISSED.name))
-                Status.SKIPPED -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.SKIP.name))
-                Status.PENDING, Status.OFF -> dao.deleteOfType(target.id, d, LogType.TIME.name)
-            }
-        }
-    }
+    private suspend fun markNow(target: Habit, day: LocalDate, status: Status, value: Double? = null) =
+        com.rachitratnammudaliar.target.data.DayActions.mark(db, target.id, day, status, value)
 
     /**
      * The circle: one tap marks Done, tapping again undoes. A time target done today saves the time
@@ -303,6 +410,10 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun replanSoon() {
+        viewModelScope.launch { kotlinx.coroutines.delay(500); replan() }
+    }
+
     /** Minutes after midnight right now. */
     fun nowMinutes(): Int = LocalTime.now().let { it.hour * 60 + it.minute }
 
@@ -347,6 +458,7 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
         val text = Backup.encode(contents)
         getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
             ?: throw IllegalStateException("Couldn't write the file")
+        Prefs.get(getApplication()).lastExport = LocalDate.now()
         contents.targets.size
     }
 

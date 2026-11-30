@@ -1,39 +1,62 @@
 package com.rachitratnammudaliar.target
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.rachitratnammudaliar.target.data.AppDatabase
 import com.rachitratnammudaliar.target.data.DemoData
 import com.rachitratnammudaliar.target.data.Prefs
+import com.rachitratnammudaliar.target.notify.Alarms
+import com.rachitratnammudaliar.target.notify.Notifier
 import com.rachitratnammudaliar.target.ui.AppRoot
 import com.rachitratnammudaliar.target.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var screen by mutableStateOf("today")
+    private var opened by mutableStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Health Connect opens the app to explain why it reads health data: show Settings, which says.
-        val rationale = intent?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" ||
-            intent?.action == "android.intent.action.VIEW_PERMISSION_USAGE"
-        // Debug builds accept extras to show sample data and open a screen, for screenshots.
+        Notifier.channels(this)
+        // Debug builds accept an extra to show sample data, for screenshots.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("target.demo", false)) {
             lifecycleScope.launch { DemoData.seed(AppDatabase.get(this@MainActivity)) }
         }
-        val start = when {
-            rationale -> "settings"
-            BuildConfig.DEBUG -> intent.getStringExtra("target.screen") ?: "today"
-            else -> "today"
-        }
+        screen = screenFor(intent)
+        Alarms.rescheduleAsync(this)
         val prefs = Prefs.get(this)
         setContent {
             val theme by prefs.theme.collectAsStateWithLifecycle()
-            AppTheme(theme) { AppRoot(startScreen = start) }
+            AppTheme(theme) { AppRoot(startScreen = screen) }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        screen = screenFor(intent)
+        opened++
+    }
+
+    /** Which screen to open: from a notification, Health Connect's "why" link, or (debug) a screenshot run. */
+    private fun screenFor(intent: Intent?): String {
+        val rationale = intent?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" ||
+            intent?.action == "android.intent.action.VIEW_PERMISSION_USAGE"
+        if (rationale) return "settings"
+        val asked = intent?.getStringExtra(EXTRA_SCREEN) ?: (if (BuildConfig.DEBUG) intent?.getStringExtra("target.screen") else null)
+        return asked?.takeIf { it in SCREENS } ?: "today"
+    }
+
+    companion object {
+        const val EXTRA_SCREEN = "com.rachitratnammudaliar.target.SCREEN"
+        private val SCREENS = setOf("today", "week", "courses", "goals", "settings", "reliability", "timetable", "review")
     }
 }

@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +51,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () -> Unit = {}, onTimetable: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -71,12 +72,12 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit) {
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
-            snackbar.showSnackbar(runCatching { "Backup saved: ${vm.exportTo(uri)} targets" }.getOrElse { "Couldn't save the backup: ${it.message}" })
+            snackbar.showSnackbar(runCatching { vm.exportTo(uri); "Backup saved" }.getOrElse { "Couldn't save the backup: ${it.message}" })
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            snackbar.showSnackbar(runCatching { "Added ${vm.importFrom(uri)} targets from the backup" }.getOrElse { it.message ?: "Couldn't read the backup" })
+            snackbar.showSnackbar(runCatching { vm.importFrom(uri); "Backup added" }.getOrElse { it.message ?: "Couldn't read the backup" })
         }
     }
     val version = remember {
@@ -164,13 +165,44 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit) {
             }
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            SectionLabel("Reminders")
+            val reliable = remember { ReliabilityState.read(context) }
+            OutlinedButton(onClick = onReliability, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(if (reliable.allGood) "Reliability check: all set" else "Reliability check: needs attention")
+            }
+            OutlinedButton(onClick = onTimetable, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Timetable and lesson prompts") }
+            val n by vm.prefs.notify.collectAsStateWithLifecycle()
+            fun setN(x: com.rachitratnammudaliar.target.domain.NotifySettings) { vm.prefs.setNotify(x); com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context) }
+            SwitchRow("Evening summary", "At ${com.rachitratnammudaliar.target.domain.Times.format(n.summaryMinutes)}: how the day went", n.summaryOn) { setN(n.copy(summaryOn = it)) }
+            if (n.summaryOn) TextButton(onClick = { pickTime(context, n.summaryMinutes) { m -> setN(n.copy(summaryMinutes = m)) } }) { Text("Change the summary time") }
+            SwitchRow("Deadlines", "The evening before, at 18:00, for work not started", n.deadlinesOn) { setN(n.copy(deadlinesOn = it)) }
+            SwitchRow("Monthly backup reminder", "On the 1st, if you haven't exported a backup for a month", n.backupOn) { setN(n.copy(backupOn = it)) }
+            SwitchRow(
+                "Quiet hours",
+                if (n.quietStart >= 0) "No notifications from ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)} to ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}" else "Off",
+                n.quietStart >= 0,
+            ) { on -> setN(if (on) n.copy(quietStart = 22 * 60 + 30, quietEnd = 7 * 60) else n.copy(quietStart = -1)) }
+            if (n.quietStart >= 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pickTime(context, n.quietStart) { m -> setN(n.copy(quietStart = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("From ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)}") }
+                OutlinedButton(onClick = { pickTime(context, n.quietEnd) { m -> setN(n.copy(quietEnd = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("To ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}") }
+            }
+            Text("At most a day", style = MaterialTheme.typography.bodyMedium)
+            ChipRow(listOf(5, 10, 15, 25), n.dailyCap, { "$it" }, { setN(n.copy(dailyCap = it)) })
+            Hint("Each notification has Snooze 15 min. Lesson prompts left unanswered stay open in the app.")
+
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Look")
             val theme by vm.prefs.theme.collectAsStateWithLifecycle()
             ChipRow(com.rachitratnammudaliar.target.ui.theme.ThemeMode.entries, theme, { it.label }, { vm.prefs.setTheme(it) })
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Backup")
-            Text("Save your targets and history to a file, and restore them on a new phone, Android or iPhone.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Save everything to a file you keep: targets and history, courses and grades, timetable, study time and goals. " +
+                    "Import it on a new phone. Nothing is backed up to the cloud.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(vm.prefs.lastExport?.let { "Last exported ${it.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))}." } ?: "Not exported yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilledTonalButton(onClick = { exporter.launch("target-backup-${LocalDate.now()}.json") }) { Text("Export") }
                 OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import") }
@@ -185,7 +217,7 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit) {
             SectionLabel("Privacy")
             Text(
                 "Target works completely offline. It has no internet permission, no account, no ads and no tracking. " +
-                    "Your targets and history stay on this phone and are left out of cloud backups. " +
+                    "Everything stays on this phone and is never copied to a cloud backup; a direct phone-to-phone transfer on Android 12+ can move it to your new phone. " +
                     "Health data is only read, through Health Connect on this phone, to tick your targets; it's never written, shared or sent anywhere.",
                 style = MaterialTheme.typography.bodyMedium,
             )

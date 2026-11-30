@@ -1,6 +1,7 @@
 package com.rachitratnammudaliar.target.data
 
 import android.content.Context
+import com.rachitratnammudaliar.target.domain.NotifySettings
 import com.rachitratnammudaliar.target.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,60 @@ class Prefs private constructor(context: Context) {
         sp.edit().putString(THEME, mode.name).apply()
         _theme.value = mode
     }
+
+    private val _notify = MutableStateFlow(readNotify())
+    /** Notification settings: summary, deadlines, backup reminder, quiet hours, daily cap. */
+    val notify: StateFlow<NotifySettings> = _notify.asStateFlow()
+
+    private fun readNotify() = NotifySettings(
+        summaryOn = sp.getBoolean("summaryOn", false),
+        summaryMinutes = sp.getInt("summaryMinutes", 21 * 60),
+        deadlinesOn = sp.getBoolean("deadlinesOn", true),
+        backupOn = sp.getBoolean("backupOn", true),
+        quietStart = sp.getInt("quietStart", 22 * 60 + 30),
+        quietEnd = sp.getInt("quietEnd", 7 * 60),
+        dailyCap = sp.getInt("dailyCap", 10),
+    )
+
+    fun setNotify(n: NotifySettings) {
+        sp.edit().putBoolean("summaryOn", n.summaryOn).putInt("summaryMinutes", n.summaryMinutes).putBoolean("deadlinesOn", n.deadlinesOn)
+            .putBoolean("backupOn", n.backupOn).putInt("quietStart", n.quietStart).putInt("quietEnd", n.quietEnd).putInt("dailyCap", n.dailyCap).apply()
+        _notify.value = n
+    }
+
+    /** The last time a backup was exported (epoch day), or null. */
+    var lastExport: LocalDate?
+        get() = sp.getLong("lastExport", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let { LocalDate.ofEpochDay(it) }
+        set(v) { sp.edit().putLong("lastExport", v?.toEpochDay() ?: Long.MIN_VALUE).apply() }
+
+    /** Notifications are handled up to this instant (millis), so none is shown twice. */
+    var handledUntil: Long
+        get() = sp.getLong("handledUntil", 0)
+        set(v) { sp.edit().putLong("handledUntil", v).apply() }
+
+    /** The notifications permission was asked for once (Android 13+); after that, the Reliability check helps. */
+    var askedNotifications: Boolean
+        get() = sp.getBoolean("askedNotifications", false)
+        set(v) { sp.edit().putBoolean("askedNotifications", v).apply() }
+
+    /** When the next alarm is set for (millis), and whether it's exact, for the Reliability check. */
+    var nextAlarm: Long
+        get() = sp.getLong("nextAlarm", 0)
+        set(v) { sp.edit().putLong("nextAlarm", v).apply() }
+    var nextAlarmExact: Boolean
+        get() = sp.getBoolean("nextAlarmExact", false)
+        set(v) { sp.edit().putBoolean("nextAlarmExact", v).apply() }
+
+    /** How many notifications were shown today, for the daily cap. */
+    fun sentOn(day: LocalDate): Int = if (sp.getLong("sentDay", -1) == day.toEpochDay()) sp.getInt("sentCount", 0) else 0
+    fun countSent(day: LocalDate) {
+        sp.edit().putLong("sentDay", day.toEpochDay()).putInt("sentCount", sentOn(day) + 1).apply()
+    }
+
+    /** Snoozed notifications: "KIND:refId:epochDay:atMillis", one per line. */
+    var snoozes: List<String>
+        get() = sp.getString("snoozes", "").orEmpty().lines().filter { it.isNotBlank() }
+        set(v) { sp.edit().putString("snoozes", v.joinToString("\n")).apply() }
 
     /**
      * The day 2.0's rules began: the first day this version was opened. Earlier days keep their 1.x
