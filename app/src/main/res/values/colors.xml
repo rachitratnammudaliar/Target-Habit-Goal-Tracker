@@ -1,7 +1,7 @@
 <resources>
-    <color name="ic_launcher_background">#4F46E5</color>
-    <color name="widget_bg">#F7F7FB</color>
-    <color name="widget_text">#1B1B21</color>
-    <color name="widget_subtle">#5F5E6B</color>
+    <color name="ic_launcher_background">#8E1B45</color>
+    <color name="widget_bg">#FDF6F7</color>
+    <color name="widget_text">#2A0E18</color>
+    <color name="widget_subtle">#6B4452</color>
     <color name="widget_tick_text">#FFFFFF</color>
 </resources>

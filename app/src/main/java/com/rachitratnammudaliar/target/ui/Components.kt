@@ -49,51 +49,57 @@ import java.time.format.DateTimeFormatter
 /* ============================ Theme ============================ */
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF4F46E5),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE4E3FF),
-    onPrimaryContainer = Color(0xFF1C1772),
-    secondaryContainer = Color(0xFFFFE9B8),
-    onSecondaryContainer = Color(0xFF4A3300),
-    background = Color(0xFFF7F7FC),
-    surface = Color(0xFFF7F7FC),
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF0F0F8),
+    primary = Color(0xFF8E1B45),
+    onPrimary = Color(0xFFFDF6F7),
+    primaryContainer = Color(0xFFF6D9E2),
+    onPrimaryContainer = Color(0xFF3A0A1D),
+    secondaryContainer = Color(0xFFEBD3D9),
+    onSecondaryContainer = Color(0xFF2A0E18),
+    background = Color(0xFFF5E9EC),
+    onBackground = Color(0xFF2A0E18),
+    surface = Color(0xFFF5E9EC),
+    onSurface = Color(0xFF2A0E18),
+    onSurfaceVariant = Color(0xFF6B4452),
+    outlineVariant = Color(0xFFD9BCC5),
+    surfaceContainerLow = Color(0xFFFDF6F7),
+    surfaceContainer = Color(0xFFEFDDE2),
+    error = Color(0xFFB3303F),
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFFB4B0FF),
-    onPrimary = Color(0xFF1C1772),
-    primaryContainer = Color(0xFF2F2A8F),
-    onPrimaryContainer = Color(0xFFE4E3FF),
-    secondaryContainer = Color(0xFF5A4300),
-    onSecondaryContainer = Color(0xFFFFE9B8),
-    background = Color(0xFF0F1020),
-    surface = Color(0xFF0F1020),
-    surfaceContainerLow = Color(0xFF181A2E),
-    surfaceContainer = Color(0xFF1E2036),
+    primary = Color(0xFFFF6FA1),
+    onPrimary = Color(0xFF17080E),
+    primaryContainer = Color(0xFF5A1E37),
+    onPrimaryContainer = Color(0xFFFFD9E5),
+    secondaryContainer = Color(0xFF432030),
+    onSecondaryContainer = Color(0xFFFBEFF2),
+    background = Color(0xFF17080E),
+    onBackground = Color(0xFFFBEFF2),
+    surface = Color(0xFF17080E),
+    onSurface = Color(0xFFFBEFF2),
+    onSurfaceVariant = Color(0xFFD1A9B5),
+    outlineVariant = Color(0xFF5C3243),
+    surfaceContainerLow = Color(0xFF26111A),
+    surfaceContainer = Color(0xFF30161F),
+    error = Color(0xFFFF7A7A),
 )
 
 @Composable
 fun TargetTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, typography = AppTypography, content = content)
 }
-
-val dayTitle: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, d MMM")
-val shortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
-val longDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 /** Colours for each result, the same in the charts, heatmaps and cards. */
 @Composable
 fun resultColor(r: Result): Color {
     val dark = isSystemInDarkTheme()
     return when (r) {
-        Result.DONE -> if (dark) Color(0xFF4ADE80) else Color(0xFF16A34A)
-        Result.OVER -> if (dark) Color(0xFF22D3EE) else Color(0xFF0891B2)
-        Result.GOOD -> if (dark) Color(0xFFA3E635) else Color(0xFF65A30D)
-        Result.LATE, Result.PARTIAL -> if (dark) Color(0xFFFBBF24) else Color(0xFFD97706)
-        Result.MISSED -> if (dark) Color(0xFFF87171) else Color(0xFFDC2626)
-        Result.SKIPPED -> if (dark) Color(0xFF64748B) else Color(0xFF94A3B8)
+        Result.DONE -> if (dark) Color(0xFF6FD3A0) else Color(0xFF1F6B45)
+        Result.OVER -> if (dark) Color(0xFF67E8F9) else Color(0xFF0E7490)
+        Result.GOOD -> if (dark) Color(0xFFA3E635) else Color(0xFF4D7C0F)
+        Result.LATE, Result.PARTIAL -> if (dark) Color(0xFFF2B84B) else Color(0xFF8A5A00)
+        Result.MISSED -> if (dark) Color(0xFFFF7A7A) else Color(0xFFB3303F)
+        Result.SKIPPED -> if (dark) Color(0xFFD1A9B5) else Color(0xFF6B4452)
         Result.PENDING -> MaterialTheme.colorScheme.outlineVariant
         Result.OFF -> MaterialTheme.colorScheme.surfaceContainer
     }
