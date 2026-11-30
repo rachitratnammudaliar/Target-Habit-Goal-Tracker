@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.0.0 (Android)
+
+Target now tracks your studies as well as your daily targets. Android first; the iPhone app stays at 1.2 for now.
+
+**Academic**
+- **Courses** with their own grading table: name, weight, optional deadline, status (not started, done, graded), score out of 10, provisional marks, and a green or red flag with a note
+- **Paste from Moodle:** paste a course's "Evaluation System" and the table is built for you after you confirm
+- **What you need:** the exact average needed on the remaining weight for 10, for your floor (default 8) and for your target, with the working shown. Calm about the impossible: it shows the best grade still reachable
+- **Exam focus:** once everything but the exam is graded, the exact exam score needed
+- **Semester average:** a plain average of your courses, labelled provisional when it is
+- **Timetable** and **"Are you at the lesson?"** at each lesson's start: Yes marks it attended, No missed, no answer stays open
+- **Study timer** per course, with a notification while it runs; hours show per course on Week
+
+**Targets**
+- **Five statuses** that differ by shape as well as colour: done, partly done (with a number), missed, skipped, pending. Days a target isn't scheduled are neutral
+- **One tap** on the circle marks Done; tap again to undo. The row opens Partly, Missed and Skip
+- **To mark:** earlier days with no answer, in one place. Nothing is marked missed for you any more
+- **Minimum version:** run 10 km, at least 2. The minimum is Partly done and keeps the streak
+- **Weekday and weekend schedules**, with a different time for each
+- Any past day can be changed, with no limit
+
+**Goals:** long-term and daily goals whose progress is worked out from your courses, targets, lessons and study time.
+
+**Week:** targets done per day, the last 6 weeks, hit rate per target, study hours per course, and a **Sunday review** with what worked, what slipped and one suggested change.
+
+**Reminders:** targets at their time, lesson prompts, deadlines the evening before, an evening summary (optional), a monthly backup reminder, quiet hours, a daily limit and snooze. A **Reliability check** finds settings that stop reminders (notifications, exact alarms, battery optimisation, Samsung sleeping apps) and opens the place to fix each one. Times stay on the clock: 07:00 is 07:00 after a time-zone change or the clocks going forward or back.
+
+**Look:** a new dark burgundy design (light version and "same as phone" in Settings), with bundled Bricolage Grotesque and Figtree. Larger touch targets, TalkBack labels, text that scales to 200%, and no motion when animations are off.
+
+**Your 1.x data comes with you**
+- Everything is kept. Days before you first open 2.0 keep their 1.x meaning: a day left empty there still counts as missed
+- 1.x "Satisfied" days (80–99% of an amount) count as Done
+- Late times count as Done, marked late
+- Times-a-week and weekly-total targets are hidden options now, but they keep working and keep their history
+- Backups now include courses, timetable, study time and goals (format 3). 1.x backups still import
+
+**Removed:** the home-screen widget (it may come back later).
+
+**Changed:** Android's own backup keeps nothing in the cloud; a direct phone-to-phone transfer (Android 12+) can move your data, and your exported file is the backup to rely on.
+
 ## 1.2.0
 
 Move more, study more, and see how the week went.

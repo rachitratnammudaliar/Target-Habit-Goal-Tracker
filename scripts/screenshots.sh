@@ -35,15 +35,12 @@ shot() {
   echo "Saved $OUT/$name.png"
 }
 
-adb shell cmd uimode night no
-shot today home
-shot progress progress
-shot detail:1 wake
-shot detail:3 run
-shot edit:0 new
-shot settings settings
+# Answer the notifications question up front, so its dialog isn't in the pictures.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 
-adb shell cmd uimode night yes
-sleep 2
-shot today home-dark
-adb shell cmd uimode night no
+# The app is dark by default; these are the 2.0 screens with sample data.
+shot today home
+shot week week
+shot courses courses
+shot goals goals
+shot settings settings

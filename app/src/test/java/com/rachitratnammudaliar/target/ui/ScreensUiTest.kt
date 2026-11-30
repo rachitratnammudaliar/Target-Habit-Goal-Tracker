@@ -28,7 +28,6 @@ import com.rachitratnammudaliar.target.data.StudySession
 import com.rachitratnammudaliar.target.ui.theme.AppTheme
 import com.rachitratnammudaliar.target.ui.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -59,7 +58,8 @@ class ScreensUiTest {
         Prefs.resetForTests(app, rulesFrom = today.minusDays(30))
     }
 
-    @After fun tearDown() { db.close() }
+    // The database isn't closed after each test: the screen's view model may still be reading it for a
+    // moment, and an in-memory database is simply dropped. The app itself never closes its database.
 
     private fun show(start: String = "today") {
         val vm = TargetViewModel(app)
@@ -222,5 +222,28 @@ class ScreensUiTest {
         show("reliability")
         waitFor("Battery")
         compose.onRoot().captureRoboImage("build/screenshots/reliability.png")
+    }
+
+    /** The largest text size Android offers (200%): nothing should be cut off or overlap. */
+    @Test
+    fun largeTextToday() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2.0f)
+        runBlocking { DemoData.seed(db, today) }
+        show("today")
+        waitFor("to go")
+        compose.onRoot().captureRoboImage("build/screenshots/today-large-text.png")
+        compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(hasText("Wake up", substring = true))
+        compose.onRoot().captureRoboImage("build/screenshots/today-large-text-rows.png")
+    }
+
+    @Test
+    fun largeTextCourse() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2.0f)
+        programming()
+        show("courses")
+        waitFor("Programming")
+        compose.onNodeWithText("Programming").performClick()
+        waitFor("What you need")
+        compose.onRoot().captureRoboImage("build/screenshots/course-large-text.png")
     }
 }

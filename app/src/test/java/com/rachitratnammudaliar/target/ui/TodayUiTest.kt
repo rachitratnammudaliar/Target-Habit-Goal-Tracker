@@ -23,7 +23,6 @@ import com.rachitratnammudaliar.target.domain.Kind
 import com.rachitratnammudaliar.target.ui.theme.AppTheme
 import com.rachitratnammudaliar.target.ui.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -52,7 +51,8 @@ class TodayUiTest {
         Prefs.resetForTests(app, rulesFrom = today.minusDays(30))
     }
 
-    @After fun tearDown() { db.close() }
+    // The database isn't closed after each test: the screen's view model may still be reading it for a
+    // moment, and an in-memory database is simply dropped. The app itself never closes its database.
 
     private fun show(theme: ThemeMode = ThemeMode.DARK) {
         val vm = TargetViewModel(app)

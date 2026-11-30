@@ -1,16 +1,16 @@
 # Target – Habit & Goal Tracker
 
-**An offline habit and goal tracker for Android and iPhone. Set daily targets, log them with a tap, and see how often you hit them.**
+**An offline tracker for your daily targets, your long-term goals and your grades. Android first; the iPhone version is still 1.2.**
 
 🌐 **[rachitratnammudaliar.github.io/Target-Habit-Goal-Tracker](https://rachitratnammudaliar.github.io/Target-Habit-Goal-Tracker/)**
 
-Wake up by 7:00. At the library by 9:00. Run 5 km. 10,000 steps. Target is for **physical daily targets**, not to-do lists: each day every target is hit, late, missed or skipped, and charts show your streaks and hit rate. On Android, **Samsung Health ticks your fitness targets for you**. Your data never leaves your phone: no internet, no account, no ads and no tracking.
+Wake up by 7:00. At the library by 9:00. Run 10 km, at least 2. Get an 8 or better in every course. Target tracks **physical daily targets** and **academic progress** together: each day every target is done, partly done, missed or skipped; each course has its own grading table, and the app tells you exactly what you need on the rest. Your data never leaves your phone: no internet, no account, no cloud, no ads and no tracking.
 
 <p>
-  <img src="docs/screenshots/home.png" width="200" alt="Today: targets with a progress ring and streaks">
-  <img src="docs/screenshots/progress.png" width="200" alt="Progress: hit rate and a heatmap for each target">
-  <img src="docs/screenshots/wake.png" width="200" alt="A target with streaks and a chart of wake-up times">
-  <img src="docs/screenshots/run.png" width="200" alt="A running target filled from Samsung Health">
+  <img src="docs/screenshots/home.png" width="190" alt="Today: progress ring, last 7 days, targets with five status shapes">
+  <img src="docs/screenshots/course.png" width="190" alt="A course: grade so far, what you need for 10 and for the floor, and the working">
+  <img src="docs/screenshots/week.png" width="190" alt="Week: done per day, last 6 weeks, hit rate per target">
+  <img src="docs/screenshots/goals.png" width="190" alt="Goals worked out from courses and targets">
 </p>
 
 ## Install
@@ -20,7 +20,7 @@ Download from **[Releases](../../releases/latest)**. Target isn't in an app stor
 | Device | File | Requires |
 |---|---|---|
 | Android | `Target-x.y.z-Android.apk` | Android 8.0+ |
-| iPhone, iPad | `Target-x.y.z-iOS.ipa` | iOS 16+, installed with a sideloading tool |
+| iPhone, iPad | `Target-x.y.z-iOS.ipa` | iOS 16+, installed with a sideloading tool (still version 1.2's features) |
 
 <details>
 <summary><b>Android</b></summary>
@@ -29,7 +29,7 @@ Download from **[Releases](../../releases/latest)**. Target isn't in an app stor
 2. If Play Protect warns about an unknown developer, tap **More details → Install anyway**.
 3. **Samsung Galaxy (One UI 6+):** if the install is blocked, turn off **Settings → Security and privacy → Auto Blocker**, install, then turn it back on.
 
-Updates install over the old version and keep your data.
+Updates install over the old version and keep your data: 2.0 updates 1.x's database in place.
 </details>
 
 <details>
@@ -42,6 +42,18 @@ Updates install over the old version and keep your data.
 With a free Apple ID the app must be refreshed every 7 days (AltStore does this automatically).
 </details>
 
+## Set up reminders so they arrive (Android)
+
+Open **Settings → Reliability check**. It looks at three things and has a button to fix each:
+
+| Check | Why |
+|---|---|
+| Notifications | Android 13+ asks once; without it there are no reminders or lesson prompts |
+| Alarms at the exact minute | Android 12+ asks; without it reminders can come a few minutes late |
+| Battery: Unrestricted | Otherwise Android may delay or drop reminders |
+
+On Samsung phones also check **Settings → Battery → Background usage limits**: Target shouldn't be in *Sleeping apps*; add it to *Never sleeping apps*.
+
 ## Connect Samsung Health (Android)
 
 Samsung Health shares your data with **Health Connect**, which is built into Android and works on the phone, without the internet. Target reads it from there.
@@ -49,8 +61,6 @@ Samsung Health shares your data with **Health Connect**, which is built into And
 1. In **Samsung Health**, open **Settings → Health Connect** and allow it to share steps, exercise, distance and calories.
 2. In **Target**, open **Settings → Samsung Health → Connect** and allow the four items.
 3. Create a target with an amount, like **Run 10 km**, and choose **Fill in from Samsung Health → Running distance**.
-
-When Samsung Health records your run, the target ticks itself. It syncs when you open the app, and with the refresh button.
 
 | Fills in | From |
 |---|---|
@@ -60,51 +70,49 @@ When Samsung Health records your run, the target ticks itself. It syncs when you
 | Active time | Minutes of workouts |
 | Active calories | Calories burned by activity |
 
-Target only **reads**; it never writes to Samsung Health or sends anything anywhere. On iPhone, everything is logged by hand.
+Target only **reads**; it never writes to Samsung Health or sends anything anywhere. If Health Connect is missing, needs an update or isn't connected, Today says so and you enter amounts by hand.
 
-## Features
-
-**Three kinds of target**
-| Kind | For | Logged by |
-|---|---|---|
-| **Done or not** | Gym, meditate: any time of day | Tapping ✓ |
-| **By a time** | Wake up by 7:00, at the library by 9:00 | Tapping **✓ Now**, which saves the time; on time or earlier is a hit, after is late |
-| **An amount** | Run 5 km, 10,000 steps, 8 glasses of water, 20 pages | **＋** adds your usual amount, or Samsung Health fills it in |
+## Features (Android 2.0)
 
 **Today**
-- A ring with how many of today's targets you've hit, and your longest streak
-- One tap to log, with Undo; ‹ › to fill in earlier days
-- **Which days:** every day, weekdays, weekends or any days you choose. Other days are rest days that never break a streak
-- **Times a week:** run 3 times a week on whichever days suit you; the streak counts weeks
-- **A different time on some days** (library by 10:00 on Tuesday, 13:00 on Thursday), or change **just today's** time when a class moves
-- **Overdue** once a time target's time has passed; "in bed by 23:00" logged after midnight counts for the night before
-- **Skip** a day, or **pause** a target for a holiday or exams, so it doesn't count against you
-- **Move target:** walking, running and steps together, 10 km or 13,500 steps. 60% is partly achieved, 80% satisfied, 100% done, 130% overachieved ⭐
-- **Hours targets** for self-study and reading: log hours, set a daily target or a total for the week
-- **Weekly and monthly summary** with totals, best and toughest day, and a Share button
-- **Notes** for a day: "exam week", "new route"
-- **Android widget:** today's targets on the home screen with a one-tap ✓
+- "Are you at the lesson?" at the top during a lesson, with **Yes** and **No**
+- A ring with today's targets done, and bars for the last 7 days. When every target is done, the ring and that day's bar turn green: **Perfect day**
+- **To mark:** earlier days with no answer, one tap each. Nothing is ever marked missed for you
+- **Targets:** one tap on the circle marks Done (a time target saves the time; after the time it's marked late), tap again to undo. Tap the row for Partly done (with a number), Missed, Skip, Enter amount, Pause, Edit
+- Your courses with the average you need for 10 and for your floor
+- ‹ › to go to any earlier day, with no limit
 
-**Progress**
-- Hit rate for the last 7, 30 or 90 days, with a bar for every day (green when every target was hit)
-- A calendar heatmap for each target: done, late or not quite, missed, skipped, rest day
-- **This month:** targets hit, longest streak, most improved
+**Five statuses, by shape as well as colour:** done is a filled circle with a check, partly a half-filled ring, missed a ring with an X, skipped a dashed ring with a dash, pending an empty ring. Days a target isn't scheduled are neutral. Only Missed breaks a streak.
 
-**Each target**
-- Current and best streak, 30-day hit rate, times hit
-- A 17-week heatmap
-- A chart of your **wake-up times** against the target time, your **daily km or steps** against the goal, or **times done each week**
-- Full history, and Stop tracking to keep the history without the target
+**Targets:** a time (optional), days (Weekdays, Weekend, Every day or your own, with a different time on weekdays and at the weekend), an amount (10 km, 8,000 steps) with an optional minimum (reaching it is Partly done), and a reminder.
 
-**Backup:** export to a file and import it on a new phone, Android or iPhone. **Clear old history** older than 3, 6 or 12 months, or one target's history.
+**Courses**
+- A grading table per course: name (As1, LW1, Exam), weight, deadline, status (not started, done, graded), score out of 10, provisional, and a green or red flag with a note
+- **Paste from Moodle:** paste the "Evaluation System" text, check the rows, confirm
+- **What you need:** earned = Σ score × weight ÷ 100; needed = (goal − earned) ÷ (remaining weight ÷ 100), for 10, your floor (8) and your target, exact and with the working shown. If a goal can't be reached it says so and shows the best grade still possible. Weights must total 100%: **Scale to 100%** fixes them keeping their proportions
+- **Exam focus:** when everything but the exam is graded, the exact exam score you need
+- **Semester average:** a plain average of courses, marked provisional when it should be
+- **Study timer** per course, with a notification and Stop; time can also be added by hand
+
+**Timetable:** lessons by weekday and time. At the start you get "Are you at the lesson?" with Yes (attended) and No (missed). No answer stays open.
+
+**Goals:** long-term (semester average 8+, every course at its floor, a course grade, a target's hit rate, study hours a week, lessons attended) and daily (every target done, study today, every lesson attended, one target done). Progress is always computed, never typed in.
+
+**Week:** targets done per day (weekend-schedule bars grey), the last 6 weeks, hit rate per target, study hours per course, and the **Sunday review**: what worked, what slipped, and one suggested change for next week, from your own data only.
+
+**Reminders:** targets at their time, lesson prompts, deadlines the evening before, an optional evening summary, and a monthly backup reminder. Quiet hours, a daily limit and Snooze 15 min. Times are wall-clock times, so 07:00 stays 07:00 when you change time zone or the clocks change.
+
+**Backup:** export everything to a file and import it on a new phone. No cloud backup; a direct phone-to-phone transfer on Android 12+ can also move it.
+
+**Look:** dark burgundy by default, a light version, or follow the phone. Bricolage Grotesque and Figtree are bundled. Touch targets of 48 dp or more, TalkBack labels, text that scales to 200%, and no motion when the phone's animations are off.
 
 ## Privacy
 
 | | |
 |---|---|
 | Internet | None. The Android build fails if the app ever asks for internet access |
-| Storage | Only on your phone, excluded from cloud backups |
-| Health data | Read-only, through Health Connect on the phone, only to tick your targets |
+| Storage | Only on your phone. No cloud backup; direct phone-to-phone transfer only |
+| Health data | Read-only, through Health Connect on the phone, only to fill in your targets |
 
 See [PRIVACY.md](PRIVACY.md).
 
@@ -112,11 +120,15 @@ See [PRIVACY.md](PRIVACY.md).
 
 | Platform | Built with |
 |---|---|
-| Android | Kotlin, Jetpack Compose, Material 3, Room, Health Connect |
-| iPhone, iPad | Swift, SwiftUI and Swift Charts, a port of the same logic with the same unit tests |
+| Android | Kotlin, Jetpack Compose, Material 3, Room (database version 4, migrated from every earlier version), Health Connect, AlarmManager |
+| iPhone, iPad | Swift, SwiftUI and Swift Charts; still the 1.2 feature set |
 
-Unit tests cover results, on-time and late, amounts from Samsung Health and by hand, rest days, skips, streaks, hit rates and backups, for Android and on an iPhone simulator, for every change. Screenshots are taken by GitHub Actions on an Android emulator.
+On Android, unit tests cover the grade engine (exact fractions, rounding direction, impossible targets, exam focus), paste import, the day statuses and streaks, goal progress, the Sunday review, backups (v1 to v3), database migrations from 1.0, 1.1 and 1.2, notification planning across time zones and the EU clock changes, and the screens themselves through Robolectric and Roborazzi, with no emulator needed:
+
+```sh
+./gradlew :app:testDebugUnitTest
+```
 
 ## Licence
 
-MIT © 2026 Rachit Ratnam Mudaliar
+MIT © 2026 Rachit Ratnam Mudaliar. Bricolage Grotesque and Figtree are under the SIL Open Font License (see `app/src/main/assets/licenses`).

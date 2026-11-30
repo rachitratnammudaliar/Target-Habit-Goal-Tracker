@@ -171,7 +171,12 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit, onAdd: () -> Unit, content: @Co
                         selected = tab == item,
                         onClick = { onTab(item) },
                         icon = { Icon(item.icon, contentDescription = null) },
-                        label = { Text(item.label) },
+                        // Tab labels grow with the text size up to 1.3x and stay on one line; everything else scales fully.
+                        label = {
+                            val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                            val base = MaterialTheme.typography.labelMedium
+                            Text(item.label, maxLines = 1, softWrap = false, style = base.copy(fontSize = base.fontSize * (minOf(scale, 1.3f) / scale)))
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = t.onAccent, indicatorColor = t.accent, selectedTextColor = t.ink,
                             unselectedIconColor = t.muted, unselectedTextColor = t.muted,

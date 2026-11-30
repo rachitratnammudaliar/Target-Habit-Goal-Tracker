@@ -41,6 +41,35 @@ object DemoData {
             }
             dao.insert(Entry(targetId = steps, epochDay = today.toEpochDay(), type = "HEALTH", value = 5420.0))
             dao.insert(Entry(targetId = run, epochDay = today.toEpochDay(), type = "HEALTH", value = 2.4))
+
+            // A course with a pasted table, a lesson today, study time and two goals.
+            val a = db.academic()
+            val course = a.insertCourse(
+                Course(name = "Programming", semester = "Autumn"),
+                listOf(
+                    Assessment(courseId = 0, name = "As1", details = "Operators, Expressions", weight = 500, status = "GRADED", score = 900),
+                    Assessment(courseId = 0, name = "As2", details = "Loops", weight = 1000, status = "GRADED", score = 800, provisional = true),
+                    Assessment(courseId = 0, name = "LW1", details = "Classes", weight = 2500, status = "GRADED", score = 1000, flag = "GREEN", flagNote = "Clean code"),
+                    Assessment(courseId = 0, name = "Project", weight = 2000, status = "DONE", deadlineDay = today.plusDays(3).toEpochDay()),
+                    Assessment(courseId = 0, name = "Exam", weight = 4000, isExam = true),
+                ),
+            )
+            a.insertCourse(
+                Course(name = "Databases", semester = "Autumn"),
+                listOf(
+                    Assessment(courseId = 0, name = "LW1", details = "SQL", weight = 3000, status = "GRADED", score = 850),
+                    Assessment(courseId = 0, name = "LW2", details = "Normal forms", weight = 3000, status = "GRADED", score = 780),
+                    Assessment(courseId = 0, name = "Exam", weight = 4000, isExam = true),
+                ),
+            )
+            a.insert(Lesson(courseId = course, title = "Programming lecture", weekday = today.dayOfWeek.value, startMinutes = 8 * 60 + 30, endMinutes = 10 * 60, place = "A-101"))
+            val zone = java.time.ZoneId.systemDefault()
+            for (ago in 1L..6L) {
+                val start = today.minusDays(ago).atTime(15, 0).atZone(zone).toInstant().toEpochMilli()
+                a.insert(StudySession(courseId = course, startMillis = start, endMillis = start + (40 + ago * 10) * 60_000L, epochDay = today.minusDays(ago).toEpochDay()))
+            }
+            a.insert(GoalEntity(title = "Semester average 9 or higher", horizon = "LONG", type = "SEMESTER_AVERAGE", threshold = 900, startDay = start))
+            a.insert(GoalEntity(title = "Every target done today", horizon = "DAILY", type = "PERFECT_DAY", startDay = start))
         }
     }
 }
