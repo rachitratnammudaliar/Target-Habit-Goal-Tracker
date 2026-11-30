@@ -69,6 +69,8 @@ data class Habit(
     val schedule: String = "CUSTOM",
     /** Remind at the target's time. Off for targets made before 2.0.0, so updating doesn't start new alerts. */
     val notify: Boolean = false,
+    /** Has a time of day ([timeMinutes]): always for BY_TIME; optional for the others, for the reminder. */
+    val timed: Boolean = false,
 )
 
 /** One thing logged for a target on a day. */
@@ -98,6 +100,7 @@ fun Habit.goal(): Goal = Goal(
     pauseStart = if (pauseEnd > 0) LocalDate.ofEpochDay(pauseStart) else null,
     pauseEnd = if (pauseEnd > 0) LocalDate.ofEpochDay(pauseEnd) else null,
     weekTotal = weekTotal,
+    minValue = minValue,
 )
 fun Habit.pausedOn(day: LocalDate): Boolean = pauseEnd > 0 && day.toEpochDay() in pauseStart..pauseEnd
 fun Entry.typeValue(): LogType = LogType.fromName(type)
@@ -195,9 +198,31 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE targets ADD COLUMN minValue REAL NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE targets ADD COLUMN schedule TEXT NOT NULL DEFAULT 'CUSTOM'")
         db.execSQL("ALTER TABLE targets ADD COLUMN notify INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE targets ADD COLUMN timed INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE targets SET timed = 1 WHERE kind = 'BY_TIME'")
         SCHEMA_4_TABLES.forEach { db.execSQL(it) }
+        db.execSQL(KEEP_SATISFIED_DAYS)
     }
 }
+
+/**
+ * In 1.x, 80–99% of a daily amount was "Satisfied" and counted as a hit. In 2.0 only the full amount is
+ * Done, so those past days get a DONE mark to keep their meaning. Weekly totals and weekly targets are
+ * left alone. The amount is the larger of the hand-added total and the Samsung Health total, as in 1.x.
+ */
+internal const val KEEP_SATISFIED_DAYS = """
+INSERT INTO logs (targetId, epochDay, type, value, createdAt, note)
+SELECT d.targetId, d.epochDay, 'DONE', 1.0, 0, ''
+FROM (
+    SELECT l.targetId AS targetId, l.epochDay AS epochDay,
+        MAX(COALESCE(SUM(CASE WHEN l.type = 'AMOUNT' THEN l.value END), 0), COALESCE(MAX(CASE WHEN l.type = 'HEALTH' THEN l.value END), 0)) AS amount,
+        SUM(CASE WHEN l.type IN ('DONE', 'SKIP') THEN 1 ELSE 0 END) AS marked
+    FROM logs l GROUP BY l.targetId, l.epochDay
+) d
+JOIN targets t ON t.id = d.targetId
+WHERE t.kind = 'AMOUNT' AND t.weekTotal = 0 AND t.weeklyTimes = 0 AND t.goalValue > 0 AND d.marked = 0
+    AND d.amount >= t.goalValue * 0.8 - 0.000000001 AND d.amount < t.goalValue - 0.000000001
+"""
 
 /** The new tables of version 4, exactly as Room creates them (checked against schemas/…/4.json). */
 internal val SCHEMA_4_TABLES = listOf(
@@ -236,6 +261,12 @@ abstract class AppDatabase : RoomDatabase() {
 
         @Volatile
         private var instance: AppDatabase? = null
+
+        /** Tests only: use [db] (an in-memory database) as the app's database. */
+        @androidx.annotation.VisibleForTesting
+        fun useForTests(db: AppDatabase) {
+            instance = db
+        }
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {

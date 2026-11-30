@@ -45,6 +45,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import com.rachitratnammudaliar.target.data.Habit
+import com.rachitratnammudaliar.target.data.kindValue
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.rachitratnammudaliar.target.domain.Amounts
 import com.rachitratnammudaliar.target.domain.DayTimes
 import com.rachitratnammudaliar.target.domain.Days
@@ -80,6 +85,10 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
     var weekly by rememberSaveable { mutableIntStateOf(0) }
     var weekTotal by rememberSaveable { mutableStateOf(false) }
     var start by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+    var minText by rememberSaveable { mutableStateOf("") }
+    var schedule by rememberSaveable { mutableStateOf("WEEKDAY") }
+    var timed by rememberSaveable { mutableStateOf(false) }
+    var notify by rememberSaveable { mutableStateOf(true) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(existing?.id) {
@@ -98,6 +107,10 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
             weekly = existing.weeklyTimes
             weekTotal = existing.weekTotal
             start = existing.startDay
+            minText = if (existing.minValue > 0) Amounts.format(existing.minValue) else ""
+            schedule = existing.schedule
+            timed = existing.timed || existing.kindValue() == Kind.BY_TIME
+            notify = existing.notify
             loaded = true
         }
     }
@@ -107,10 +120,15 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
     val goalValue = Amounts.parse(goalText)
     val defaultStep = if (healthValue != HealthSource.NONE) healthValue.step else if (unit.trim() == "h") 0.5 else 1.0
     val stepValue = if (stepText.isBlank()) defaultStep else Amounts.parse(stepText)
+    // Times-a-week and weekly totals are hidden in 2.0; a 1.x target that uses them keeps them.
     val totalOn = weekTotal && kindValue == Kind.AMOUNT
     val weeklyOn = weekly > 0 && kindValue != Kind.BY_TIME && !totalOn
     val times = DayTimes.parse(dayTimes)
-    val invalid = name.isBlank() || (days == 0 && !weeklyOn && !totalOn) || (kindValue == Kind.AMOUNT && (goalValue == null || stepValue == null))
+    val minValue = if (minText.isBlank()) 0.0 else Amounts.parse(minText)
+    val minInvalid = kindValue == Kind.AMOUNT && (minValue == null || (goalValue != null && minValue >= goalValue))
+    val effectiveDays = when (schedule) { "WEEKDAY" -> Days.WEEKDAYS; "WEEKEND" -> Days.WEEKEND; "EVERY_DAY" -> Days.ALL; else -> days }
+    val hasTime = timed || kindValue == Kind.BY_TIME
+    val invalid = name.isBlank() || (effectiveDays == 0 && !weeklyOn && !totalOn) || (kindValue == Kind.AMOUNT && (goalValue == null || stepValue == null || minInvalid))
 
     fun save() {
         if (invalid) {
@@ -127,10 +145,14 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
                 goalValue = if (kindValue == Kind.AMOUNT) goalValue ?: 1.0 else base.goalValue,
                 unit = unit.trim().take(20),
                 step = stepValue ?: 1.0,
-                days = if (days == 0) Days.ALL else days,
-                dayTimes = if (kindValue == Kind.BY_TIME) DayTimes.format(times.filterKeys { Days.has(days, DayOfWeek.of(it)) }) else "",
+                days = if (effectiveDays == 0) Days.ALL else effectiveDays,
+                dayTimes = if (hasTime) DayTimes.format(times.filterKeys { Days.has(effectiveDays, DayOfWeek.of(it)) }) else "",
                 weeklyTimes = if (weeklyOn) weekly.coerceIn(1, 7) else 0,
                 weekTotal = totalOn,
+                minValue = if (kindValue == Kind.AMOUNT) minValue ?: 0.0 else 0.0,
+                schedule = if (schedule == "EVERY_DAY") "CUSTOM" else schedule,
+                timed = hasTime,
+                notify = hasTime && notify,
                 startDay = start,
                 health = if (kindValue == Kind.AMOUNT) health else HealthSource.NONE.name,
                 notes = notes.trim().take(500),
@@ -147,8 +169,10 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
         unit = t.unit
         stepText = ""
         days = t.days
-        weekly = t.weeklyTimes
-        weekTotal = t.weekTotal
+        schedule = when (t.days) { Days.WEEKDAYS -> "WEEKDAY"; Days.WEEKEND -> "WEEKEND"; Days.ALL -> "EVERY_DAY"; else -> "CUSTOM" }
+        // 2.0 makes every target daily; times-a-week and weekly totals are hidden.
+        weekly = 0
+        weekTotal = false
         dayTimes = ""
         health = if (healthAvailable) t.health.name else HealthSource.NONE.name
     }
@@ -202,12 +226,7 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
             Hint(kindValue.description)
 
             when (kindValue) {
-                Kind.BY_TIME -> {
-                    OutlinedButton(onClick = { pickTime(context, time) { time = it } }, modifier = Modifier.fillMaxWidth()) {
-                        Text("By ${Times.format(time)}")
-                    }
-                    Hint("Tap ✓ Now when you've done it. On time or earlier counts as hit.")
-                }
+                Kind.BY_TIME -> {}
                 Kind.AMOUNT -> {
                     if (healthAvailable) {
                         SectionLabel("Fill in from Samsung Health")
@@ -216,8 +235,8 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
                             if (h != HealthSource.NONE) unit = h.unit
                         })
                         Hint(
-                            if (healthValue == HealthSource.NONE) "You add to it yourself with ＋."
-                            else "Ticks itself when Samsung Health records it. You can still add by hand.",
+                            if (healthValue == HealthSource.NONE) "You enter the amount yourself."
+                            else "Fills in when Samsung Health records it. Without Samsung Health, you enter it by hand.",
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -232,68 +251,70 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
                         )
                     }
                     if (healthValue == HealthSource.NONE) ChipRow(UNITS, unit, { it }, { unit = it })
-                    NumberField(stepText, { stepText = it }, "Each ＋ adds", isError = showErrors && stepValue == null, error = "A number above 0")
-                    Hint("Leave it empty for ${Amounts.withUnit(defaultStep, unit)}.")
                     if (healthValue == HealthSource.MOVEMENT) Hint("Counts walking, running and steps together: 10 km is 13,500 steps, and whichever you're further along on is used.")
-                    if (!totalOn) Hint("60% is partly achieved, 80% satisfied, 100% done and 130% overachieved.")
                 }
                 Kind.CHECK -> {}
             }
 
-            if (kindValue != Kind.BY_TIME) {
-                SectionLabel("How often")
-                val mode = if (totalOn) 2 else if (weeklyOn) 1 else 0
-                ChipRow(
-                    if (kindValue == Kind.AMOUNT) listOf(0, 1, 2) else listOf(0, 1), mode,
-                    { when (it) { 2 -> "Total for the week"; 1 -> "Times a week"; else -> "On set days" } },
-                    { m ->
-                        weekTotal = m == 2
-                        weekly = if (m == 1) (weekly.takeIf { w -> w > 0 } ?: 3) else 0
-                    },
-                )
+            if (kindValue == Kind.AMOUNT) {
+                NumberField(minText, { minText = it }, "Minimum version (optional)", isError = showErrors && minInvalid, error = "A number below the target amount")
+                Hint("Run 10 km, minimum 2 km: reaching the minimum makes the day Partly done, which keeps your streak.")
             }
-            if (totalOn) {
-                Hint("The target amount is the total for the whole week, in any amounts on any days. Good for self-study: 15 h a week.")
-            } else if (weeklyOn) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { weekly = (weekly - 1).coerceAtLeast(1) }, enabled = weekly > 1) { Text("−") }
-                    Text("$weekly× a week", style = MaterialTheme.typography.titleMedium)
-                    OutlinedButton(onClick = { weekly = (weekly + 1).coerceAtMost(7) }, enabled = weekly < 7) { Text("＋") }
-                }
-                Hint("Any days you like, Monday to Sunday. Good for runs or the gym when your timetable changes.")
-            } else {
-            SectionLabel("Which days")
-            ChipRow(listOf(Days.ALL, Days.WEEKDAYS, Days.WEEKEND), days, { Days.label(it) }, { days = it })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                DayOfWeek.entries.forEach { d ->
-                    val on = Days.has(days, d)
-                    Box(
-                        Modifier.size(40.dp).clip(CircleShape)
-                            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                            .clickable { days = Days.toggle(days, d) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(Days.short(d).take(2), color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            if (showErrors && days == 0) Hint("Choose at least one day", error = true)
-            Hint("Other days are rest days: they don't count and don't break a streak.")
+            if (weeklyOn || totalOn) {
+                Hint(if (totalOn) "This target is a total for the week, from Target 1.x. That option is hidden now; it keeps working, and its history is kept." else "This target counts times a week, from Target 1.x. That option is hidden now; it keeps working, and its history is kept.")
             }
 
-            if (kindValue == Kind.BY_TIME) {
-                SectionLabel("Different time on some days")
-                DayOfWeek.entries.filter { Days.has(days, it) }.forEach { d ->
-                    val own = times[d.value]
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(Days.short(d), Modifier.weight(1f))
-                        TextButton(onClick = {
-                            pickTime(context, own ?: time) { m -> dayTimes = DayTimes.format(times + (d.value to m)) }
-                        }) { Text(own?.let { "By ${Times.format(it)}" } ?: "Usual (${Times.format(time)})") }
-                        if (own != null) TextButton(onClick = { dayTimes = DayTimes.format(times - d.value) }) { Text("Reset") }
+            SectionLabel("Which days")
+            ChipRow(listOf("WEEKDAY", "WEEKEND", "EVERY_DAY", "CUSTOM"), schedule, {
+                when (it) { "WEEKDAY" -> "Weekdays"; "WEEKEND" -> "Weekend"; "EVERY_DAY" -> "Every day"; else -> "Choose days" }
+            }, { schedule = it })
+            if (schedule == "CUSTOM") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    DayOfWeek.entries.forEach { d ->
+                        val on = Days.has(days, d)
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape)
+                                .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .clickable(onClickLabel = if (on) "Remove ${d.name.lowercase()}" else "Add ${d.name.lowercase()}") { days = Days.toggle(days, d) }
+                                .semantics { contentDescription = d.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()); stateDescription = if (on) "Included" else "Not included" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(Days.short(d).take(2), color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
-                Hint("E.g. library by 10:00 on Tuesday and 13:00 on Thursday. To move just today, use ⋮ → Change today's target time.")
+                if (showErrors && days == 0) Hint("Choose at least one day", error = true)
+            }
+            Hint("Other days are not scheduled: they don't count and never break a streak.")
+
+            SectionLabel("Time")
+            if (kindValue != Kind.BY_TIME) {
+                ChipRow(listOf(false, true), timed, { if (it) "At a time" else "Any time" }, { timed = it })
+            }
+            if (hasTime) {
+                val weekdayDays = DayOfWeek.entries.filter { Days.has(effectiveDays, it) && it.value <= 5 }
+                val weekendDays = DayOfWeek.entries.filter { Days.has(effectiveDays, it) && it.value >= 6 }
+                val weekdayTime = weekdayDays.firstOrNull()?.let { times[it.value] } ?: time
+                val weekendTime = weekendDays.firstOrNull()?.let { times[it.value] } ?: time
+                // One time for weekdays, and its own time for the weekend (kept as that day's time).
+                fun setGroup(group: List<DayOfWeek>, m: Int) {
+                    val weekendOwn = group === weekendDays && weekdayDays.isNotEmpty()
+                    if (!weekendOwn) time = m
+                    val others = times.filterKeys { k -> group.none { it.value == k } }
+                    dayTimes = DayTimes.format(if (weekendOwn) others + group.associate { it.value to m } else others)
+                }
+                if (weekdayDays.isNotEmpty()) {
+                    OutlinedButton(onClick = { pickTime(context, weekdayTime) { setGroup(weekdayDays, it) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text((if (weekendDays.isNotEmpty()) "Weekdays " else "") + (if (kindValue == Kind.BY_TIME) "by " else "at ") + Times.format(weekdayTime))
+                    }
+                }
+                if (weekendDays.isNotEmpty()) {
+                    OutlinedButton(onClick = { pickTime(context, weekendTime) { setGroup(weekendDays, it) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text((if (weekdayDays.isNotEmpty()) "Weekend " else "") + (if (kindValue == Kind.BY_TIME) "by " else "at ") + Times.format(weekendTime))
+                    }
+                }
+                if (kindValue == Kind.BY_TIME) Hint("Tap the circle when you've done it: the time is saved. After the time it still counts as done, marked late.")
+                SwitchRow("Remind me", "A notification at this time, on its days", notify) { notify = it }
             }
 
             SectionLabel("Starts on")

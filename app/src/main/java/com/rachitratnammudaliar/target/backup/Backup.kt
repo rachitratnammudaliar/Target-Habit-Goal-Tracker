@@ -60,7 +60,7 @@ object Backup {
                     .put("days", h.days).put("health", h.health).put("step", h.step).put("startDay", h.startDay)
                     .put("sortOrder", h.sortOrder).put("archived", h.archived).put("notes", h.notes).put("createdAt", h.createdAt)
                     .put("dayTimes", h.dayTimes).put("weeklyTimes", h.weeklyTimes).put("pauseStart", h.pauseStart).put("pauseEnd", h.pauseEnd).put("weekTotal", h.weekTotal)
-                    .put("minValue", h.minValue).put("schedule", h.schedule).put("notify", h.notify),
+                    .put("minValue", h.minValue).put("schedule", h.schedule).put("notify", h.notify).put("timed", h.timed),
             )
         }
         val l = JSONArray()
@@ -149,6 +149,7 @@ object Backup {
                 minValue = num("minValue", 0.0),
                 schedule = o.optString("schedule", "CUSTOM").takeIf { it in SCHEDULES } ?: "CUSTOM",
                 notify = o.optBoolean("notify", false),
+                timed = o.optBoolean("timed", Kind.fromName(o.optString("kind")) == Kind.BY_TIME),
             )
         }
         val targetRefs = targets.map { it.id }.toSet()

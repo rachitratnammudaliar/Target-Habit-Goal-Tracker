@@ -110,6 +110,8 @@ data class Goal(
     val pauseEnd: LocalDate? = null,
     /** AMOUNT: [goalValue] is the total to reach over the week (15 hours of study), not a daily one. */
     val weekTotal: Boolean = false,
+    /** AMOUNT: the minimum version; reaching it makes the day Partly done. 0 = none. */
+    val minValue: Double = 0.0,
 ) {
     val weekly: Boolean get() = (weeklyTimes > 0 && kind != Kind.BY_TIME) || (weekTotal && kind == Kind.AMOUNT)
 }

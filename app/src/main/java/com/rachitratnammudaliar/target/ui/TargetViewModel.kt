@@ -11,9 +11,15 @@ import com.rachitratnammudaliar.target.data.AppDatabase
 import com.rachitratnammudaliar.target.data.Entry
 import com.rachitratnammudaliar.target.data.Habit
 import com.rachitratnammudaliar.target.data.goal
+import com.rachitratnammudaliar.target.data.kindValue
 import com.rachitratnammudaliar.target.data.healthValue
 import com.rachitratnammudaliar.target.data.toLog
+import com.rachitratnammudaliar.target.domain.Amounts
+import com.rachitratnammudaliar.target.domain.DayRules
+import com.rachitratnammudaliar.target.domain.DayState
 import com.rachitratnammudaliar.target.domain.Goal
+import com.rachitratnammudaliar.target.domain.Status
+import com.rachitratnammudaliar.target.data.Prefs
 import com.rachitratnammudaliar.target.domain.Goals
 import com.rachitratnammudaliar.target.domain.HealthSource
 import com.rachitratnammudaliar.target.domain.Kind
@@ -33,7 +39,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /** Everything the screens show, kept together so every number agrees. */
-data class TargetState(val targets: List<Habit>, val entries: List<Entry>) {
+data class TargetState(val targets: List<Habit>, val entries: List<Entry>, val rulesFrom: LocalDate = LocalDate.MIN) {
     val active: List<Habit> = targets.filter { !it.archived }
     private val byTarget: Map<Long, List<Entry>> = entries.groupBy { it.targetId }
     private val logsByTarget: Map<Long, Map<LocalDate, List<Log>>> =
@@ -48,6 +54,23 @@ data class TargetState(val targets: List<Habit>, val entries: List<Entry>) {
     /** Active targets with their logs, for day scores. */
     val goals: List<Pair<Goal, Map<LocalDate, List<Log>>>> get() = active.map { it.goal() to logsByDay(it.id) }
     val usesHealth: Boolean get() = active.any { it.healthValue() != HealthSource.NONE }
+
+    /** 2.0 day rules: see [DayRules]. */
+    fun dayState(t: Habit, day: LocalDate, today: LocalDate): DayState = DayRules.state(t.goal(), logs(t.id, day), day, today, rulesFrom)
+    fun dayScore(day: LocalDate, today: LocalDate): DayRules.DayScore = DayRules.dayScore(goals, day, today, rulesFrom)
+    fun streak(t: Habit, today: LocalDate): Int = DayRules.currentStreak(t.goal(), logsByDay(t.id), today, rulesFrom)
+    /** Targets due on [day] (scheduled, from their start), in their order. */
+    fun dueOn(day: LocalDate, today: LocalDate): List<Habit> = active.filter { dayState(it, day, today).status != Status.OFF }
+    /** Past days still to mark, newest first. */
+    fun toMark(today: LocalDate): List<Pair<Habit, LocalDate>> =
+        DayRules.toMark(active.map { Triple(it, it.goal(), logsByDay(it.id)) }, today, rulesFrom)
+}
+
+sealed interface TapResult {
+    data class Done(val undo: () -> Unit) : TapResult
+    data class Undone(val undo: () -> Unit) : TapResult
+    /** The amount itself reaches the goal (Samsung Health or entered), so it stays Done. */
+    data class StillDone(val amount: Double?) : TapResult
 }
 
 class TargetViewModel(app: Application) : AndroidViewModel(app) {
@@ -55,16 +78,10 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = db.dao()
     val health = Health(app)
 
-    val state: StateFlow<TargetState?> = combine(dao.observeTargets(), dao.observeLogs()) { t, l -> TargetState(t, l) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val prefs = Prefs.get(app)
 
-    init {
-        // Keep the home-screen widget in step with the app.
-        viewModelScope.launch {
-            combine(dao.observeTargets(), dao.observeLogs()) { _, _ -> }
-                .collect { com.rachitratnammudaliar.target.widget.TodayWidget.refresh(app) }
-        }
-    }
+    val state: StateFlow<TargetState?> = combine(dao.observeTargets(), dao.observeLogs()) { t, l -> TargetState(t, l, prefs.rulesFrom) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** "Synced 10:42", an error, or "" before the first sync. */
     private val _syncNote = MutableStateFlow("")
@@ -205,6 +222,87 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The hand marks: setting one replaces the others for that day. */
+    private val marks = listOf(LogType.DONE, LogType.PARTLY, LogType.MISSED, LogType.SKIP)
+
+    /**
+     * Marks [day] by hand. [Status.PENDING] clears the mark (and a logged time), back to "to mark".
+     * [value] goes with Partly done: how much, or null for no number.
+     */
+    fun mark(target: Habit, day: LocalDate, status: Status, value: Double? = null) {
+        viewModelScope.launch { markNow(target, day, status, value) }
+    }
+
+    private suspend fun markNow(target: Habit, day: LocalDate, status: Status, value: Double? = null) {
+        val d = day.toEpochDay()
+        db.withTransaction {
+            marks.forEach { dao.deleteOfType(target.id, d, it.name) }
+            when (status) {
+                Status.DONE -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.DONE.name))
+                Status.PARTLY -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.PARTLY.name, value = (value ?: 0.0).coerceAtLeast(0.0)))
+                Status.MISSED -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.MISSED.name))
+                Status.SKIPPED -> dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.SKIP.name))
+                Status.PENDING, Status.OFF -> dao.deleteOfType(target.id, d, LogType.TIME.name)
+            }
+        }
+    }
+
+    /**
+     * The circle: one tap marks Done, tapping again undoes. A time target done today saves the time
+     * (on time or late). [onResult] says what happened, with an Undo that puts the day back as it was.
+     */
+    fun tapCircle(target: Habit, day: LocalDate, today: LocalDate, onResult: (TapResult) -> Unit = {}) {
+        viewModelScope.launch {
+            val d = day.toEpochDay()
+            val before = dao.logs().filter { it.targetId == target.id && it.epochDay == d }
+            val state = DayRules.state(target.goal(), before.map { it.toLog() }, day, today, prefs.rulesFrom)
+            val undo: () -> Unit = {
+                viewModelScope.launch {
+                    db.withTransaction {
+                        (marks + LogType.TIME).forEach { dao.deleteOfType(target.id, d, it.name) }
+                        before.filter { LogType.fromName(it.type) in marks + LogType.TIME }.forEach { dao.insert(it.copy(id = 0)) }
+                    }
+                }
+            }
+            if (state.status == Status.DONE) {
+                markNow(target, day, Status.PENDING)
+                val after = DayRules.state(target.goal(), dao.logs().filter { it.targetId == target.id && it.epochDay == d }.map { it.toLog() }, day, today, prefs.rulesFrom)
+                onResult(if (after.status == Status.DONE) TapResult.StillDone(state.amount) else TapResult.Undone(undo))
+            } else {
+                if (target.kindValue() == Kind.BY_TIME && day == today) {
+                    db.withTransaction { marks.forEach { dao.deleteOfType(target.id, d, it.name) } }
+                    logTimeNow(target, day, nowMinutes())
+                } else {
+                    markNow(target, day, Status.DONE)
+                }
+                onResult(TapResult.Done(undo))
+            }
+        }
+    }
+
+    private suspend fun logTimeNow(target: Habit, day: LocalDate, minutes: Int) {
+        val d = day.toEpochDay()
+        if (dao.entryOfType(target.id, d, LogType.TARGET.name) == null) {
+            val logs = dao.logs().filter { it.targetId == target.id && it.epochDay == d }.map { it.toLog() }
+            dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.TARGET.name, value = Goals.targetTime(target.goal(), logs, day).toDouble()))
+        }
+        dao.deleteOfType(target.id, d, LogType.TIME.name)
+        dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.TIME.name, value = minutes.toDouble()))
+    }
+
+    /** AMOUNT entered by hand for [day]: replaces what was added by hand before (Samsung Health's total stays apart). */
+    fun setAmount(target: Habit, day: LocalDate, amount: Double) {
+        viewModelScope.launch {
+            val d = day.toEpochDay()
+            db.withTransaction {
+                dao.deleteOfType(target.id, d, LogType.AMOUNT.name)
+                // A hand Partly mark would hide the new amount; the amount decides now.
+                dao.deleteOfType(target.id, d, LogType.PARTLY.name)
+                if (amount > 0) dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.AMOUNT.name, value = Amounts.round(amount)))
+            }
+        }
+    }
+
     /** Minutes after midnight right now. */
     fun nowMinutes(): Int = LocalTime.now().let { it.hour * 60 + it.minute }
 
@@ -256,58 +354,5 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
         val text = getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             ?: throw IllegalStateException("Couldn't read the file")
         BackupStore(db).add(Backup.decode(text)).first
-    }
-
-    /** Sample data for screenshots (debug builds only). */
-    fun seedDemo() {
-        viewModelScope.launch {
-            if (dao.count() > 0) return@launch
-            val today = LocalDate.now()
-            val start = today.minusDays(40).toEpochDay()
-            fun day(ago: Long) = today.minusDays(ago).toEpochDay()
-            val rnd = java.util.Random(7)
-            suspend fun add(t: Habit, entries: (Long) -> List<Entry>) {
-                db.withTransaction {
-                    dao.insertWithEntries(t.copy(startDay = start), (1L..40L).flatMap { entries(it) })
-                }
-            }
-            add(Habit(name = "Wake up", emoji = "⏰", kind = Kind.BY_TIME.name, timeMinutes = 7 * 60, sortOrder = 1)) { ago ->
-                val m = 6 * 60 + 35 + rnd.nextInt(45)
-                if (ago % 9 == 0L) emptyList() else listOf(Entry(targetId = 0, epochDay = day(ago), type = "TIME", value = m.toDouble()))
-            }
-            val libraryTimes = mapOf(2 to 10 * 60, 4 to 13 * 60)
-            add(Habit(name = "At the library", emoji = "📚", kind = Kind.BY_TIME.name, timeMinutes = 9 * 60, days = 31, dayTimes = com.rachitratnammudaliar.target.domain.DayTimes.format(libraryTimes), sortOrder = 2)) { ago ->
-                val m = (libraryTimes[today.minusDays(ago).dayOfWeek.value] ?: (9 * 60)) - 20 + rnd.nextInt(35)
-                listOf(Entry(targetId = 0, epochDay = day(ago), type = "TIME", value = m.toDouble()))
-            }
-            add(Habit(name = "Run", emoji = "🏃", kind = Kind.AMOUNT.name, goalValue = 5.0, unit = "km", health = HealthSource.RUN_DISTANCE.name, weeklyTimes = 3, sortOrder = 3)) { ago ->
-                if (ago % 2 == 1L) emptyList() else listOf(Entry(targetId = 0, epochDay = day(ago), type = "HEALTH", value = (30 + rnd.nextInt(35)) / 10.0 + 1.0))
-            }
-            // Walking, running and steps together: 10 km or 13,500 steps. Some days 6-8 km, a few over 13 km.
-            add(Habit(name = "Move", emoji = "🚶", kind = Kind.AMOUNT.name, goalValue = 10.0, unit = "km", step = 1.0, health = HealthSource.MOVEMENT.name, sortOrder = 3)) { ago ->
-                listOf(Entry(targetId = 0, epochDay = day(ago), type = "HEALTH", value = (55 + rnd.nextInt(90)) / 10.0))
-            }
-            add(Habit(name = "Self-study", emoji = "🎓", kind = Kind.AMOUNT.name, goalValue = 15.0, unit = "h", step = 0.5, weekTotal = true, sortOrder = 3)) { ago ->
-                if (ago % 7 == 6L || ago % 7 == 5L) emptyList() else listOf(Entry(targetId = 0, epochDay = day(ago), type = "AMOUNT", value = 1.5 + rnd.nextInt(3) / 2.0))
-            }
-            add(Habit(name = "Steps", emoji = "👟", kind = Kind.AMOUNT.name, goalValue = 10_000.0, unit = "steps", step = 1000.0, health = HealthSource.STEPS.name, sortOrder = 4)) { ago ->
-                listOf(Entry(targetId = 0, epochDay = day(ago), type = "HEALTH", value = (6000 + rnd.nextInt(7000)).toDouble()))
-            }
-            add(Habit(name = "Drink water", emoji = "💧", kind = Kind.AMOUNT.name, goalValue = 8.0, unit = "glasses", sortOrder = 5)) { ago ->
-                List(5 + rnd.nextInt(4)) { Entry(targetId = 0, epochDay = day(ago), type = "AMOUNT", value = 1.0) }
-            }
-            add(Habit(name = "Gym", emoji = "🏋️", kind = Kind.CHECK.name, weeklyTimes = 3, sortOrder = 6)) { ago ->
-                if (rnd.nextInt(7) >= 3) emptyList() else listOf(Entry(targetId = 0, epochDay = day(ago), type = "DONE"))
-            }
-            // Today: some done, some still to do.
-            val ids = dao.targets().associateBy { it.name }
-            ids["Wake up"]?.let { dao.insert(Entry(targetId = it.id, epochDay = today.toEpochDay(), type = "TIME", value = 412.0)) }
-            ids["Move"]?.let { dao.insert(Entry(targetId = it.id, epochDay = today.toEpochDay(), type = "HEALTH", value = 8.4)) }
-            ids["Self-study"]?.let { dao.insert(Entry(targetId = it.id, epochDay = today.toEpochDay(), type = "AMOUNT", value = 2.0)) }
-            ids["Steps"]?.let { dao.insert(Entry(targetId = it.id, epochDay = today.toEpochDay(), type = "HEALTH", value = 6420.0)) }
-            ids["Drink water"]?.let { t -> repeat(3) { dao.insert(Entry(targetId = t.id, epochDay = today.toEpochDay(), type = "AMOUNT", value = 1.0)) } }
-            ids["Run"]?.let { dao.insert(Entry(targetId = it.id, epochDay = today.toEpochDay(), type = "HEALTH", value = 5.4)) }
-            ids["Wake up"]?.let { dao.insert(Entry(targetId = it.id, epochDay = today.toEpochDay(), type = "NOTE", note = "Slept early, felt great")) }
-        }
     }
 }

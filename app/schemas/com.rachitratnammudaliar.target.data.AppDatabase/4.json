@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "bded1f2f5d1e1ec277c2da4e15cb29d3",
+    "identityHash": "10d662caf54dba833318404db46efc73",
     "entities": [
       {
         "tableName": "targets",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `emoji` TEXT NOT NULL, `kind` TEXT NOT NULL, `goalValue` REAL NOT NULL, `timeMinutes` INTEGER NOT NULL, `unit` TEXT NOT NULL, `days` INTEGER NOT NULL, `health` TEXT NOT NULL, `step` REAL NOT NULL, `startDay` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `notes` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `dayTimes` TEXT NOT NULL, `weeklyTimes` INTEGER NOT NULL, `pauseStart` INTEGER NOT NULL, `pauseEnd` INTEGER NOT NULL, `weekTotal` INTEGER NOT NULL, `minValue` REAL NOT NULL, `schedule` TEXT NOT NULL, `notify` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `emoji` TEXT NOT NULL, `kind` TEXT NOT NULL, `goalValue` REAL NOT NULL, `timeMinutes` INTEGER NOT NULL, `unit` TEXT NOT NULL, `days` INTEGER NOT NULL, `health` TEXT NOT NULL, `step` REAL NOT NULL, `startDay` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `notes` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `dayTimes` TEXT NOT NULL, `weeklyTimes` INTEGER NOT NULL, `pauseStart` INTEGER NOT NULL, `pauseEnd` INTEGER NOT NULL, `weekTotal` INTEGER NOT NULL, `minValue` REAL NOT NULL, `schedule` TEXT NOT NULL, `notify` INTEGER NOT NULL, `timed` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -143,6 +143,12 @@
           {
             "fieldPath": "notify",
             "columnName": "notify",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timed",
+            "columnName": "timed",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -741,7 +747,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bded1f2f5d1e1ec277c2da4e15cb29d3')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '10d662caf54dba833318404db46efc73')"
     ]
   }
 }

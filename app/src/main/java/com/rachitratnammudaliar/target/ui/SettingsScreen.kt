@@ -164,6 +164,11 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit) {
             }
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            SectionLabel("Look")
+            val theme by vm.prefs.theme.collectAsStateWithLifecycle()
+            ChipRow(com.rachitratnammudaliar.target.ui.theme.ThemeMode.entries, theme, { it.label }, { vm.prefs.setTheme(it) })
+
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Backup")
             Text("Save your targets and history to a file, and restore them on a new phone, Android or iPhone.", style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -175,7 +180,6 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit) {
             SectionLabel("Clear old history")
             Text("Delete what you logged before a date. Your targets stay; streaks and charts only use what's left. Export a backup first if you might want it back.", style = MaterialTheme.typography.bodyMedium)
             ChipRow(listOf(3, 6, 12, 0), null, { if (it == 0) "Everything" else "Older than $it months" }, { clearMonths = it })
-            Hint("To clear one target only: open it → ⋮ → Clear this target's history.")
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Privacy")

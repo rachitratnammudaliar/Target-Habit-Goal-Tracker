@@ -68,6 +68,16 @@ class MigrationJvmTest {
                 "INSERT INTO logs VALUES (2, 2, 20002, 'AMOUNT', 1.5, 4, '')",
                 "INSERT INTO logs VALUES (3, 1, 20003, 'NOTE', 1.0, 5, 'Exam week')",
                 "INSERT INTO logs VALUES (4, 1, 20004, 'SKIP', 1.0, 6, '')",
+                // A daily 10 km run: 8.5 from Samsung Health was "Satisfied" in 1.x, 9 added by hand too,
+                // 5 was "not quite", 10 was done, and an 8.2 day that was skipped stays skipped.
+                "INSERT INTO targets VALUES (3, 'Run', '🏃', 'AMOUNT', 10.0, 0, 'km', 127, 'RUN_DISTANCE', 1.0, 20000, 3, 0, '', 4, '', 0, 0, 0, 0)",
+                "INSERT INTO logs VALUES (5, 3, 20001, 'HEALTH', 8.5, 7, '')",
+                "INSERT INTO logs VALUES (6, 3, 20002, 'AMOUNT', 4.0, 8, '')",
+                "INSERT INTO logs VALUES (7, 3, 20002, 'AMOUNT', 5.0, 9, '')",
+                "INSERT INTO logs VALUES (8, 3, 20003, 'HEALTH', 5.0, 10, '')",
+                "INSERT INTO logs VALUES (9, 3, 20004, 'HEALTH', 10.0, 11, '')",
+                "INSERT INTO logs VALUES (10, 3, 20005, 'HEALTH', 8.2, 12, '')",
+                "INSERT INTO logs VALUES (11, 3, 20005, 'SKIP', 1.0, 13, '')",
             ).forEach { db.execSQL(it) }
             db.version = 3
         }
@@ -89,6 +99,7 @@ class MigrationJvmTest {
                 assertEquals(0.0, t.minValue, 0.0)
                 assertEquals("CUSTOM", t.schedule)
                 assertEquals(false, t.notify)
+                assertEquals(true, t.timed)
                 assertEquals(415.0, room.dao().logs().single().value, 0.0)
             }
         } finally {
@@ -110,8 +121,14 @@ class MigrationJvmTest {
                 assertEquals(20014L, study.pauseEnd)
                 assertEquals(15.0, study.goalValue, 0.0)
                 val logs = room.dao().logs().sortedBy { it.id }
-                assertEquals(listOf("TIME", "AMOUNT", "NOTE", "SKIP"), logs.map { it.type })
+                assertEquals(listOf("TIME", "AMOUNT", "NOTE", "SKIP"), logs.filter { it.targetId != 3L }.map { it.type })
                 assertEquals("Exam week", logs[2].note)
+                // 1.x "Satisfied" days (80–99%) got a Done mark; nothing else did.
+                assertEquals(listOf(20001L, 20002L), logs.filter { it.type == "DONE" }.map { it.epochDay }.sorted())
+                assertEquals(setOf(3L), logs.filter { it.type == "DONE" }.map { it.targetId }.toSet())
+                // Time targets have a time; the others don't until one is set.
+                assertEquals(true, room.dao().target(1)!!.timed)
+                assertEquals(false, room.dao().target(3)!!.timed)
 
                 // The new columns and tables work after the update.
                 room.dao().update(study.copy(minValue = 2.0, schedule = "WEEKDAY", notify = true))
