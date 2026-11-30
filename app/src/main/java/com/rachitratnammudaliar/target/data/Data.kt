@@ -186,9 +186,31 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-@Database(entities = [Habit::class, Entry::class], version = 3, exportSchema = false)
+/** Version 3 -> 4 (app 2.0.0): courses and their assessments. Nothing existing is touched. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `courses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `semester` TEXT NOT NULL, `targetGrade` REAL NOT NULL, " +
+                "`floorGrade` REAL NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `assessments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`courseId` INTEGER NOT NULL, `name` TEXT NOT NULL, `weight` REAL NOT NULL, " +
+                "`deadlineDay` INTEGER NOT NULL, `status` TEXT NOT NULL, `score` REAL, " +
+                "`provisional` INTEGER NOT NULL, `flag` TEXT NOT NULL, `note` TEXT NOT NULL, " +
+                "`isExam` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_assessments_courseId` ON `assessments` (`courseId`)")
+    }
+}
+
+@Database(entities = [Habit::class, Entry::class, Course::class, Assessment::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): TargetDao
+    abstract fun academic(): AcademicDao
 
     companion object {
         const val DATABASE_NAME = "target.db"
@@ -199,7 +221,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build().also { instance = it }
             }
     }
