@@ -66,7 +66,8 @@ jobs:
           TARGET_KEY_PASSWORD: ${{ secrets.TARGET_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+          # The unit tests download a file from Maven; a failed download is retried once.
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease || { echo "Retrying once"; ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease; }
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/Target-${{ needs.version.outputs.name }}-Android.apk"
 
