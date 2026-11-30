@@ -170,5 +170,5 @@ jobs:
           git checkout --orphan ci-report
           git rm -rf --quiet . || true
           git add -f report
-          git commit -q -m "Build report for $SHA"
+          git commit -q -m "Build report for ${{ github.sha }}"
           git push -q --force origin ci-report
