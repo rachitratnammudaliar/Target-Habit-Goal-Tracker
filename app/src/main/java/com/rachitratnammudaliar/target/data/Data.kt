@@ -62,6 +62,13 @@ data class Habit(
     val pauseEnd: Long = 0,
     /** AMOUNT: [goalValue] is a total for the week (15 hours of study), not a daily amount. */
     val weekTotal: Boolean = false,
+    // Added in database version 4 (app 2.0.0).
+    /** AMOUNT: the minimum version ("run 10 km, at least 2 km"); reaching it is Partly done. 0 = none. */
+    val minValue: Double = 0.0,
+    /** Which days: WEEKDAY (Mon–Fri), WEEKEND (Sat–Sun) or CUSTOM ([days]). */
+    val schedule: String = "CUSTOM",
+    /** Remind at the target's time. Off for targets made before 2.0.0, so updating doesn't start new alerts. */
+    val notify: Boolean = false,
 )
 
 /** One thing logged for a target on a day. */
@@ -179,6 +186,34 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/**
+ * Version 3 -> 4 (app 1.2.0 -> 2.0.0): minimum amounts, weekday and weekend schedules, reminders, and the
+ * academic side: courses, grading tables, timetable, lesson answers, study time and goals. Only adds.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE targets ADD COLUMN minValue REAL NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE targets ADD COLUMN schedule TEXT NOT NULL DEFAULT 'CUSTOM'")
+        db.execSQL("ALTER TABLE targets ADD COLUMN notify INTEGER NOT NULL DEFAULT 0")
+        SCHEMA_4_TABLES.forEach { db.execSQL(it) }
+    }
+}
+
+/** The new tables of version 4, exactly as Room creates them (checked against schemas/…/4.json). */
+internal val SCHEMA_4_TABLES = listOf(
+    "CREATE TABLE IF NOT EXISTS `courses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `semester` TEXT NOT NULL, `target` INTEGER NOT NULL, `floor` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS `assessments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `courseId` INTEGER NOT NULL, `name` TEXT NOT NULL, `details` TEXT NOT NULL, `weight` INTEGER NOT NULL, `deadlineDay` INTEGER, `status` TEXT NOT NULL, `score` INTEGER, `provisional` INTEGER NOT NULL, `isExam` INTEGER NOT NULL, `flag` TEXT NOT NULL, `flagNote` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+    "CREATE INDEX IF NOT EXISTS `index_assessments_courseId` ON `assessments` (`courseId`)",
+    "CREATE TABLE IF NOT EXISTS `lessons` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `courseId` INTEGER, `title` TEXT NOT NULL, `weekday` INTEGER NOT NULL, `startMinutes` INTEGER NOT NULL, `endMinutes` INTEGER NOT NULL, `place` TEXT NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+    "CREATE INDEX IF NOT EXISTS `index_lessons_courseId` ON `lessons` (`courseId`)",
+    "CREATE TABLE IF NOT EXISTS `lesson_marks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `lessonId` INTEGER NOT NULL, `epochDay` INTEGER NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`lessonId`) REFERENCES `lessons`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_lesson_marks_lessonId_epochDay` ON `lesson_marks` (`lessonId`, `epochDay`)",
+    "CREATE TABLE IF NOT EXISTS `study_sessions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `courseId` INTEGER NOT NULL, `startMillis` INTEGER NOT NULL, `endMillis` INTEGER, `epochDay` INTEGER NOT NULL, FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+    "CREATE INDEX IF NOT EXISTS `index_study_sessions_courseId` ON `study_sessions` (`courseId`)",
+    "CREATE INDEX IF NOT EXISTS `index_study_sessions_epochDay` ON `study_sessions` (`epochDay`)",
+    "CREATE TABLE IF NOT EXISTS `goals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `horizon` TEXT NOT NULL, `type` TEXT NOT NULL, `threshold` INTEGER NOT NULL, `courseId` INTEGER, `targetId` INTEGER, `startDay` INTEGER NOT NULL, `endDay` INTEGER, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+)
+
 /** Version 2 -> 3 (app 1.2.0): weekly totals, like 15 hours of study a week. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -186,12 +221,18 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-@Database(entities = [Habit::class, Entry::class], version = 3, exportSchema = false)
+@Database(
+    entities = [Habit::class, Entry::class, Course::class, Assessment::class, Lesson::class, LessonMark::class, StudySession::class, GoalEntity::class],
+    version = 4,
+    exportSchema = true,
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): TargetDao
+    abstract fun academic(): AcademicDao
 
     companion object {
         const val DATABASE_NAME = "target.db"
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         @Volatile
         private var instance: AppDatabase? = null
@@ -199,7 +240,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(*MIGRATIONS)
                     .build().also { instance = it }
             }
     }

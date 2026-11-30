@@ -57,6 +57,11 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // Robolectric runs the Room migration and screen tests on the JVM, without an emulator.
+        unitTests.isIncludeAndroidResources = true
+    }
+    sourceSets["test"].assets.srcDir("$projectDir/schemas")
     lint {
         // Release builds shouldn't fail on style warnings; errors are still reported in CI logs.
         checkReleaseBuilds = false
@@ -65,6 +70,11 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+}
+
+ksp {
+    // Room writes each database version's schema here; they're committed so migrations can be checked.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -89,6 +99,9 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.room:room-testing:2.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
 }

@@ -819,6 +819,8 @@ private fun DetailScreen(vm: TargetViewModel, state: TargetState?, id: Long, tod
                                     LogType.AMOUNT -> "+ ${Amounts.withUnit(e.value, t.unit)}"
                                     LogType.HEALTH -> "Samsung Health: ${Amounts.withUnit(e.value, t.unit)}"
                                     LogType.SKIP -> "Skipped"
+                                    LogType.PARTLY -> "Partly done"
+                                    LogType.MISSED -> "Missed"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,

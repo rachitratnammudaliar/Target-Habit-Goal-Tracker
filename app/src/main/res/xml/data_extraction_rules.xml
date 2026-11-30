@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keep your targets and history on this phone: no cloud backup, no device transfer. -->
+<!--
+  Android 12 and newer. No cloud backup: nothing is copied to Google Drive or any other cloud.
+  Device-to-device transfer (a cable or local transfer to a new phone) may copy the database and
+  settings directly between the two phones. android:allowBackup="false" in the manifest keeps cloud
+  backup off; on Android 12+ it doesn't block a direct transfer, which these rules then allow.
+  Exported backup files are the way to move data on Android 8 to 11.
+-->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />
@@ -8,9 +14,7 @@
         <exclude domain="file" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" />
-        <exclude domain="database" />
-        <exclude domain="sharedpref" />
-        <exclude domain="file" />
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>

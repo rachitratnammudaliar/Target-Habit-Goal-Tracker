@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.rachitratnammudaliar.target.backup.Backup
+import com.rachitratnammudaliar.target.backup.BackupStore
 import com.rachitratnammudaliar.target.data.AppDatabase
 import com.rachitratnammudaliar.target.data.Entry
 import com.rachitratnammudaliar.target.data.Habit
@@ -244,24 +245,17 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun exportTo(uri: Uri): Int = withContext(Dispatchers.IO) {
-        val targets = dao.targets()
-        val text = Backup.encode(targets, dao.logs())
+        val contents = BackupStore(db).read()
+        val text = Backup.encode(contents)
         getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
             ?: throw IllegalStateException("Couldn't write the file")
-        targets.size
+        contents.targets.size
     }
 
     suspend fun importFrom(uri: Uri): Int = withContext(Dispatchers.IO) {
         val text = getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             ?: throw IllegalStateException("Couldn't read the file")
-        val contents = Backup.decode(text)
-        val start = dao.maxSort() + 1
-        db.withTransaction {
-            contents.targets.forEachIndexed { i, t ->
-                dao.insertWithEntries(t.copy(id = 0, sortOrder = start + i), contents.entries.filter { it.targetId == t.id })
-            }
-        }
-        contents.targets.size
+        BackupStore(db).add(Backup.decode(text)).first
     }
 
     /** Sample data for screenshots (debug builds only). */

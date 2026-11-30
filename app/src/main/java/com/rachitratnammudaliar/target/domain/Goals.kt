@@ -53,7 +53,11 @@ enum class LogType {
      */
     TARGET,
     /** A note for the day ("exam week"); the text is kept with the log, not in [Log.value]. */
-    NOTE;
+    NOTE,
+    /** Marked partly done by hand, with how much in [Log.value] (0 when there's no amount). Added in 2.0.0. */
+    PARTLY,
+    /** Marked missed by hand. Nothing is ever marked missed automatically. Added in 2.0.0. */
+    MISSED;
 
     companion object {
         fun fromName(name: String): LogType = entries.firstOrNull { it.name == name } ?: DONE

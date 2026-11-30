@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Targets and history saved by version 1.0 must survive the update unchanged. */
+/** Targets and history saved by version 1.0 must survive every update unchanged (on a device; MigrationJvmTest covers it on the JVM). */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
     private val dbName = "migration-test.db"
@@ -38,7 +38,7 @@ class MigrationTest {
             db.version = 1
         }
 
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName).addMigrations(*AppDatabase.MIGRATIONS).build()
         try {
             runBlocking {
                 val dao = room.dao()
