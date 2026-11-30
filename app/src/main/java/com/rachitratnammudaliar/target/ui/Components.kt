@@ -89,6 +89,10 @@ fun TargetTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, typography = AppTypography, content = content)
 }
 
+val dayTitle: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, d MMM")
+val shortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
+val longDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
+
 /** Colours for each result, the same in the charts, heatmaps and cards. */
 @Composable
 fun resultColor(r: Result): Color {
