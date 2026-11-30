@@ -65,10 +65,24 @@ jobs:
           TARGET_KEY_ALIAS: ${{ secrets.TARGET_KEY_ALIAS }}
           TARGET_KEY_PASSWORD: ${{ secrets.TARGET_KEY_PASSWORD }}
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee gradle.log
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/Target-${{ needs.version.outputs.name }}-Android.apk"
+
+      - name: Save the error lines (rebuild branch only)
+        if: failure() && github.ref == 'refs/heads/rebuild'
+        run: |
+          mkdir -p report
+          { grep -nE "^e: |FAILED|error:|What went wrong|Execution failed|Caused by|AAPT|Could not|Unresolved|warning: .*font" gradle.log | head -80; echo "-- last 80 lines --"; tail -n 80 gradle.log; } > report/android-errors.txt
+          git config user.name "build report"
+          git config user.email "noreply@github.com"
+          git checkout --orphan ci-log
+          git rm -rf --quiet . || true
+          git add -f report
+          git commit -q -m "Android error lines for ${{ github.sha }}"
+          git push -q --force origin ci-log
 
       - name: Check there is no internet permission
         run: |
