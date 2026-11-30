@@ -43,7 +43,7 @@ object Alarms {
         val prefs = Prefs.get(context)
         val targets = db.dao().targets().filter { !it.archived && it.notify && it.timed }.map { t ->
             val goal = t.goal()
-            TargetSlot(t.id, if (goal.weekly) 0 else t.days, LocalDate.ofEpochDay(t.startDay), { d -> Goals.targetTime(goal, emptyList(), d) }, { d -> t.pausedOn(d) })
+            TargetSlot(t.id, if (goal.weekly) 0 else t.days, LocalDate.ofEpochDay(t.startDay), { d -> Goals.targetTime(goal, emptyList(), d) }, { d -> t.pausedOn(d) }, t.everyDays)
         }
         val lessons = db.academic().lessons().filter { !it.archived }.map { LessonSlot(it.id, it.weekday, it.startMinutes) }
         val today = after.atZone(zone).toLocalDate()

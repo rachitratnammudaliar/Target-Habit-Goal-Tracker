@@ -71,6 +71,9 @@ data class Habit(
     val notify: Boolean = false,
     /** Has a time of day ([timeMinutes]): always for BY_TIME; optional for the others, for the reminder. */
     val timed: Boolean = false,
+    // Added in database version 5 (app 2.1.0).
+    /** Every this many days from [startDay] ("shower every 3rd day"), whatever the weekday. 0 = on the days in [days]. */
+    val everyDays: Int = 0,
 )
 
 /** One thing logged for a target on a day. */
@@ -101,6 +104,7 @@ fun Habit.goal(): Goal = Goal(
     pauseEnd = if (pauseEnd > 0) LocalDate.ofEpochDay(pauseEnd) else null,
     weekTotal = weekTotal,
     minValue = minValue,
+    everyDays = everyDays,
 )
 fun Habit.pausedOn(day: LocalDate): Boolean = pauseEnd > 0 && day.toEpochDay() in pauseStart..pauseEnd
 fun Entry.typeValue(): LogType = LogType.fromName(type)
@@ -239,6 +243,13 @@ internal val SCHEMA_4_TABLES = listOf(
     "CREATE TABLE IF NOT EXISTS `goals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `horizon` TEXT NOT NULL, `type` TEXT NOT NULL, `threshold` INTEGER NOT NULL, `courseId` INTEGER, `targetId` INTEGER, `startDay` INTEGER NOT NULL, `endDay` INTEGER, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
 )
 
+/** Version 4 -> 5 (app 2.1.0): targets that repeat every few days. Only adds. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE targets ADD COLUMN everyDays INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 /** Version 2 -> 3 (app 1.2.0): weekly totals, like 15 hours of study a week. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -248,7 +259,7 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
 
 @Database(
     entities = [Habit::class, Entry::class, Course::class, Assessment::class, Lesson::class, LessonMark::class, StudySession::class, GoalEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -257,7 +268,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "target.db"
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
         @Volatile
         private var instance: AppDatabase? = null

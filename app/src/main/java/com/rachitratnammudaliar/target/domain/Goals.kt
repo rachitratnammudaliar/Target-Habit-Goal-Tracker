@@ -112,8 +112,15 @@ data class Goal(
     val weekTotal: Boolean = false,
     /** AMOUNT: the minimum version; reaching it makes the day Partly done. 0 = none. */
     val minValue: Double = 0.0,
+    /** Every this many days from [startDay], on any weekday ("shower every 3rd day"). 0 = on the set days. */
+    val everyDays: Int = 0,
 ) {
     val weekly: Boolean get() = (weeklyTimes > 0 && kind != Kind.BY_TIME) || (weekTotal && kind == Kind.AMOUNT)
+
+    /** On the target's own rhythm, [day] is one of its days (the start is not checked here). */
+    fun rhythmHas(day: LocalDate): Boolean =
+        if (everyDays > 1) Math.floorMod(day.toEpochDay() - startDay.toEpochDay(), everyDays.toLong()) == 0L
+        else weekly || Days.has(days, day.dayOfWeek)
 }
 
 data class Log(val type: LogType, val date: LocalDate, val value: Double = 1.0)
@@ -248,7 +255,7 @@ object Goals {
 
     /** Due that day: on one of its days (any day for weekly targets), from its start. */
     fun isScheduled(goal: Goal, day: LocalDate): Boolean =
-        !day.isBefore(goal.startDay) && (goal.weekly || Days.has(goal.days, day.dayOfWeek))
+        !day.isBefore(goal.startDay) && goal.rhythmHas(day)
 
     /** BY_TIME: the target time for [day]: changed for that day, else that weekday's, else the usual. */
     fun targetTime(goal: Goal, logs: List<Log>, day: LocalDate): Int =

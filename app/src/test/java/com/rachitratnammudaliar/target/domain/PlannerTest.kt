@@ -106,4 +106,13 @@ class PlannerTest {
         assertEquals(Planner.Decision.CAPPED, Planner.decide(8 * 60, 3, s))
         assertEquals(Planner.Decision.QUIET, Planner.decide(23 * 60, 0, s))
     }
+
+    @Test
+    fun everyThreeDaysRemindsOnlyOnItsDays() {
+        val start = LocalDate.of(2026, 11, 29)
+        val shower = TargetSlot(3, Days.ALL, start, { 20 * 60 }, everyDays = 3)
+        val s = NotifySettings(deadlinesOn = false, backupOn = false)
+        val days = (0..6).map { start.plusDays(it.toLong()) }.filter { d -> Planner.eventsOn(d, listOf(shower), emptyList(), emptyList(), s).isNotEmpty() }
+        assertEquals(listOf(start, start.plusDays(3), start.plusDays(6)), days)
+    }
 }

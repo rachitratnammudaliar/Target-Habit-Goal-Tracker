@@ -87,6 +87,7 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
     var start by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     var minText by rememberSaveable { mutableStateOf("") }
     var schedule by rememberSaveable { mutableStateOf("WEEKDAY") }
+    var every by rememberSaveable { mutableIntStateOf(3) }
     var timed by rememberSaveable { mutableStateOf(false) }
     var notify by rememberSaveable { mutableStateOf(true) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
@@ -108,7 +109,8 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
             weekTotal = existing.weekTotal
             start = existing.startDay
             minText = if (existing.minValue > 0) Amounts.format(existing.minValue) else ""
-            schedule = existing.schedule
+            schedule = if (existing.everyDays > 1) "EVERY_N" else existing.schedule
+            if (existing.everyDays > 1) every = existing.everyDays
             timed = existing.timed || existing.kindValue() == Kind.BY_TIME
             notify = existing.notify
             loaded = true
@@ -126,7 +128,7 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
     val times = DayTimes.parse(dayTimes)
     val minValue = if (minText.isBlank()) 0.0 else Amounts.parse(minText)
     val minInvalid = kindValue == Kind.AMOUNT && (minValue == null || (goalValue != null && minValue >= goalValue))
-    val effectiveDays = when (schedule) { "WEEKDAY" -> Days.WEEKDAYS; "WEEKEND" -> Days.WEEKEND; "EVERY_DAY" -> Days.ALL; else -> days }
+    val effectiveDays = when (schedule) { "WEEKDAY" -> Days.WEEKDAYS; "WEEKEND" -> Days.WEEKEND; "EVERY_DAY", "EVERY_N" -> Days.ALL; else -> days }
     val hasTime = timed || kindValue == Kind.BY_TIME
     val invalid = name.isBlank() || (effectiveDays == 0 && !weeklyOn && !totalOn) || (kindValue == Kind.AMOUNT && (goalValue == null || stepValue == null || minInvalid))
 
@@ -150,7 +152,8 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
                 weeklyTimes = if (weeklyOn) weekly.coerceIn(1, 7) else 0,
                 weekTotal = totalOn,
                 minValue = if (kindValue == Kind.AMOUNT) minValue ?: 0.0 else 0.0,
-                schedule = if (schedule == "EVERY_DAY") "CUSTOM" else schedule,
+                schedule = if (schedule == "EVERY_DAY" || schedule == "EVERY_N") "CUSTOM" else schedule,
+                everyDays = if (schedule == "EVERY_N") every else 0,
                 timed = hasTime,
                 notify = hasTime && notify,
                 startDay = start,
@@ -265,9 +268,16 @@ fun EditScreen(vm: TargetViewModel, state: TargetState?, id: Long, onDone: (save
             }
 
             SectionLabel("Which days")
-            ChipRow(listOf("WEEKDAY", "WEEKEND", "EVERY_DAY", "CUSTOM"), schedule, {
-                when (it) { "WEEKDAY" -> "Weekdays"; "WEEKEND" -> "Weekend"; "EVERY_DAY" -> "Every day"; else -> "Choose days" }
+            ChipRow(listOf("WEEKDAY", "WEEKEND", "EVERY_DAY", "CUSTOM", "EVERY_N"), schedule, {
+                when (it) { "WEEKDAY" -> "Weekdays"; "WEEKEND" -> "Weekend"; "EVERY_DAY" -> "Every day"; "EVERY_N" -> "Every few days"; else -> "Choose days" }
             }, { schedule = it })
+            if (schedule == "EVERY_N") {
+                ChipRow(listOf(2, 3, 4, 5, 7), every, { "Every $it days" }, { every = it })
+                SectionLabel("Next one")
+                val todayDay = LocalDate.now().toEpochDay()
+                ChipRow(listOf(0L, 1L, 2L), start - todayDay, { when (it) { 0L -> "Today"; 1L -> "Tomorrow"; else -> "In 2 days" } }, { start = todayDay + it })
+                Hint("It repeats from that day, whatever the weekday: with every 3 days from Sunday, the next are Wednesday, Saturday, Tuesday.")
+            }
             if (schedule == "CUSTOM") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     DayOfWeek.entries.forEach { d ->

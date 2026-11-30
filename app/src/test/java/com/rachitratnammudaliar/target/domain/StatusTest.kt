@@ -161,4 +161,16 @@ class StatusTest {
             list.sortedWith(compareByDescending<Pair<String, LocalDate>> { it.second }.thenBy { it.first }),
         )
     }
+
+    @Test
+    fun everyThreeDaysRepeatsFromItsStartWhateverTheWeekday() {
+        // Sunday 29 November 2026, then Wednesday 2, Saturday 5 and Tuesday 8 December.
+        val sunday = LocalDate.of(2026, 11, 29)
+        val shower = Goal(Kind.CHECK, days = Days.ALL, startDay = sunday, everyDays = 3)
+        val due = (0..9).map { sunday.plusDays(it.toLong()) }.filter { Goals.isScheduled(shower, it) }
+        assertEquals(listOf(sunday, sunday.plusDays(3), sunday.plusDays(6), sunday.plusDays(9)), due)
+        assertEquals(Status.OFF, DayRules.state(shower, emptyList(), sunday.plusDays(1), sunday.plusDays(1)).status)
+        assertEquals(Status.PENDING, DayRules.state(shower, emptyList(), sunday.plusDays(3), sunday.plusDays(3)).status)
+        assertEquals(Status.OFF, DayRules.state(shower, emptyList(), sunday.minusDays(3), sunday.plusDays(3)).status)
+    }
 }

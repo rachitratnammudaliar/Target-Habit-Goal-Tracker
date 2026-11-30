@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+Android only.
+
+- **Every few days:** a target can repeat every 2, 3, 4, 5 or 7 days from a day you pick, whatever the weekday, for things like a shower every third day. Reminders and the week view follow it
+- Backups carry the new setting; older backups still import
+
 ## 2.0.0
 
 Android only. Target now tracks your studies as well as your daily targets. Android first; the iPhone app stays at 1.2 for now.

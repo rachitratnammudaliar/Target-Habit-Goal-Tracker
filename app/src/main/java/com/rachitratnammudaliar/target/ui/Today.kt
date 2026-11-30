@@ -445,7 +445,7 @@ suspend fun undoSnackbar(host: SnackbarHostState, message: String, onUndo: (() -
 }
 
 /** Days label for a target: "Weekdays", "Weekend", "Mon, Wed". */
-fun scheduleLabel(h: Habit): String = when (h.schedule) {
+fun scheduleLabel(h: Habit): String = if (h.everyDays > 1) "Every ${h.everyDays} days" else when (h.schedule) {
     "WEEKDAY" -> "Weekdays"
     "WEEKEND" -> "Weekend"
     else -> Days.label(h.days)

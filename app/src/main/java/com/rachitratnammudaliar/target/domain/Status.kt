@@ -41,7 +41,7 @@ object DayRules {
      */
     fun state(goal: Goal, logs: List<Log>, day: LocalDate, today: LocalDate, autoMissBefore: LocalDate = LocalDate.MIN): DayState {
         if (day.isBefore(goal.startDay)) return DayState(Status.OFF)
-        val scheduled = goal.weekly || Days.has(goal.days, day.dayOfWeek)
+        val scheduled = goal.rhythmHas(day)
         if (!scheduled) return DayState(Status.OFF)
         val amount = if (goal.kind == Kind.AMOUNT) Goals.amount(logs) else null
         val time = if (goal.kind == Kind.BY_TIME) Goals.time(logs) else null

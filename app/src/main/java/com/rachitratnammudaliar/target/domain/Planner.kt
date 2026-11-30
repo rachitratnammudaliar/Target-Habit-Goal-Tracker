@@ -16,7 +16,10 @@ enum class EventKind { TARGET, LESSON, DEADLINE, SUMMARY, BACKUP }
 /** Something to notify about: [refId] is the target, lesson or assessment; [day] is the day it's for. */
 data class Event(val kind: EventKind, val refId: Long, val day: LocalDate, val minutes: Int)
 
-data class TargetSlot(val id: Long, val days: Int, val startDay: LocalDate, val minutesOn: (LocalDate) -> Int, val pausedOn: (LocalDate) -> Boolean = { false })
+data class TargetSlot(val id: Long, val days: Int, val startDay: LocalDate, val minutesOn: (LocalDate) -> Int, val pausedOn: (LocalDate) -> Boolean = { false }, val everyDays: Int = 0)
+private fun TargetSlot.dueOn(day: LocalDate): Boolean =
+    if (everyDays > 1) Math.floorMod(day.toEpochDay() - startDay.toEpochDay(), everyDays.toLong()) == 0L else Days.has(days, day.dayOfWeek)
+
 data class LessonSlot(val id: Long, val weekday: Int, val startMinutes: Int)
 data class DeadlineSlot(val assessmentId: Long, val deadline: LocalDate)
 
@@ -54,7 +57,7 @@ object Planner {
     ): List<Event> {
         val out = mutableListOf<Event>()
         targets.forEach { t ->
-            if (!day.isBefore(t.startDay) && Days.has(t.days, day.dayOfWeek) && !t.pausedOn(day)) out += Event(EventKind.TARGET, t.id, day, t.minutesOn(day))
+            if (!day.isBefore(t.startDay) && t.dueOn(day) && !t.pausedOn(day)) out += Event(EventKind.TARGET, t.id, day, t.minutesOn(day))
         }
         lessons.forEach { l -> if (l.weekday == day.dayOfWeek.value) out += Event(EventKind.LESSON, l.id, day, l.startMinutes) }
         if (s.deadlinesOn) deadlines.forEach { d -> if (d.deadline.minusDays(1) == day) out += Event(EventKind.DEADLINE, d.assessmentId, d.deadline, s.deadlineMinutes) }

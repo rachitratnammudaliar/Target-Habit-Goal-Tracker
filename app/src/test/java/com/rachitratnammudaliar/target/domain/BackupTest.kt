@@ -100,4 +100,12 @@ class BackupTest {
         assertEquals(0, back.study.size)
         assertEquals("LONG", back.goals.single().horizon)
     }
+
+    @Test
+    fun everyDaysSurvivesAndAnOldFileMeansZero() {
+        val shower = Habit(id = 1, name = "Shower", kind = "CHECK", startDay = 20000, createdAt = 1, everyDays = 3)
+        assertEquals(listOf(shower), Backup.decode(Backup.encode(listOf(shower), emptyList())).targets)
+        val old = """{"format":"target-backup","version":3,"targets":[{"ref":1,"name":"Gym","kind":"CHECK","startDay":20000}],"logs":[]}"""
+        assertEquals(0, Backup.decode(old).targets.single().everyDays)
+    }
 }
