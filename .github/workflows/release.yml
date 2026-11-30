@@ -107,10 +107,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Android only for now: 2.0 isn't ported to iPhone yet, so the iOS build is still tested on
+      # every change but not attached; iPhone users keep the 1.2.0 release.
       - uses: actions/download-artifact@v4
         with:
+          name: android
           path: dist
-          merge-multiple: true
       - name: Release notes
         run: |
           VERSION=${{ needs.version.outputs.name }}

@@ -20,7 +20,7 @@ Download from **[Releases](../../releases/latest)**. Target isn't in an app stor
 | Device | File | Requires |
 |---|---|---|
 | Android | `Target-x.y.z-Android.apk` | Android 8.0+ |
-| iPhone, iPad | `Target-x.y.z-iOS.ipa` | iOS 16+, installed with a sideloading tool (still version 1.2's features) |
+| iPhone, iPad | `Target-1.2.0-iOS.ipa` from [release 1.2.0](../../releases/tag/v1.2.0) | iOS 16+, installed with a sideloading tool. 2.0 isn't on iPhone yet |
 
 <details>
 <summary><b>Android</b></summary>
@@ -36,7 +36,7 @@ Updates install over the old version and keep your data: 2.0 updates 1.x's datab
 <summary><b>iPhone and iPad</b></summary>
 
 1. On a Windows PC or Mac, install **[Sideloadly](https://sideloadly.io)** or **[AltStore](https://altstore.io)**.
-2. Connect your iPhone, drag in `Target-x.y.z-iOS.ipa`, and sign in with your Apple ID.
+2. Connect your iPhone, drag in `Target-1.2.0-iOS.ipa`, and sign in with your Apple ID.
 3. On the iPhone, open **Settings → General → VPN & Device Management**, tap your Apple ID and choose **Trust**. Also turn on **Settings → Privacy & Security → Developer Mode**.
 
 With a free Apple ID the app must be refreshed every 7 days (AltStore does this automatically).

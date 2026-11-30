@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.0.0 (Android)
+## 2.0.0
 
-Target now tracks your studies as well as your daily targets. Android first; the iPhone app stays at 1.2 for now.
+Android only. Target now tracks your studies as well as your daily targets. Android first; the iPhone app stays at 1.2 for now.
 
 **Academic**
 - **Courses** with their own grading table: name, weight, optional deadline, status (not started, done, graded), score out of 10, provisional marks, and a green or red flag with a note
