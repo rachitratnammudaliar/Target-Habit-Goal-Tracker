@@ -200,10 +200,6 @@ fun TodayScreen(
             ToMarkTray(toMark, today, trayOpen, onToggle = { trayOpen = !trayOpen }, onTap = { h, d -> tap(h, d) }, onOpen = { h, d -> sheet = h.id to d })
         }
 
-        if (day == today && academic != null) item(key = "tomorrow") {
-            TomorrowCard(state, academic, today) { dayEpoch = today.plusDays(1).toEpochDay() }
-        }
-
         item(key = "targetsTitle") {
             Text("Targets", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         }
@@ -242,6 +238,10 @@ fun TodayScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(if (day == today) "Make today a rest day" else "Make this a rest day", color = t.rest) }
             }
+        }
+
+        if (day == today && academic != null) item(key = "tomorrow") {
+            TomorrowCard(state, academic, today) { dayEpoch = today.plusDays(1).toEpochDay() }
         }
 
         if (day.isAfter(today)) item(key = "addOn") {
