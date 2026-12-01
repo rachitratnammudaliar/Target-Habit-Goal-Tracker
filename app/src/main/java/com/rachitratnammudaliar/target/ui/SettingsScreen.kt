@@ -193,7 +193,7 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Look")
             val theme by vm.prefs.theme.collectAsStateWithLifecycle()
-            ChipRow(com.rachitratnammudaliar.target.ui.theme.ThemeMode.entries, theme, { it.label }, { vm.prefs.setTheme(it) })
+            ThemePicker(theme) { vm.prefs.setTheme(it) }
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Backup")

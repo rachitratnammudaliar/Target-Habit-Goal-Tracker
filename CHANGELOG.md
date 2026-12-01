@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0
+
+Android only.
+
+- **Rest day:** a "Make today a rest day" button on Today skips every target due that day in one tap, so streaks are safe. It has an Undo, and "Undo rest day" takes it back later. Rest days show as a full bar in their own colour in the week and in the last-7-days chart, and the study focus card is hidden that day. You can also set it on a past day
+- **Six new themes:** Midnight, Forest, Violet, Graphite, Ocean and Sand, next to Rose dark, Rose light and Same as phone. Choose one under Settings, Look. Your current choice stays as it was
+
 ## 2.2.0
 
 Android only.

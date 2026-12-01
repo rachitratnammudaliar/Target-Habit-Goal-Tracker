@@ -127,13 +127,20 @@ fun WeekScreen(state: TargetState, academic: AcademicState, today: LocalDate, pa
                     Text("Targets done per day", style = MaterialTheme.typography.titleMedium, color = t.ink, modifier = Modifier.semantics { heading() })
                     DayBars(days.map { d ->
                         val s = state.dayScore(d, today)
+                        val rest = state.isRestDay(d, today)
+                        val name = d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }
                         DayBar(
-                            d.dayOfWeek.name.take(1), if (d.isAfter(today)) 0f else s.fraction, s.perfect && !d.isAfter(today),
+                            d.dayOfWeek.name.take(1), if (rest) 1f else if (d.isAfter(today)) 0f else s.fraction, s.perfect && !d.isAfter(today) && !rest,
                             weekend = d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY, today = d == today,
-                            description = "${d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}: ${s.done} of ${s.due} done" + if (s.perfect) ", perfect day" else "",
+                            description = if (rest) "$name: rest day" else "$name: ${s.done} of ${s.due} done" + if (s.perfect) ", perfect day" else "",
+                            rest = rest,
                         )
                     }, height = 96.dp)
                     Text("Grey bars are the weekend schedule. Green is a perfect day.", style = MaterialTheme.typography.bodySmall, color = t.muted)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.foundation.layout.Box(Modifier.width(14.dp).height(14.dp).background(t.rest, androidx.compose.foundation.shape.RoundedCornerShape(7.dp)))
+                        Text("A full bar in this colour is a rest day.", style = MaterialTheme.typography.bodySmall, color = t.muted)
+                    }
                 }
             }
         }

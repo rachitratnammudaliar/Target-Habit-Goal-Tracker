@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -142,6 +143,7 @@ fun TodayScreen(
     val due = state.dueOn(day, today)
     val score = state.dayScore(day, today)
     val toMark = state.toMark(today)
+    val isRest = state.isRestDay(day, today)
 
     fun tap(h: Habit, on: LocalDate) {
         vm.tapCircle(h, on, today) { r ->
@@ -177,7 +179,7 @@ fun TodayScreen(
 
         if (day == today) item(key = "lesson") { lessonCard() }
 
-        item(key = "pick") { pickCard(day) }
+        if (!isRest) item(key = "pick") { pickCard(day) }
 
         item(key = "summary") { SummaryCard(state, day, today, score) }
 
@@ -187,6 +189,26 @@ fun TodayScreen(
 
         if (toMark.isNotEmpty() && day == today) item(key = "tray") {
             ToMarkTray(toMark, today, trayOpen, onToggle = { trayOpen = !trayOpen }, onTap = { h, d -> tap(h, d) }, onOpen = { h, d -> sheet = h.id to d })
+        }
+
+        if (!day.isAfter(today) && due.isNotEmpty()) item(key = "rest") {
+            if (isRest) {
+                OutlinedButton(
+                    onClick = { vm.endRestDay(due, day) },
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, t.rest),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text("Undo rest day", color = t.rest) }
+            } else {
+                OutlinedButton(
+                    onClick = {
+                        vm.restDay(due, day) { undo ->
+                            scope.launch { undoSnackbar(snackbar, if (day == today) "Today is a rest day" else "Rest day set", undo) }
+                        }
+                    },
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, t.rest),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(if (day == today) "Make today a rest day" else "Make this a rest day", color = t.rest) }
+            }
         }
 
         item(key = "targetsTitle") {
@@ -232,14 +254,16 @@ private fun SummaryCard(state: TargetState, day: LocalDate, today: LocalDate, sc
     val t = LocalTokens.current
     val bars = (6 downTo 0).map { day.minusDays(it.toLong()) }.map { d ->
         val s = state.dayScore(d, today)
+        val rest = state.isRestDay(d, today)
         val weekend = d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY
         DayBar(
             label = d.dayOfWeek.name.take(1),
-            fraction = s.fraction,
-            perfect = s.perfect,
+            fraction = if (rest) 1f else s.fraction,
+            perfect = s.perfect && !rest,
             weekend = weekend,
             today = d == day,
-            description = "${dayLabel(d, today)}: ${s.done} of ${s.due} done" + if (s.perfect) ", perfect day" else "",
+            description = if (rest) "${dayLabel(d, today)}: rest day" else "${dayLabel(d, today)}: ${s.done} of ${s.due} done" + if (s.perfect) ", perfect day" else "",
+            rest = rest,
         )
     }
     Card {
@@ -247,7 +271,10 @@ private fun SummaryCard(state: TargetState, day: LocalDate, today: LocalDate, sc
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DayRing(score.done, score.due, score.perfect)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (score.perfect) {
+                    if (state.isRestDay(day, today)) {
+                        Text("Rest day", style = MaterialTheme.typography.titleLarge, color = t.rest)
+                        Text("Everything is skipped. Your streaks are safe.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
+                    } else if (score.perfect) {
                         Text("Perfect day", style = MaterialTheme.typography.titleLarge, color = t.done)
                         Text("Every target ${if (day == today) "today" else "that day"} is done.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
                     } else {

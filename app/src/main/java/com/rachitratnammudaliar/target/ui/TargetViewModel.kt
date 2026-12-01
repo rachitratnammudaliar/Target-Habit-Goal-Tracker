@@ -62,6 +62,15 @@ data class TargetState(val targets: List<Habit>, val entries: List<Entry>, val r
     fun streak(t: Habit, today: LocalDate): Int = DayRules.currentStreak(t.goal(), logsByDay(t.id), today, rulesFrom)
     /** Targets due on [day] (scheduled, from their start), in their order. */
     fun dueOn(day: LocalDate, today: LocalDate): List<Habit> = active.filter { dayState(it, day, today).status != Status.OFF }
+    /**
+     * A rest day: something is due and every target due that day is skipped. Setting one skips them all,
+     * and skipping them all by hand counts too.
+     */
+    fun isRestDay(day: LocalDate, today: LocalDate): Boolean {
+        if (day.isAfter(today)) return false
+        val due = dueOn(day, today)
+        return due.isNotEmpty() && due.all { dayState(it, day, today).status == Status.SKIPPED }
+    }
     /** Past days still to mark, newest first. */
     fun toMark(today: LocalDate): List<Pair<Habit, LocalDate>> =
         DayRules.toMark(active.map { Triple(it, it.goal(), logsByDay(it.id)) }, today, rulesFrom)
@@ -383,6 +392,34 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun mark(target: Habit, day: LocalDate, status: Status, value: Double? = null) {
         viewModelScope.launch { markNow(target, day, status, value) }
+    }
+
+    /**
+     * Makes [day] a rest day: every target in [due] is skipped, which never breaks a streak.
+     * [onDone] gets an undo that puts each target back as it was.
+     */
+    fun restDay(due: List<Habit>, day: LocalDate, onDone: (undo: () -> Unit) -> Unit) {
+        viewModelScope.launch {
+            val d = day.toEpochDay()
+            val ids = due.map { it.id }.toSet()
+            val kinds = marks + LogType.TIME
+            val before = dao.logs().filter { it.targetId in ids && it.epochDay == d && LogType.fromName(it.type) in kinds }
+            due.forEach { markNow(it, day, Status.SKIPPED) }
+            val undo: () -> Unit = {
+                viewModelScope.launch {
+                    db.withTransaction {
+                        ids.forEach { id -> kinds.forEach { dao.deleteOfType(id, d, it.name) } }
+                        before.forEach { dao.insert(it.copy(id = 0)) }
+                    }
+                }
+            }
+            onDone(undo)
+        }
+    }
+
+    /** Takes the rest day back: the targets due that day go to not done yet. */
+    fun endRestDay(due: List<Habit>, day: LocalDate) {
+        viewModelScope.launch { due.forEach { markNow(it, day, Status.PENDING) } }
     }
 
     private suspend fun markNow(target: Habit, day: LocalDate, status: Status, value: Double? = null) =

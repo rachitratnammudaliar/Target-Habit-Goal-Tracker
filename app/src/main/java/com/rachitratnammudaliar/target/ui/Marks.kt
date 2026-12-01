@@ -117,8 +117,8 @@ fun DayRing(done: Int, due: Int, perfect: Boolean, modifier: Modifier = Modifier
     }
 }
 
-/** One bar per day. [weekend] bars are grey (a weekend schedule); a perfect day's bar is green. */
-data class DayBar(val label: String, val fraction: Float, val perfect: Boolean, val weekend: Boolean, val today: Boolean, val description: String)
+/** One bar per day. [weekend] bars are grey (a weekend schedule); a perfect day's bar is green; a [rest] day is a full bar in the rest colour. */
+data class DayBar(val label: String, val fraction: Float, val perfect: Boolean, val weekend: Boolean, val today: Boolean, val description: String, val rest: Boolean = false)
 
 @Composable
 fun DayBars(bars: List<DayBar>, modifier: Modifier = Modifier, height: Dp = 72.dp) {
@@ -131,6 +131,7 @@ fun DayBars(bars: List<DayBar>, modifier: Modifier = Modifier, height: Dp = 72.d
             ) {
                 Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.BottomCenter) {
                     val color = when {
+                        b.rest -> t.rest
                         b.perfect -> t.done
                         b.weekend -> t.muted
                         else -> t.accent

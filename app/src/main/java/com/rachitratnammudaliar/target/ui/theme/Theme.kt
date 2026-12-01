@@ -38,9 +38,14 @@ data class Tokens(
     val done: Color,
     val partly: Color,
     val missed: Color,
+    /** A rest day: its bar in the week and its card on Today. */
+    val rest: Color,
+    /** The two colours of the lesson prompt card. */
+    val lessonFrom: Color = Color(0xFFFF6FA1),
+    val lessonTo: Color = Color(0xFFFF8A6B),
 ) {
-    /** The lesson prompt card, and nothing else: pink to coral. Text on it is [lessonInk] (7.5:1). */
-    val lessonGradient: Brush get() = Brush.linearGradient(listOf(Color(0xFFFF6FA1), Color(0xFFFF8A6B)))
+    /** The lesson prompt card, and nothing else. Text on it is [lessonInk] (6:1 or better on every theme). */
+    val lessonGradient: Brush get() = Brush.linearGradient(listOf(lessonFrom, lessonTo))
     val lessonInk: Color get() = Color(0xFF17080E)
 }
 
@@ -48,15 +53,37 @@ val DarkTokens = Tokens(
     dark = true,
     bg = Color(0xFF17080E), card = Color(0xFF26111A), ink = Color(0xFFFBEFF2), muted = Color(0xFFD1A9B5), line = Color(0xFF432030),
     accent = Color(0xFFFF6FA1), onAccent = Color(0xFF17080E),
-    done = Color(0xFF6FD3A0), partly = Color(0xFFF2B84B), missed = Color(0xFFFF7A7A),
+    done = Color(0xFF6FD3A0), partly = Color(0xFFF2B84B), missed = Color(0xFFFF7A7A), rest = Color(0xFF8EC5FF),
 )
 
 val LightTokens = Tokens(
     dark = false,
     bg = Color(0xFFF5E9EC), card = Color(0xFFFDF6F7), ink = Color(0xFF2A0E18), muted = Color(0xFF6B4452), line = Color(0xFFEBD3D9),
     accent = Color(0xFF8E1B45), onAccent = Color(0xFFFFFFFF),
-    done = Color(0xFF1F6B45), partly = Color(0xFF8A5A00), missed = Color(0xFFB3303F),
+    done = Color(0xFF1F6B45), partly = Color(0xFF8A5A00), missed = Color(0xFFB3303F), rest = Color(0xFF3F5FB8),
 )
+
+private fun darkTheme(bg: Long, card: Long, ink: Long, muted: Long, line: Long, accent: Long, rest: Long, partly: Long = 0xFFF2B84B, from: Long, to: Long) = Tokens(
+    dark = true, bg = Color(bg), card = Color(card), ink = Color(ink), muted = Color(muted), line = Color(line),
+    accent = Color(accent), onAccent = Color(bg),
+    done = Color(0xFF6FD3A0), partly = Color(partly), missed = Color(0xFFFF7A7A), rest = Color(rest),
+    lessonFrom = Color(from), lessonTo = Color(to),
+)
+
+private fun lightTheme(bg: Long, card: Long, ink: Long, muted: Long, line: Long, accent: Long, rest: Long, from: Long, to: Long) = Tokens(
+    dark = false, bg = Color(bg), card = Color(card), ink = Color(ink), muted = Color(muted), line = Color(line),
+    accent = Color(accent), onAccent = Color(0xFFFFFFFF),
+    done = Color(0xFF1F6B45), partly = Color(0xFF8A5A00), missed = Color(0xFFB3303F), rest = Color(rest),
+    lessonFrom = Color(from), lessonTo = Color(to),
+)
+
+/** Extra themes. Every pair of text and background is at least 4.5:1 (checked in ThemesTest). */
+val MidnightTokens = darkTheme(0xFF0B1220, 0xFF141D31, 0xFFE8EEFB, 0xFFA3B1CC, 0xFF24304A, 0xFF6FA8FF, 0xFFB79CFF, from = 0xFF6FA8FF, to = 0xFF8F7BFF)
+val ForestTokens = darkTheme(0xFF0C1710, 0xFF14241A, 0xFFE9F5EC, 0xFFA6C4AF, 0xFF223A2A, 0xFFE0B341, 0xFF8EC5FF, partly = 0xFFF29B4B, from = 0xFFE0B341, to = 0xFFF29B4B)
+val VioletTokens = darkTheme(0xFF120C1F, 0xFF1D1530, 0xFFF1EBFB, 0xFFB9A9D4, 0xFF33274D, 0xFFB892FF, 0xFF5CC8D6, from = 0xFFB892FF, to = 0xFFFF8FD0)
+val GraphiteTokens = darkTheme(0xFF0D0D0F, 0xFF1A1A1E, 0xFFF2F2F4, 0xFFA8A8B2, 0xFF2C2C32, 0xFF7DD3FC, 0xFFC4B5FD, from = 0xFF7DD3FC, to = 0xFFA5B4FC)
+val OceanTokens = lightTheme(0xFFE6F2F6, 0xFFF6FBFD, 0xFF0A2530, 0xFF3F6272, 0xFFCDE3EB, 0xFF0B6E8A, 0xFF5B4BB8, from = 0xFF7FD6EA, to = 0xFF8FB4FF)
+val SandTokens = lightTheme(0xFFF3EDE0, 0xFFFBF8F1, 0xFF2B2418, 0xFF6A5C45, 0xFFE3D8C2, 0xFF9A4A12, 0xFF2F6E8C, from = 0xFFF2C46B, to = 0xFFEE9A6B)
 
 val LocalTokens = staticCompositionLocalOf { DarkTokens }
 
@@ -98,16 +125,24 @@ private val AppTypography = Typography(
 /** Numbers that should line up: tabular figures in Bricolage. */
 val Numbers = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
 
-enum class ThemeMode(val label: String) { DARK("Dark"), LIGHT("Light"), SYSTEM("Same as phone") }
+/** The stored names DARK, LIGHT and SYSTEM stay as they were; [tokens] is null for SYSTEM, which follows the phone. */
+enum class ThemeMode(val label: String, val tokens: Tokens?) {
+    DARK("Rose dark", DarkTokens),
+    LIGHT("Rose light", LightTokens),
+    MIDNIGHT("Midnight", MidnightTokens),
+    FOREST("Forest", ForestTokens),
+    VIOLET("Violet", VioletTokens),
+    GRAPHITE("Graphite", GraphiteTokens),
+    OCEAN("Ocean", OceanTokens),
+    SAND("Sand", SandTokens),
+    SYSTEM("Same as phone", null),
+}
 
 @Composable
 fun AppTheme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
-    val t = if (dark) DarkTokens else LightTokens
+    val systemDark = isSystemInDarkTheme()
+    val t = mode.tokens ?: if (systemDark) DarkTokens else LightTokens
+    val dark = t.dark
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = t.accent, onPrimary = t.onAccent,
         primaryContainer = t.card, onPrimaryContainer = t.ink,
