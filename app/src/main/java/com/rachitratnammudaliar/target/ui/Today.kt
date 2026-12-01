@@ -191,26 +191,6 @@ fun TodayScreen(
             ToMarkTray(toMark, today, trayOpen, onToggle = { trayOpen = !trayOpen }, onTap = { h, d -> tap(h, d) }, onOpen = { h, d -> sheet = h.id to d })
         }
 
-        if (!day.isAfter(today) && due.isNotEmpty()) item(key = "rest") {
-            if (isRest) {
-                OutlinedButton(
-                    onClick = { vm.endRestDay(due, day) },
-                    border = androidx.compose.foundation.BorderStroke(1.5.dp, t.rest),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Undo rest day", color = t.rest) }
-            } else {
-                OutlinedButton(
-                    onClick = {
-                        vm.restDay(due, day) { undo ->
-                            scope.launch { undoSnackbar(snackbar, if (day == today) "Today is a rest day" else "Rest day set", undo) }
-                        }
-                    },
-                    border = androidx.compose.foundation.BorderStroke(1.5.dp, t.rest),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(if (day == today) "Make today a rest day" else "Make this a rest day", color = t.rest) }
-            }
-        }
-
         item(key = "targetsTitle") {
             Text("Targets", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         }
@@ -229,6 +209,26 @@ fun TodayScreen(
         }
         items(due, key = { "t" + it.id }) { h ->
             TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { sheet = h.id to day })
+        }
+
+        if (!day.isAfter(today) && due.isNotEmpty()) item(key = "rest") {
+            if (isRest) {
+                OutlinedButton(
+                    onClick = { vm.endRestDay(due, day) },
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, t.rest),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text("Undo rest day", color = t.rest) }
+            } else {
+                OutlinedButton(
+                    onClick = {
+                        vm.restDay(due, day) { undo ->
+                            scope.launch { undoSnackbar(snackbar, if (day == today) "Today is a rest day" else "Rest day set", undo) }
+                        }
+                    },
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, t.rest),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(if (day == today) "Make today a rest day" else "Make this a rest day", color = t.rest) }
+            }
         }
 
         item(key = "course") { courseCard() }
