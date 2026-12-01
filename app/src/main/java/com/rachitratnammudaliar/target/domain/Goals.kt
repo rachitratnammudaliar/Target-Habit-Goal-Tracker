@@ -253,6 +253,9 @@ object Goals {
         else -> null
     }
 
+    /** A one-off task is stored as "every 3650 days" from its day: due once, then not again for ten years. */
+    const val ONCE_EVERY = 3650
+
     /** Before this time, logging an evening target ("in bed by 23:00") counts for the day before. */
     const val NIGHT_CUTOFF = 4 * 60
 

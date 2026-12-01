@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0
+
+Android only.
+
+- **Plan tomorrow:** Today has a Tomorrow card showing what you will study and how many targets are due. Tap it (or the right arrow, which now goes one day ahead) to choose tomorrow's subject and topic and to add a task for that day. Nothing can be marked done before its day
+- **One-off tasks:** a new "Only once" choice under Which days makes a task that shows on one day only, such as "Print the lab report". Tomorrow's screen has an "Add a task for tomorrow" button that sets it up
+- **The week chart now runs Monday to Sunday** and starts a new week on Monday, instead of showing the last seven days
+
 ## 2.3.0
 
 Android only.

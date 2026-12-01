@@ -60,7 +60,7 @@ fun StudyPickCard(vm: TargetViewModel, academic: AcademicState, day: LocalDate, 
                     Text("Add a course in the Courses tab, then pick what to study.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
                 } else {
                     Text(
-                        "One subject and one topic for ${if (day == today) "today" else "this day"}.",
+                        "One subject and one topic for ${when (day) { today -> "today"; today.plusDays(1) -> "tomorrow"; else -> "this day" }}.",
                         style = MaterialTheme.typography.bodyMedium, color = t.muted,
                     )
                     Button(onClick = { editing = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Choose subject and topic") }
@@ -68,7 +68,7 @@ fun StudyPickCard(vm: TargetViewModel, academic: AcademicState, day: LocalDate, 
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
-                        checked = done, onCheckedChange = { vm.tickPick(day) },
+                        checked = done, enabled = !day.isAfter(today), onCheckedChange = { vm.tickPick(day) },
                         modifier = Modifier.semantics { contentDescription = if (done) "Study focus done. Tap to undo." else "Mark study focus done" },
                     )
                     Column(Modifier.weight(1f)) {

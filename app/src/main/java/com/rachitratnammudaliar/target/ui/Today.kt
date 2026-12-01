@@ -70,6 +70,7 @@ import com.rachitratnammudaliar.target.data.kindValue
 import com.rachitratnammudaliar.target.domain.Amounts
 import com.rachitratnammudaliar.target.domain.DayState
 import com.rachitratnammudaliar.target.domain.Days
+import com.rachitratnammudaliar.target.domain.Goals
 import com.rachitratnammudaliar.target.domain.HealthSource
 import com.rachitratnammudaliar.target.domain.Kind
 import com.rachitratnammudaliar.target.domain.Status
@@ -128,6 +129,10 @@ fun TodayScreen(
     lessonCard: @Composable () -> Unit = {},
     courseCard: @Composable () -> Unit = {},
     pickCard: @Composable (LocalDate) -> Unit = {},
+    /** For the tomorrow card; null hides it. */
+    academic: AcademicState? = null,
+    /** Add a one-off task on this day (epoch day). */
+    onAddOn: (Long) -> Unit = {},
     onSettings: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (Long) -> Unit,
@@ -146,6 +151,10 @@ fun TodayScreen(
     val isRest = state.isRestDay(day, today)
 
     fun tap(h: Habit, on: LocalDate) {
+        if (on.isAfter(today)) {
+            scope.launch { snackbar.showSnackbar("That day isn't here yet. You can mark it then.") }
+            return
+        }
         vm.tapCircle(h, on, today) { r ->
             scope.launch {
                 when (r) {
@@ -169,7 +178,7 @@ fun TodayScreen(
                     Text(dayLabel(day, today), style = MaterialTheme.typography.headlineMedium, color = t.ink)
                     Text(day.format(dayTitleFormat), style = MaterialTheme.typography.bodyMedium, color = t.muted)
                 }
-                IconButton(onClick = { dayEpoch++ }, enabled = day.isBefore(today)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next day") }
+                IconButton(onClick = { dayEpoch++ }, enabled = !day.isAfter(today)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next day") }
                 IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings and reliability") }
             }
             if (day != today) {
@@ -191,6 +200,10 @@ fun TodayScreen(
             ToMarkTray(toMark, today, trayOpen, onToggle = { trayOpen = !trayOpen }, onTap = { h, d -> tap(h, d) }, onOpen = { h, d -> sheet = h.id to d })
         }
 
+        if (day == today && academic != null) item(key = "tomorrow") {
+            TomorrowCard(state, academic, today) { dayEpoch = today.plusDays(1).toEpochDay() }
+        }
+
         item(key = "targetsTitle") {
             Text("Targets", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         }
@@ -208,7 +221,7 @@ fun TodayScreen(
             item(key = "nothingDue") { Text("Nothing scheduled ${if (day == today) "today" else "this day"}.", style = MaterialTheme.typography.bodyMedium, color = t.muted) }
         }
         items(due, key = { "t" + it.id }) { h ->
-            TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { sheet = h.id to day })
+            TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { if (day.isAfter(today)) tap(h, day) else sheet = h.id to day })
         }
 
         if (!day.isAfter(today) && due.isNotEmpty()) item(key = "rest") {
@@ -229,6 +242,10 @@ fun TodayScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(if (day == today) "Make today a rest day" else "Make this a rest day", color = t.rest) }
             }
+        }
+
+        if (day.isAfter(today)) item(key = "addOn") {
+            OutlinedButton(onClick = { onAddOn(day.toEpochDay()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Add a task for ${dayLabel(day, today).lowercase()}") }
         }
 
         item(key = "course") { courseCard() }
@@ -252,7 +269,9 @@ fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 private fun SummaryCard(state: TargetState, day: LocalDate, today: LocalDate, score: com.rachitratnammudaliar.target.domain.DayRules.DayScore) {
     val t = LocalTokens.current
-    val bars = (6 downTo 0).map { day.minusDays(it.toLong()) }.map { d ->
+    // The calendar week of the day shown, Monday to Sunday; the next week starts on its own.
+    val monday = Goals.weekStart(day)
+    val bars = (0L..6L).map { monday.plusDays(it) }.map { d ->
         val s = state.dayScore(d, today)
         val rest = state.isRestDay(d, today)
         val weekend = d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY
@@ -280,7 +299,7 @@ private fun SummaryCard(state: TargetState, day: LocalDate, today: LocalDate, sc
                     } else {
                         val left = score.due - score.done
                         Text(if (score.due == 0) "A free day" else if (left == 1) "1 to go" else "$left to go", style = MaterialTheme.typography.titleLarge, color = t.ink)
-                        Text("Last 7 days", style = MaterialTheme.typography.labelMedium, color = t.muted)
+                        Text(if (Goals.weekStart(today) == monday) "This week" else "Week of ${monday.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))}", style = MaterialTheme.typography.labelMedium, color = t.muted)
                     }
                 }
             }
@@ -475,8 +494,31 @@ suspend fun undoSnackbar(host: SnackbarHostState, message: String, onUndo: (() -
 }
 
 /** Days label for a target: "Weekdays", "Weekend", "Mon, Wed". */
-fun scheduleLabel(h: Habit): String = if (h.everyDays > 1) "Every ${h.everyDays} days" else when (h.schedule) {
+fun scheduleLabel(h: Habit): String = if (h.everyDays == Goals.ONCE_EVERY) "Only once" else if (h.everyDays > 1) "Every ${h.everyDays} days" else when (h.schedule) {
     "WEEKDAY" -> "Weekdays"
     "WEEKEND" -> "Weekend"
     else -> Days.label(h.days)
+}
+
+/** On today's screen: what is planned for tomorrow, with a way in to plan it. */
+@Composable
+private fun TomorrowCard(state: TargetState, academic: AcademicState, today: LocalDate, onOpen: () -> Unit) {
+    val t = LocalTokens.current
+    val tomorrow = today.plusDays(1)
+    val pick = academic.pick(tomorrow)
+    val course = pick?.let { academic.course(it.courseId) }
+    val count = state.dueOn(tomorrow, today).size
+    Card(Modifier.clickable(onClickLabel = "Plan tomorrow") { onOpen() }) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Tomorrow", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.semantics { heading() })
+            Text(
+                if (pick != null && course != null) "Study: ${pick.topic} · ${course.name}" else "No study topic yet. Tap to choose one.",
+                style = MaterialTheme.typography.bodyMedium, color = t.ink,
+            )
+            Text(
+                (if (count == 1) "1 target due" else "$count targets due") + ". Tap to plan it and add a task.",
+                style = MaterialTheme.typography.bodyMedium, color = t.muted,
+            )
+        }
+    }
 }

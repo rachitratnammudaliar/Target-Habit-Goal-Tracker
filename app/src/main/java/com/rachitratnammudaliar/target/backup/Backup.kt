@@ -15,6 +15,7 @@ import com.rachitratnammudaliar.target.domain.DayTimes
 import com.rachitratnammudaliar.target.domain.Days
 import com.rachitratnammudaliar.target.domain.Grades
 import com.rachitratnammudaliar.target.domain.HealthSource
+import com.rachitratnammudaliar.target.domain.Goals
 import com.rachitratnammudaliar.target.domain.Kind
 import com.rachitratnammudaliar.target.domain.LogType
 import com.rachitratnammudaliar.target.domain.Times
@@ -158,7 +159,7 @@ object Backup {
                 schedule = o.optString("schedule", "CUSTOM").takeIf { it in SCHEDULES } ?: "CUSTOM",
                 notify = o.optBoolean("notify", false),
                 timed = o.optBoolean("timed", Kind.fromName(o.optString("kind")) == Kind.BY_TIME),
-                everyDays = o.optInt("everyDays", 0).let { if (it in 2..30) it else 0 },
+                everyDays = o.optInt("everyDays", 0).let { if (it in 2..30 || it == Goals.ONCE_EVERY) it else 0 },
             )
         }
         val targetRefs = targets.map { it.id }.toSet()

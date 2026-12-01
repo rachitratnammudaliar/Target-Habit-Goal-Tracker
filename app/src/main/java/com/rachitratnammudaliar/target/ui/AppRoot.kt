@@ -109,7 +109,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
     BackHandler(enabled = route != "tabs") { route = if (parts[0] == "paste" && id != 0L) "course:$id" else "tabs" }
 
     when (parts[0]) {
-        "edit" -> EditScreen(vm, state, id, onDone = { route = "tabs" })
+        "edit" -> EditScreen(vm, state, id, onDone = { route = "tabs" }, presetDay = parts.getOrNull(2)?.toLongOrNull())
         "settings" -> SettingsScreen(vm, onBack = { route = "tabs" }, onReliability = { route = "reliability" }, onTimetable = { route = "timetable" })
         "reliability" -> ReliabilityScreen(onBack = { route = "settings" })
         "timetable" -> TimetableScreen(vm, academic, onBack = { route = "tabs" })
@@ -127,6 +127,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                         lessonCard = { LessonCard(academic, today, now) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
                         courseCard = { CourseTodayCard(academic) { route = "course:$it" } },
                         pickCard = { d -> StudyPickCard(vm, academic, d, today) },
+                        academic = academic, onAddOn = { route = "edit:0:$it" },
                         onSettings = { route = "settings" }, onAdd = { route = "edit:0" }, onEdit = { route = "edit:$it" }, padding = padding,
                     )
                     Tab.WEEK -> WeekScreen(s, academic, today, padding, onReview = { route = "review" })
