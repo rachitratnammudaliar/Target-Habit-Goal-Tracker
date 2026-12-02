@@ -80,10 +80,20 @@ html,body{margin:0}body{background:#f8f7f3}@media(prefers-color-scheme:dark){bod
 .li__text strong{font-size:1.05rem}.li__text span{font-size:.9rem;line-height:1.4;color:#5b5f59}
 .li__cta{flex:none;background:#0a66c2;color:#fff;padding:.6rem 1rem;border-radius:999px;font-weight:600;font-size:.9rem}
 @media(max-width:640px){.li{margin:1.5rem 1rem}.li__body{flex-wrap:wrap}.li__text{flex-basis:calc(100% - 5.5rem)}.li__cta{width:100%;text-align:center;box-sizing:border-box}}
+
+.dev{max-width:44rem;margin:2rem auto;padding:0 1rem;font-family:Inter,system-ui,sans-serif}
+.dev>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.6rem;padding:.8rem 1.2rem;border-radius:999px;background:#1c1c1a;color:#fff;font-weight:600;font-size:1rem;user-select:none}
+@media(prefers-color-scheme:dark){.dev>summary{background:#f2f2ee;color:#1c1c1a}}
+.dev>summary::-webkit-details-marker{display:none}
+.dev>summary::after{content:"+";font-size:1.3rem;line-height:1}
+.dev[open]>summary::after{content:"\2212"}
+.dev>summary:focus-visible{outline:3px solid #0a66c2;outline-offset:3px}
+.dev .li{margin:1rem 0 0}
 </style>
 </head>
 <body>
   <div id="root"></div>
+<details class="dev"><summary>About the developer</summary>
   <a class="li" href="https://www.linkedin.com/in/rachitratnammudaliar" rel="me noopener" target="_blank">
     <img class="li__banner" src="/assets/img/linkedin-banner.webp" width="1584" height="396" alt="" loading="lazy">
     <span class="li__body">
@@ -92,6 +102,7 @@ html,body{margin:0}body{background:#f8f7f3}@media(prefers-color-scheme:dark){bod
       <span class="li__cta">View my LinkedIn profile</span>
     </span>
   </a>
+</details>
   <noscript><p style="font:16px system-ui;padding:2rem;max-width:40rem">This page needs JavaScript. Download the app from <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/releases/latest">the latest release on GitHub</a>.</p></noscript>
   <script src="app.js" defer></script>
 </body>
