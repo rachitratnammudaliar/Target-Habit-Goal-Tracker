@@ -1,6 +1,7 @@
 package com.rachitratnammudaliar.target.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -10,6 +11,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -127,11 +129,12 @@ class TargetWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun WidgetContent(d: WidgetData) {
+    val openApp = actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
     Column(
         modifier = GlanceModifier.fillMaxSize().background(BG).cornerRadius(22.dp).padding(10.dp),
     ) {
         Row(
-            modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity<MainActivity>()),
+            modifier = GlanceModifier.fillMaxWidth().clickable(openApp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Today", style = TextStyle(color = INK, fontWeight = FontWeight.Bold, fontSize = 15.sp), modifier = GlanceModifier.defaultWeight())
@@ -139,19 +142,19 @@ private fun WidgetContent(d: WidgetData) {
         }
         Spacer(GlanceModifier.height(6.dp))
         if (d.tiles.isEmpty()) {
-            Box(GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>()), contentAlignment = Alignment.Center) {
+            Box(GlanceModifier.fillMaxSize().clickable(openApp), contentAlignment = Alignment.Center) {
                 Text("Nothing due today", style = TextStyle(color = MUTED, fontSize = 13.sp))
             }
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                items(d.tiles, { it.id }) { t -> TileRow(t) }
+                items(d.tiles, { it.id }) { t -> TileRow(t, openApp) }
             }
         }
     }
 }
 
 @Composable
-private fun TileRow(t: Tile) {
+private fun TileRow(t: Tile, openApp: androidx.glance.action.Action) {
     Box(GlanceModifier.fillMaxWidth().padding(bottom = 5.dp)) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().background(CARD).cornerRadius(16.dp).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -164,15 +167,16 @@ private fun TileRow(t: Tile) {
                 modifier = GlanceModifier.size(34.dp).padding(3.dp).clickable(actionRunCallback<TapCircleAction>(actionParametersOf(TargetKey to t.id))),
             )
             Spacer(GlanceModifier.width(8.dp))
-            Column(modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity<MainActivity>())) {
+            Column(modifier = GlanceModifier.defaultWeight().clickable(openApp)) {
                 Text(t.title, maxLines = 1, style = TextStyle(color = INK, fontWeight = FontWeight.Medium, fontSize = 14.sp))
                 Text(t.line, maxLines = 1, style = TextStyle(color = if (t.done) DONE else MUTED, fontSize = 12.sp))
             }
             if (t.timed) {
                 Spacer(GlanceModifier.width(6.dp))
+                val doneAt = actionStartActivity(Intent(LocalContext.current, DoneAtActivity::class.java).putExtra("targetId", t.id))
                 Box(
                     modifier = GlanceModifier.background(ACCENT).cornerRadius(14.dp).padding(horizontal = 10.dp, vertical = 6.dp)
-                        .clickable(actionStartActivity<DoneAtActivity>(actionParametersOf(TargetKey to t.id))),
+                        .clickable(doneAt),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("At…", style = TextStyle(color = ON_ACCENT, fontWeight = FontWeight.Medium, fontSize = 12.sp))
