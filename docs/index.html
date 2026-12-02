@@ -70,10 +70,28 @@
 @font-face{font-family:"Newsreader";src:url("fonts/newsreader-500.woff") format("woff");font-weight:500;font-display:swap}
 @font-face{font-family:"Inter";src:url("/assets/fonts/inter-display-500.woff") format("woff");font-weight:400 500;font-display:swap}
 @font-face{font-family:"Inter";src:url("/assets/fonts/inter-display-600.woff") format("woff");font-weight:600;font-display:swap}
-html,body{margin:0}body{background:#f8f7f3}@media(prefers-color-scheme:dark){body{background:#0f110f}}</style>
+html,body{margin:0}body{background:#f8f7f3}@media(prefers-color-scheme:dark){body{background:#0f110f}}
+.li{display:block;max-width:44rem;margin:2rem auto;border-radius:16px;overflow:hidden;background:#fff;color:#1c1c1a;text-decoration:none;font-family:Inter,system-ui,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,.12)}
+@media(prefers-color-scheme:dark){.li{background:#1a1d1a;color:#f2f2ee}.li__text span{color:#b4b8b2}}
+.li__banner{display:block;width:100%;height:auto}
+.li__body{display:flex;align-items:center;gap:1rem;padding:.9rem 1.1rem}
+.li__photo{width:4.5rem;height:4.5rem;border-radius:50%;object-fit:cover;flex:none}
+.li__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem}
+.li__text strong{font-size:1.05rem}.li__text span{font-size:.9rem;line-height:1.4;color:#5b5f59}
+.li__cta{flex:none;background:#0a66c2;color:#fff;padding:.6rem 1rem;border-radius:999px;font-weight:600;font-size:.9rem}
+@media(max-width:640px){.li{margin:1.5rem 1rem}.li__body{flex-wrap:wrap}.li__text{flex-basis:calc(100% - 5.5rem)}.li__cta{width:100%;text-align:center;box-sizing:border-box}}
+</style>
 </head>
 <body>
   <div id="root"></div>
+  <a class="li" href="https://www.linkedin.com/in/rachitratnammudaliar" rel="me noopener" target="_blank">
+    <img class="li__banner" src="/assets/img/linkedin-banner.webp" width="1584" height="396" alt="" loading="lazy">
+    <span class="li__body">
+      <img class="li__photo" src="/assets/img/rachit-ratnam-mudaliar.webp" width="120" height="120" alt="" loading="lazy">
+      <span class="li__text"><strong>Rachit Ratnam Mudaliar</strong><span>Developer of this app. Software developer, bug tester and AI model evaluator, open to part-time and remote work.</span></span>
+      <span class="li__cta">View my LinkedIn profile</span>
+    </span>
+  </a>
   <noscript><p style="font:16px system-ui;padding:2rem;max-width:40rem">This page needs JavaScript. Download the app from <a href="https://github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker/releases/latest">the latest release on GitHub</a>.</p></noscript>
   <script src="app.js" defer></script>
 </body>
