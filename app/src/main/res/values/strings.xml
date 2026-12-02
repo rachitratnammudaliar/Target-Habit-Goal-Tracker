@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Target</string>
+    <string name="widget_label">Target: today</string>
+    <string name="widget_description">Today\'s targets with a circle to tap when done.</string>
 </resources>

@@ -17,6 +17,7 @@ import com.rachitratnammudaliar.target.notify.Alarms
 import com.rachitratnammudaliar.target.notify.Notifier
 import com.rachitratnammudaliar.target.ui.AppRoot
 import com.rachitratnammudaliar.target.ui.theme.AppTheme
+import com.rachitratnammudaliar.target.widget.TargetWidget
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -38,6 +39,12 @@ class MainActivity : ComponentActivity() {
             val theme by prefs.theme.collectAsStateWithLifecycle()
             AppTheme(theme) { AppRoot(startScreen = screen) }
         }
+    }
+
+    /** Leaving the app: put what changed on the home screen widget. */
+    override fun onStop() {
+        super.onStop()
+        TargetWidget.refresh(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {
