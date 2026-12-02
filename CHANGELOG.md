@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Android only.
+
+- **Home screen widget (medium):** today's targets as tiles, each with a circle to tap when done (tap again to undo). A time target saves the time you tapped. Its "At…" button lets you say when it was done: now, 15 or 30 minutes ago, 1 hour ago, or a time you pick
+
 ## 2.4.0
 
 Android only.
