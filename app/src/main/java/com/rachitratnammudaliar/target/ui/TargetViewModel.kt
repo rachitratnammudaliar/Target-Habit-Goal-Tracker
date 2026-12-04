@@ -349,6 +349,30 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private val _checkins = kotlinx.coroutines.flow.MutableStateFlow(com.rachitratnammudaliar.target.domain.Checkins.decode(prefs.goalCheckins))
+    /** Daily yes/no answers for long-term goals. */
+    val checkins: kotlinx.coroutines.flow.StateFlow<List<com.rachitratnammudaliar.target.domain.Checkin>> = _checkins
+
+    fun answerCheckin(goalId: Long, day: LocalDate, did: Boolean, note: String) {
+        val next = com.rachitratnammudaliar.target.domain.Checkins.answer(_checkins.value, com.rachitratnammudaliar.target.domain.Checkin(goalId, day.toEpochDay(), did, note.trim().take(120)))
+        prefs.goalCheckins = com.rachitratnammudaliar.target.domain.Checkins.encode(next)
+        _checkins.value = next
+    }
+
+    /** Fresh start: deletes what was achieved (logs, study time, lesson answers, study picks). Targets, goals, courses, grades and settings stay. */
+    fun startFresh(onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            dao.deleteAllLogs()
+            ac.deleteAllSessions()
+            ac.deleteAllMarks()
+            ac.deleteAllPicks()
+            prefs.goalCheckins = ""
+            _checkins.value = emptyList()
+            prefs.askedFreshStart = true
+            onDone()
+        }
+    }
+
     /** Deletes everything logged before [day], for all targets. Returns how many entries went. */
     fun clearHistoryBefore(day: LocalDate, onDone: (Int) -> Unit) {
         viewModelScope.launch { onDone(dao.deleteLogsBefore(day.toEpochDay())) }

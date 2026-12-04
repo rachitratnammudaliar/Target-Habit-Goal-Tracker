@@ -99,6 +99,9 @@ dependencies {
 
     implementation("androidx.health.connect:connect-client:1.1.0-alpha07")
 
+    // Home screen widget.
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     testImplementation("org.robolectric:robolectric:4.14.1")

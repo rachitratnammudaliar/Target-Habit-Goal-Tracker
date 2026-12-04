@@ -121,14 +121,14 @@ fun CoursesScreen(academic: AcademicState, today: LocalDate, padding: PaddingVal
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Courses", style = MaterialTheme.typography.headlineMedium, color = t.ink, modifier = Modifier.semantics { heading() })
+            Text("Scores", style = MaterialTheme.typography.headlineMedium, color = t.ink, modifier = Modifier.semantics { heading() })
         }
         item {
             Card {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Semester average", style = MaterialTheme.typography.labelLarge, color = t.muted)
-                        Text(avg?.let { Grades.show(it) } ?: "–", style = MaterialTheme.typography.displayMedium, color = t.ink)
+                        Text("Semester overall (so far)", style = MaterialTheme.typography.labelLarge, color = t.muted)
+                        Text(avg?.let { Grades.show(it) + " / 10" } ?: "–", style = MaterialTheme.typography.displayMedium, color = avg?.let { scoreColor((it.toBigDecimal(2, java.math.RoundingMode.HALF_UP).movePointRight(2)).toInt()) } ?: t.ink)
                         val provisional = summaries.any { it.second.provisional || (!it.second.complete && it.second.grade != null) }
                         Text(
                             when {
@@ -159,17 +159,19 @@ fun CoursesScreen(academic: AcademicState, today: LocalDate, padding: PaddingVal
             }
         }
         items(summaries, key = { it.first.id }) { (c, s) ->
-            Card(Modifier.clickable(onClickLabel = "Open") { onOpen(c.id) }) {
+            val recheck = academic.assessments.count { it.courseId == c.id && Flag.fromName(it.flag) == Flag.RED }
+            Card(Modifier.clickable(onClickLabel = "Open the table") { onOpen(c.id) }) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.name, style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.weight(1f))
-                        if (s.examFocus) Pill("Exam focus", t.accent)
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, style = MaterialTheme.typography.titleLarge, color = t.ink)
+                            if (s.examFocus) Text("Exam focus", style = MaterialTheme.typography.labelMedium, color = t.accent)
+                            if (recheck > 0) Text("$recheck to recheck", style = MaterialTheme.typography.labelMedium, color = t.missed)
+                        }
+                        val hundredths = s.grade?.toBigDecimal(2, java.math.RoundingMode.HALF_UP)?.movePointRight(2)?.toInt()
+                        Text(s.grade?.let { Grades.show(it) + " / 10" } ?: "–", style = MaterialTheme.typography.headlineSmall, color = scoreColor(hundredths))
                     }
-                    Text(gradeLine(s), style = MaterialTheme.typography.bodyLarge, color = t.ink)
-                    if (!s.complete) {
-                        Text("For 10: ${needText(s.forTen, s.remainingWeight)}", style = MaterialTheme.typography.bodyMedium, color = t.muted)
-                        Text("For ${Grades.scoreText(c.floor)}: ${needText(s.forFloor, s.remainingWeight)}", style = MaterialTheme.typography.bodyMedium, color = t.muted)
-                    }
+                    Text(gradeLine(s), style = MaterialTheme.typography.bodyMedium, color = t.muted)
                     if (!s.weightsOk) Text("Weights total ${Grades.weightText(s.totalWeight)}: open it to fix", style = MaterialTheme.typography.bodyMedium, color = t.partly)
                     val week = studyMinutes(academic, c.id, com.rachitratnammudaliar.target.domain.Goals.weekStart(today), today)
                     if (week > 0) Text("Studied ${hoursText(week)} this week", style = MaterialTheme.typography.bodySmall, color = t.muted)
@@ -269,7 +271,6 @@ fun CourseScreen(vm: TargetViewModel, academic: AcademicState, id: Long, onBack:
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Focus on the final exam", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.semantics { heading() })
                         Text("Everything else is graded. The exam is ${Grades.weightText(s.remainingWeight)} of the grade.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
-                        NeedRow("For 10", examNeedText(s.forTen))
                         NeedRow("For your floor, ${Grades.scoreText(course.floor)}", examNeedText(s.forFloor))
                         if (course.target != Grades.TEN) NeedRow("For your target, ${Grades.scoreText(course.target)}", examNeedText(s.forTarget))
                     }
@@ -278,7 +279,6 @@ fun CourseScreen(vm: TargetViewModel, academic: AcademicState, id: Long, onBack:
                 Card {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("What you need", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.semantics { heading() })
-                        NeedRow("For 10", needText(s.forTen, s.remainingWeight))
                         NeedRow("For your floor, ${Grades.scoreText(course.floor)}", needText(s.forFloor, s.remainingWeight))
                         if (course.target != Grades.TEN) NeedRow("For your target, ${Grades.scoreText(course.target)}", needText(s.forTarget, s.remainingWeight))
                     }
@@ -302,7 +302,7 @@ fun CourseScreen(vm: TargetViewModel, academic: AcademicState, id: Long, onBack:
                     Text(Grades.weightText(s.totalWeight), style = MaterialTheme.typography.titleMedium, color = if (s.weightsOk) t.muted else t.partly)
                 }
             }
-            items(rows, key = { "a" + it.id }) { a -> AssessmentRow(a) { editRow = a } }
+            items(rows, key = { "a" + it.id }) { a -> AssessmentRow(a, onRecheck = { vm.saveAssessment(a.copy(flag = if (Flag.fromName(a.flag) == Flag.RED) Flag.NONE.name else Flag.RED.name)) }) { editRow = a } }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { editRow = Assessment(courseId = id, name = "", weight = 0) }, modifier = Modifier.heightIn(min = 48.dp).weight(1f)) { Text("Add a row") }
@@ -337,8 +337,20 @@ private fun NeedRow(label: String, text: String) {
     }
 }
 
+/** Green at 9.5 and above (it rounds to 10), the accent from 9.0, amber below that, plain with no score. */
 @Composable
-private fun AssessmentRow(a: Assessment, onClick: () -> Unit) {
+fun scoreColor(hundredths: Int?): androidx.compose.ui.graphics.Color {
+    val t = LocalTokens.current
+    return when {
+        hundredths == null -> t.ink
+        hundredths >= 950 -> t.done
+        hundredths >= 900 -> t.accent
+        else -> t.partly
+    }
+}
+
+@Composable
+private fun AssessmentRow(a: Assessment, onRecheck: () -> Unit, onClick: () -> Unit) {
     val t = LocalTokens.current
     val status = AssessmentStatus.fromName(a.status)
     val flag = Flag.fromName(a.flag)
@@ -350,7 +362,7 @@ private fun AssessmentRow(a: Assessment, onClick: () -> Unit) {
                     if (a.isExam) { Spacer(Modifier.width(8.dp)); Pill("Exam", t.muted) }
                     if (flag != Flag.NONE) {
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.size(12.dp).clip(CircleShape).background(if (flag == Flag.GREEN) t.done else t.missed).semantics { contentDescription = if (flag == Flag.GREEN) "Green flag" else "Red flag" })
+                        Pill(if (flag == Flag.GREEN) "Checked" else "Recheck marks", if (flag == Flag.GREEN) t.done else t.missed)
                     }
                 }
                 if (a.details.isNotBlank()) Text(a.details, style = MaterialTheme.typography.bodyMedium, color = t.muted)
@@ -361,7 +373,8 @@ private fun AssessmentRow(a: Assessment, onClick: () -> Unit) {
                 if (flag != Flag.NONE && a.flagNote.isNotBlank()) Text(a.flagNote, style = MaterialTheme.typography.bodySmall, color = if (flag == Flag.GREEN) t.done else t.missed)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(a.score?.takeIf { status == AssessmentStatus.GRADED }?.let { Grades.scoreText(it) } ?: "–", style = MaterialTheme.typography.headlineSmall, color = t.ink)
+                Text(a.score?.takeIf { status == AssessmentStatus.GRADED }?.let { Grades.scoreText(it) } ?: "–", style = MaterialTheme.typography.headlineSmall, color = scoreColor(a.score?.takeIf { status == AssessmentStatus.GRADED }))
+                TextButton(onClick = onRecheck) { Text(if (flag == Flag.RED) "Rechecked" else "Recheck", style = MaterialTheme.typography.labelMedium) }
                 if (a.provisional && a.score != null) Text("provisional", style = MaterialTheme.typography.labelSmall, color = t.partly)
             }
         }
@@ -411,8 +424,8 @@ private fun AssessmentDialog(start: Assessment, onDismiss: () -> Unit, onSave: (
                     }
                     if (deadline != null) IconButton(onClick = { deadline = null }) { Icon(Icons.Filled.Close, contentDescription = "Remove the deadline") }
                 }
-                Text("Flag", style = MaterialTheme.typography.labelLarge)
-                ChipRow(Flag.entries.map { it.name }, flag, { when (it) { "GREEN" -> "Green"; "RED" -> "Red"; else -> "None" } }, { flag = it })
+                Text("Marked for review", style = MaterialTheme.typography.labelLarge)
+                ChipRow(Flag.entries.map { it.name }, flag, { when (it) { "GREEN" -> "Checked, fine"; "RED" -> "Recheck marks"; else -> "None" } }, { flag = it })
                 if (flag != Flag.NONE.name) OutlinedTextField(note, { note = it.take(300) }, label = { Text("Note") }, modifier = Modifier.fillMaxWidth())
             }
         },

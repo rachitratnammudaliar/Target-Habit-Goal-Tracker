@@ -153,6 +153,9 @@ interface TargetDao {
     @Query("DELETE FROM logs WHERE epochDay < :day")
     suspend fun deleteLogsBefore(day: Long): Int
 
+    @Query("DELETE FROM logs")
+    suspend fun deleteAllLogs(): Int
+
     @Query("DELETE FROM logs WHERE targetId = :targetId")
     suspend fun deleteLogsFor(targetId: Long): Int
 

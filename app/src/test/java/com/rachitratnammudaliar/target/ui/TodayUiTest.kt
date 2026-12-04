@@ -1,5 +1,6 @@
 package com.rachitratnammudaliar.target.ui
 
+import androidx.compose.ui.test.performScrollToNode
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -77,6 +78,11 @@ class TodayUiTest {
         throw AssertionError("Timed out waiting for $what")
     }
 
+    /** Finished targets sit below the ones still to do, so scroll to a row before looking for it. */
+    private fun scrollTo(text: String) {
+        compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText(text, substring = true))
+    }
+
     private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
@@ -124,7 +130,7 @@ class TodayUiTest {
     fun screenshotsDarkAndLight() {
         runBlocking { DemoData.seed(db, today) }
         show(ThemeMode.DARK)
-        waitFor("Wake up")
+        scrollTo("Wake up")
         compose.onRoot().captureRoboImage("build/screenshots/today-dark.png")
     }
 
@@ -132,7 +138,7 @@ class TodayUiTest {
     fun screenshotLight() {
         runBlocking { DemoData.seed(db, today) }
         show(ThemeMode.LIGHT)
-        waitFor("Wake up")
+        scrollTo("Wake up")
         compose.onRoot().captureRoboImage("build/screenshots/today-light.png")
     }
 
@@ -145,6 +151,7 @@ class TodayUiTest {
         compose.onNodeWithText("to mark", substring = true).performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/screenshots/today-tray.png")
+        scrollTo("Run")
         compose.onAllNodesWithText("🏃  Run")[0].performClick()
         compose.waitForIdle()
         captureScreenRoboImage("build/screenshots/status-sheet.png")

@@ -113,6 +113,21 @@ fun WeekScreen(state: TargetState, academic: AcademicState, today: LocalDate, pa
             }
         }
         item {
+            // The whole week's progress: every target due from Monday to today.
+            val scores = days.filter { !it.isAfter(today) }.map { state.dayScore(it, today) }
+            val due = scores.sumOf { it.due }
+            val done = scores.sumOf { it.done }
+            Card {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(if (due == 0) "–" else "${done * 100 / due}%", style = MaterialTheme.typography.displayMedium, color = t.ink)
+                    Column {
+                        Text("Week progress", style = MaterialTheme.typography.titleMedium, color = t.ink)
+                        Text(if (due == 0) "Nothing was due yet." else "$done of $due targets done so far", style = MaterialTheme.typography.bodyMedium, color = t.muted)
+                    }
+                }
+            }
+        }
+        item {
             val rw = reviewWeek(today)
             Card(Modifier.clickable(onClickLabel = "Open the review") { onReview() }) {
                 Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(16.dp)) {

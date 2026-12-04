@@ -1,6 +1,7 @@
 package com.rachitratnammudaliar.target.data
 
 import androidx.room.withTransaction
+import com.rachitratnammudaliar.target.domain.Goals
 import com.rachitratnammudaliar.target.domain.LogType
 import com.rachitratnammudaliar.target.domain.Status
 import java.time.LocalDate
@@ -23,6 +24,30 @@ object DayActions {
                 Status.SKIPPED -> dao.insert(Entry(targetId = targetId, epochDay = d, type = LogType.SKIP.name))
                 Status.PENDING, Status.OFF -> dao.deleteOfType(targetId, d, LogType.TIME.name)
             }
+        }
+    }
+
+    /**
+     * A time target done at [pickedMinutes] after midnight on [pickedDay], replacing an earlier time for that
+     * day and any hand mark. Like the app's own time picker: the day's target time is saved with it, and a time
+     * after midnight counts for the night before. Used by the widget.
+     */
+    suspend fun logTime(db: AppDatabase, target: Habit, pickedDay: LocalDate, pickedMinutes: Int) {
+        val dao = db.dao()
+        val goal = target.goal()
+        val all = dao.logs().filter { it.targetId == target.id }.map { it.toLog() }
+        val (day, minutes) = Goals.pickAdjust(goal, pickedDay, LocalDate.now(), pickedMinutes) { n ->
+            Goals.targetTime(goal, all.filter { it.date == n }, n)
+        }
+        val d = day.toEpochDay()
+        db.withTransaction {
+            MARKS.forEach { dao.deleteOfType(target.id, d, it.name) }
+            if (dao.entryOfType(target.id, d, LogType.TARGET.name) == null) {
+                val logs = all.filter { it.date == day }
+                dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.TARGET.name, value = Goals.targetTime(goal, logs, day).toDouble()))
+            }
+            dao.deleteOfType(target.id, d, LogType.TIME.name)
+            dao.insert(Entry(targetId = target.id, epochDay = d, type = LogType.TIME.name, value = minutes.toDouble()))
         }
     }
 

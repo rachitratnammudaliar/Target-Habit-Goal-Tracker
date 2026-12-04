@@ -51,6 +51,16 @@ class Prefs private constructor(context: Context) {
         set(v) { sp.edit().putLong("handledUntil", v).apply() }
 
     /** The notifications permission was asked for once (Android 13+); after that, the Reliability check helps. */
+    /** The one-time "Start fresh?" question of app 2.5.0 has been answered. */
+    var askedFreshStart: Boolean
+        get() = sp.getBoolean("askedFreshStart", false)
+        set(value) = sp.edit().putBoolean("askedFreshStart", value).apply()
+
+    /** Daily yes/no answers for long-term goals. See Checkins. */
+    var goalCheckins: String
+        get() = sp.getString("goalCheckins", "") ?: ""
+        set(value) = sp.edit().putString("goalCheckins", value).apply()
+
     var askedNotifications: Boolean
         get() = sp.getBoolean("askedNotifications", false)
         set(v) { sp.edit().putBoolean("askedNotifications", v).apply() }
@@ -93,7 +103,7 @@ class Prefs private constructor(context: Context) {
         /** Tests only: start again from what's saved, with 2.0's rules beginning on [rulesFrom]. */
         @androidx.annotation.VisibleForTesting
         fun resetForTests(context: Context, rulesFrom: LocalDate) {
-            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).commit()
+            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).commit()
             instance = null
         }
     }

@@ -129,6 +129,8 @@ fun TodayScreen(
     lessonCard: @Composable () -> Unit = {},
     courseCard: @Composable () -> Unit = {},
     pickCard: @Composable (LocalDate) -> Unit = {},
+    /** The long-term goals' daily yes/no question; shown on today only. */
+    checkinCard: @Composable () -> Unit = {},
     /** For the tomorrow card; null hides it. */
     academic: AcademicState? = null,
     /** Add a one-off task on this day (epoch day). */
@@ -144,6 +146,7 @@ fun TodayScreen(
     val day = LocalDate.ofEpochDay(dayEpoch)
     var sheet by remember { mutableStateOf<Pair<Long, LocalDate>?>(null) }
     var trayOpen by rememberSaveable { mutableStateOf(false) }
+    var finishedOpen by rememberSaveable { mutableStateOf(false) }
 
     val due = state.dueOn(day, today)
     val score = state.dayScore(day, today)
@@ -186,11 +189,14 @@ fun TodayScreen(
             }
         }
 
-        if (day == today) item(key = "lesson") { lessonCard() }
+        // Today's percentage, then the topic to study (it offers to choose one if none is chosen), the lesson and the routine.
+        item(key = "summary") { SummaryCard(state, day, today, score) }
 
         if (!isRest) item(key = "pick") { pickCard(day) }
 
-        item(key = "summary") { SummaryCard(state, day, today, score) }
+        if (day == today) item(key = "lesson") { lessonCard() }
+
+        if (day == today) item(key = "checkin") { checkinCard() }
 
         if (healthNote != null) item(key = "health") {
             Card { Text(healthNote, style = MaterialTheme.typography.bodyMedium, color = t.ink, modifier = Modifier.padding(16.dp)) }
@@ -216,8 +222,29 @@ fun TodayScreen(
         } else if (due.isEmpty()) {
             item(key = "nothingDue") { Text("Nothing scheduled ${if (day == today) "today" else "this day"}.", style = MaterialTheme.typography.bodyMedium, color = t.muted) }
         }
-        items(due, key = { "t" + it.id }) { h ->
+        // The next target to achieve comes first; finished ones fold away so the day is short to scroll.
+        val isFinished = { h: Habit -> state.dayState(h, day, today).status.let { it == Status.DONE || it == Status.SKIPPED } }
+        val pending = due.filterNot(isFinished).sortedBy { if (it.kind == "BY_TIME") it.timeMinutes else Int.MAX_VALUE }
+        val finished = due.filter(isFinished)
+        items(pending, key = { "t" + it.id }) { h ->
+            val isNext = h.id == pending.first().id && day == today
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (isNext) Text("Next up", style = MaterialTheme.typography.labelLarge, color = t.accent, modifier = Modifier.semantics { heading() })
+                TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { if (day.isAfter(today)) tap(h, day) else sheet = h.id to day })
+            }
+        }
+        // Up to two finished targets stay in view (so a tap can be undone at once); more fold away.
+        if (finished.size <= 2) items(finished, key = { "d" + it.id }) { h ->
             TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { if (day.isAfter(today)) tap(h, day) else sheet = h.id to day })
+        } else {
+            item(key = "finishedToggle") {
+                TextButton(onClick = { finishedOpen = !finishedOpen }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text((if (finishedOpen) "Hide done" else "Show done") + " (${finished.size})")
+                }
+            }
+            if (finishedOpen) items(finished, key = { "d" + it.id }) { h ->
+                TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { if (day.isAfter(today)) tap(h, day) else sheet = h.id to day })
+            }
         }
 
         if (!day.isAfter(today) && due.isNotEmpty()) item(key = "rest") {
@@ -248,7 +275,6 @@ fun TodayScreen(
             OutlinedButton(onClick = { onAddOn(day.toEpochDay()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Add a task for ${dayLabel(day, today).lowercase()}") }
         }
 
-        item(key = "course") { courseCard() }
     }
 
     sheet?.let { (id, d) ->
@@ -298,12 +324,11 @@ private fun SummaryCard(state: TargetState, day: LocalDate, today: LocalDate, sc
                         Text("Every target ${if (day == today) "today" else "that day"} is done.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
                     } else {
                         val left = score.due - score.done
-                        Text(if (score.due == 0) "A free day" else if (left == 1) "1 to go" else "$left to go", style = MaterialTheme.typography.titleLarge, color = t.ink)
-                        Text(if (Goals.weekStart(today) == monday) "This week" else "Week of ${monday.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))}", style = MaterialTheme.typography.labelMedium, color = t.muted)
+                        Text(if (score.due == 0) "A free day" else "${score.done * 100 / score.due}% ${if (day == today) "today" else "that day"}", style = MaterialTheme.typography.headlineMedium, color = t.ink)
+                        Text(if (score.due == 0) "Nothing is due." else if (left == 1) "1 to go" else "$left to go", style = MaterialTheme.typography.bodyMedium, color = t.muted)
                     }
                 }
             }
-            DayBars(bars)
         }
     }
 }
