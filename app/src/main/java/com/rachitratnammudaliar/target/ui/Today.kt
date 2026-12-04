@@ -189,14 +189,14 @@ fun TodayScreen(
             }
         }
 
-        // Today's topic to study first (it offers to choose one if none is chosen), then the lesson.
+        // Today's percentage, then the topic to study (it offers to choose one if none is chosen), the lesson and the routine.
+        item(key = "summary") { SummaryCard(state, day, today, score) }
+
         if (!isRest) item(key = "pick") { pickCard(day) }
 
         if (day == today) item(key = "lesson") { lessonCard() }
 
         if (day == today) item(key = "checkin") { checkinCard() }
-
-        item(key = "summary") { SummaryCard(state, day, today, score) }
 
         if (healthNote != null) item(key = "health") {
             Card { Text(healthNote, style = MaterialTheme.typography.bodyMedium, color = t.ink, modifier = Modifier.padding(16.dp)) }
