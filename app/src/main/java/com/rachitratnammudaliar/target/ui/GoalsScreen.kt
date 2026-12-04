@@ -1,5 +1,12 @@
 package com.rachitratnammudaliar.target.ui
 
+import com.rachitratnammudaliar.target.domain.Checkins
+import com.rachitratnammudaliar.target.domain.Checkin
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,6 +90,7 @@ fun GoalsScreen(vm: TargetViewModel, state: TargetState, academic: AcademicState
     val inputs = goalInputs(state, academic, today)
     val goals = academic.goals.filter { !it.archived }.mapNotNull { g -> g.def()?.let { g to GoalRules.progress(it, inputs) } }
     var editing by remember { mutableStateOf<GoalEntity?>(null) }
+    val checkins by vm.checkins.collectAsState()
     LazyColumn(
         Modifier.fillMaxSize().background(t.bg),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 96.dp),
@@ -91,12 +99,15 @@ fun GoalsScreen(vm: TargetViewModel, state: TargetState, academic: AcademicState
         item { Text("Goals", style = MaterialTheme.typography.headlineMedium, color = t.ink, modifier = Modifier.semantics { heading() }) }
         item { Text("Progress is worked out from your courses, targets, lessons and study time. Nothing here is typed in.", style = MaterialTheme.typography.bodyMedium, color = t.muted) }
         listOf(false to "Long-term", true to "Today").forEach { (daily, title) ->
-            val list = goals.filter { GoalType.fromName(it.first.type)?.daily == daily }
+            // Long-term: the goal closest to being reached comes first.
+            val list = goals.filter { GoalType.fromName(it.first.type)?.daily == daily }.let { l -> if (daily) l else l.sortedWith(compareBy({ it.second.met }, { -it.second.fraction })) }
             item(key = title) { Text(title, style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.padding(top = 8.dp).semantics { heading() }) }
             if (list.isEmpty()) item(key = "$title-empty") {
                 Text(if (daily) "No daily goals. Try: every target done today." else "No long-term goals. Try: semester average 8 or higher.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
             }
-            items(list, key = { "g" + it.first.id }) { (g, p) -> GoalCard(g, p) { editing = g } }
+            items(list, key = { "g" + it.first.id }) { (g, p) ->
+                GoalCard(g, p, today, checkins, closest = !daily && !p.met && list.firstOrNull { !it.second.met }?.first?.id == g.id, onAnswer = { did, note -> vm.answerCheckin(g.id, today, did, note) }) { editing = g }
+            }
         }
         item {
             TextButton(onClick = { editing = GoalEntity(title = "", horizon = "LONG", type = GoalType.SEMESTER_AVERAGE.name, threshold = 800, startDay = today.toEpochDay()) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -108,14 +119,20 @@ fun GoalsScreen(vm: TargetViewModel, state: TargetState, academic: AcademicState
 }
 
 @Composable
-private fun GoalCard(g: GoalEntity, p: GoalProgress, onClick: () -> Unit) {
+private fun GoalCard(g: GoalEntity, p: GoalProgress, today: LocalDate, checkins: List<Checkin>, closest: Boolean, onAnswer: (Boolean, String) -> Unit, onClick: () -> Unit) {
     val t = LocalTokens.current
+    val long = g.horizon != "DAILY"
+    val daysLeft = Checkins.daysLeft(g.endDay?.let { LocalDate.ofEpochDay(it) }, today)
+    val streak = Checkins.streak(checkins, g.id, today)
+    val todays = Checkins.on(checkins, g.id, today)
     Card(Modifier.clickable(onClickLabel = "Edit") { onClick() }) {
-        Column(Modifier.fillMaxWidth().padding(16.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (closest) Text("Closest to reach", style = MaterialTheme.typography.labelLarge, color = t.accent)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(g.title, style = MaterialTheme.typography.titleMedium, color = t.ink, modifier = Modifier.weight(1f))
-                if (p.met) Pill("Reached", t.done)
+                if (p.met) Pill("Reached", t.done) else if (p.onTrack) Pill("On track", t.accent)
             }
+            if (long) Checkins.countdownText(daysLeft)?.let { Text(it, style = MaterialTheme.typography.headlineSmall, color = if (daysLeft != null && daysLeft < 0) t.partly else t.ink) }
             Canvas(Modifier.fillMaxWidth().height(10.dp).semantics { contentDescription = "${(p.fraction * 100).toInt()} percent" }) {
                 val r = CornerRadius(size.height / 2, size.height / 2)
                 drawRoundRect(t.line, cornerRadius = r)
@@ -123,6 +140,64 @@ private fun GoalCard(g: GoalEntity, p: GoalProgress, onClick: () -> Unit) {
             }
             Text(p.text + if (p.provisional) " · provisional" else "", style = MaterialTheme.typography.bodyLarge, color = t.ink)
             p.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = t.muted) }
+            if (long) {
+                Text(Checkins.motivation(p.fraction, streak, p.met, daysLeft, todays?.did), style = MaterialTheme.typography.bodyMedium, color = t.muted)
+                CheckinRow(todays, streak, onAnswer)
+            }
+        }
+    }
+}
+
+/** "Did you do something today for this goal?": Yes or No, and a small note after Yes. */
+@Composable
+fun CheckinRow(todays: Checkin?, streak: Int, onAnswer: (Boolean, String) -> Unit) {
+    val t = LocalTokens.current
+    var asking by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (todays == null) {
+            Text("Did you do something today for this?", style = MaterialTheme.typography.titleSmall, color = t.ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { note = ""; asking = true }, modifier = Modifier.heightIn(min = 48.dp).weight(1f)) { Text("Yes") }
+                OutlinedButton(onClick = { onAnswer(false, "") }, modifier = Modifier.heightIn(min = 48.dp).weight(1f)) { Text("Not today") }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (todays.did) "Today: yes" + if (todays.note.isNotBlank()) " · ${todays.note}" else "" else "Today: not yet",
+                    style = MaterialTheme.typography.bodyLarge, color = if (todays.did) t.done else t.muted, modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { note = todays.note; asking = true }) { Text("Change") }
+            }
+        }
+        if (streak > 1) Text("$streak days in a row", style = MaterialTheme.typography.bodySmall, color = t.muted)
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text("What did you do?") },
+        text = { OutlinedTextField(note, { note = it.take(120) }, label = { Text("A little about it (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+        confirmButton = { TextButton(onClick = { asking = false; onAnswer(true, note) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = { asking = false; onAnswer(false, "") }) { Text("Not today") } },
+    )
+}
+
+/** On Today: every long-term goal that has not been answered today, so the question is asked once a day. */
+@Composable
+fun CheckinCard(vm: TargetViewModel, academic: AcademicState, today: LocalDate) {
+    val t = LocalTokens.current
+    val checkins by vm.checkins.collectAsState()
+    val open = academic.goals.filter { !it.archived && it.horizon != "DAILY" && Checkins.on(checkins, it.id, today) == null }
+    if (open.isEmpty()) return
+    Card {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Long-term check-in", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.semantics { heading() })
+            open.forEach { g ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(g.title, style = MaterialTheme.typography.titleMedium, color = t.ink)
+                    Checkins.countdownText(Checkins.daysLeft(g.endDay?.let { LocalDate.ofEpochDay(it) }, today))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = t.muted) }
+                    CheckinRow(null, Checkins.streak(checkins, g.id, today)) { did, note -> vm.answerCheckin(g.id, today, did, note) }
+                }
+            }
         }
     }
 }
@@ -159,6 +234,8 @@ private fun GoalDialog(start: GoalEntity, state: TargetState, academic: Academic
     var course by rememberSaveable { mutableStateOf(start.courseId) }
     var target by rememberSaveable { mutableStateOf(start.targetId) }
     var title by rememberSaveable { mutableStateOf(start.title) }
+    var end by rememberSaveable { mutableStateOf(start.endDay) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val threshold = if (type.hasThreshold) parseThreshold(type, value) else 0
     val auto = defaultTitle(type, threshold ?: 0, academic.course(course)?.name, state.target(target ?: -1)?.name)
     val ok = threshold != null && (!type.needsCourse || course != null) && (!type.needsTarget || target != null)
@@ -186,6 +263,12 @@ private fun GoalDialog(start: GoalEntity, state: TargetState, academic: Academic
                     ChipRow(state.active.map { it.id }, target, { id -> state.target(id)?.name ?: "" }, { target = it })
                     if (state.active.isEmpty()) Hint("Add a target first.", error = true)
                 }
+                if (!type.daily) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickDate(context, end?.let { LocalDate.ofEpochDay(it) } ?: LocalDate.now().plusDays(90), min = LocalDate.now()) { end = it.toEpochDay() } }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(end?.let { "Reach it by " + LocalDate.ofEpochDay(it).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) } ?: "Set a date to reach it by")
+                    }
+                    if (end != null) IconButton(onClick = { end = null }) { Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = "Remove the date") }
+                }
                 OutlinedTextField(title, { title = it.take(80) }, label = { Text("Name (optional)") }, placeholder = { Text(auto) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
@@ -193,7 +276,8 @@ private fun GoalDialog(start: GoalEntity, state: TargetState, academic: Academic
             TextButton(enabled = ok, onClick = {
                 onSave(start.copy(type = type.name, horizon = if (type.daily) "DAILY" else "LONG", threshold = threshold ?: 0, title = title.trim().ifBlank { auto },
                     courseId = if (type.needsCourse || type == GoalType.STUDY_HOURS_WEEK || type == GoalType.STUDY_TODAY) course else null,
-                    targetId = if (type.needsTarget) target else null))
+                    targetId = if (type.needsTarget) target else null,
+                    endDay = if (type.daily) null else end))
             }) { Text("Save") }
         },
         dismissButton = {

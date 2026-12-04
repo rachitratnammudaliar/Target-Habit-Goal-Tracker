@@ -4,6 +4,12 @@
 
 Android only.
 
+- **Scores tab:** the Courses tab is now Scores. It shows "Semester overall (so far)" out of 10, then each subject with its score out of 10, coloured by the 9.5 and 9.0 lines (9.5 and above rounds to 10). Tap a subject to open its table: type each assignment's score and the course score is worked out from the weights. Each row has a one-tap "Recheck" mark, and the subject shows how many marks to recheck
+- **Long-term goals:** set a date to reach a goal and see "128 days left". Every day the app asks "Did you do something today for this?" with Yes or Not today and a short note, shows your days in a row, and gives a short encouraging line. The goal closest to being reached is shown first. The question also appears once on Today
+- **"Reached" fixed:** a semester-average or course-grade goal says "On track" while grades are not final, and "Reached" only when every course is final
+- **Shorter Today:** the study topic comes first (with a button to choose one), then today's percentage, then "Next up". Done targets fold away. The week's progress is at the top of the Week tab
+- **Start fresh:** asked once after this update, and any time in Settings. It deletes target history, study time, lesson answers and study picks. Targets, goals, courses, scores and settings stay
+
 - **Home screen widget (medium):** today's targets as tiles, each with a circle to tap when done (tap again to undo). A time target saves the time you tapped. Its "At…" button lets you say when it was done: now, 15 or 30 minutes ago, 1 hour ago, or a time you pick
 
 ## 2.4.0

@@ -51,6 +51,16 @@ class Prefs private constructor(context: Context) {
         set(v) { sp.edit().putLong("handledUntil", v).apply() }
 
     /** The notifications permission was asked for once (Android 13+); after that, the Reliability check helps. */
+    /** The one-time "Start fresh?" question of app 2.5.0 has been answered. */
+    var askedFreshStart: Boolean
+        get() = sp.getBoolean("askedFreshStart", false)
+        set(value) = sp.edit().putBoolean("askedFreshStart", value).apply()
+
+    /** Daily yes/no answers for long-term goals. See Checkins. */
+    var goalCheckins: String
+        get() = sp.getString("goalCheckins", "") ?: ""
+        set(value) = sp.edit().putString("goalCheckins", value).apply()
+
     var askedNotifications: Boolean
         get() = sp.getBoolean("askedNotifications", false)
         set(v) { sp.edit().putBoolean("askedNotifications", v).apply() }

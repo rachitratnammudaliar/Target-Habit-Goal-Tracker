@@ -32,9 +32,10 @@ class ProgressTest {
         )
         val p = GoalRules.progress(goal(GoalType.SEMESTER_AVERAGE, 800), inputs(courses))
         assertEquals("8.69 of 8", p.text) // (9.375 + 8) / 2 = 8.6875
-        assertTrue(p.met)
         assertTrue(p.provisional)
         assertEquals(1f, p.fraction)
+        assertFalse(p.met) // one course is not final yet
+        assertTrue(p.onTrack)
         val ungraded = GoalRules.progress(goal(GoalType.SEMESTER_AVERAGE, 900), inputs(courses + CourseGrade(3, "Law", null, 800, false, false)))
         assertFalse(ungraded.met)
         assertEquals("1 course(s) have no grade yet", ungraded.note)

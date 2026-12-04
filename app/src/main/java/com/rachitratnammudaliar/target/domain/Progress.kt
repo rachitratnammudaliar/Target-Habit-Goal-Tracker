@@ -56,6 +56,8 @@ data class GoalProgress(
     val provisional: Boolean = false,
     /** A calm extra line, e.g. which course is below its floor. */
     val note: String? = null,
+    /** Above the goal so far, but the grades are not final, so it is not "reached" yet. */
+    val onTrack: Boolean = false,
 )
 
 object GoalRules {
@@ -71,10 +73,13 @@ object GoalRules {
                 val avg = Grades.semesterAverage(graded.map { it.grade!! })
                     ?: return GoalProgress(0f, "No grades yet", false)
                 val goal = Frac(g.threshold.toLong(), 100L)
+                // "Reached" only when every course is final; above the goal before that is "on track".
+                val allFinal = graded.size == x.courses.size && graded.all { it.complete }
                 GoalProgress(
                     fraction = (avg.toBigDecimal(4, java.math.RoundingMode.HALF_UP).toFloat() / (g.threshold / 100f)).coerceIn(0f, 1f),
                     text = "${Grades.show(avg)} of ${Grades.scoreText(g.threshold)}",
-                    met = avg >= goal,
+                    met = avg >= goal && allFinal,
+                    onTrack = avg >= goal && !allFinal,
                     provisional = graded.any { it.provisional || !it.complete } || graded.size < x.courses.size,
                     note = if (graded.size < x.courses.size) "${x.courses.size - graded.size} course(s) have no grade yet" else null,
                 )
@@ -95,8 +100,9 @@ object GoalRules {
                 val grade = c.grade ?: return GoalProgress(0f, "No grade yet in ${c.name}", false)
                 GoalProgress(
                     (grade.toBigDecimal(4, java.math.RoundingMode.HALF_UP).toFloat() / (g.threshold / 100f)).coerceIn(0f, 1f),
-                    "${Grades.show(grade)} of ${Grades.scoreText(g.threshold)}", grade >= Frac(g.threshold.toLong(), 100L),
+                    "${Grades.show(grade)} of ${Grades.scoreText(g.threshold)}", grade >= Frac(g.threshold.toLong(), 100L) && c.complete,
                     provisional = c.provisional || !c.complete,
+                    onTrack = grade >= Frac(g.threshold.toLong(), 100L) && !c.complete,
                 )
             }
             GoalType.TARGET_HIT_RATE -> {

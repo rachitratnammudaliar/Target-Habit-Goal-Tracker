@@ -207,6 +207,11 @@ interface AcademicDao {
     @Query("SELECT * FROM study_picks WHERE epochDay = :day") suspend fun pick(day: Long): StudyPick?
     /** One pick per day: choosing again replaces it. */
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putPick(pick: StudyPick): Long
+    /** Fresh start: study time, lesson answers and study picks go; courses, grades and goals stay. */
+    @Query("DELETE FROM study_sessions") suspend fun deleteAllSessions()
+    @Query("DELETE FROM lesson_marks") suspend fun deleteAllMarks()
+    @Query("DELETE FROM study_picks") suspend fun deleteAllPicks()
+
     @Query("DELETE FROM study_picks WHERE epochDay = :day") suspend fun clearPick(day: Long)
 
     @Insert suspend fun insert(goal: GoalEntity): Long

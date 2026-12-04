@@ -48,7 +48,7 @@ import java.time.LocalDate
 enum class Tab(val label: String, val icon: ImageVector) {
     TODAY("Today", Icons.Filled.CheckCircle),
     WEEK("Week", Icons.Filled.DateRange),
-    COURSES("Courses", Icons.Filled.List),
+    COURSES("Scores", Icons.Filled.List),
     GOALS("Goals", Icons.Filled.Star),
 }
 
@@ -68,6 +68,15 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
     var newCourse by remember { mutableStateOf(false) }
     var goalDialog by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    // Once, after the update: offer a fresh start. Nothing is deleted unless you say yes.
+    var askFresh by remember { mutableStateOf(!vm.prefs.askedFreshStart) }
+    if (askFresh) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { },
+        title = { androidx.compose.material3.Text("Start fresh?") },
+        text = { androidx.compose.material3.Text("Delete what you achieved so far (target history, study time, lesson answers) and start counting from today. Your targets, goals, courses, scores and settings stay.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { askFresh = false; vm.startFresh() }) { androidx.compose.material3.Text("Start fresh") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { askFresh = false; vm.prefs.askedFreshStart = true }) { androidx.compose.material3.Text("Keep my history") } },
+    )
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -125,8 +134,8 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                     Tab.TODAY -> TodayScreen(
                         vm, s, today, healthNote, snackbar,
                         lessonCard = { LessonCard(academic, today, now) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
-                        courseCard = { CourseTodayCard(academic) { route = "course:$it" } },
                         pickCard = { d -> StudyPickCard(vm, academic, d, today) },
+                        checkinCard = { CheckinCard(vm, academic, today) },
                         academic = academic, onAddOn = { route = "edit:0:$it" },
                         onSettings = { route = "settings" }, onAdd = { route = "edit:0" }, onEdit = { route = "edit:$it" }, padding = padding,
                     )

@@ -209,6 +209,19 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
             }
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            SectionLabel("Start fresh")
+            Text("Delete what you achieved so far: target history, study time, lesson answers and study picks. Your targets, goals, courses, scores and settings stay. Export a backup first if you might want it back.", style = MaterialTheme.typography.bodyMedium)
+            var confirmFresh by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { confirmFresh = true }) { Text("Start fresh") }
+            if (confirmFresh) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { confirmFresh = false },
+                title = { Text("Start fresh?") },
+                text = { Text("This deletes your history of achieved targets, study time and lesson answers. Targets, goals, courses, scores and settings are kept. It can't be undone.") },
+                confirmButton = { TextButton(onClick = { confirmFresh = false; vm.startFresh { scope.launch { snackbar.showSnackbar("Fresh start done") } } }) { Text("Delete history") } },
+                dismissButton = { TextButton(onClick = { confirmFresh = false }) { Text("Cancel") } },
+            )
+
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Clear old history")
             Text("Delete what you logged before a date. Your targets stay; streaks and charts only use what's left. Export a backup first if you might want it back.", style = MaterialTheme.typography.bodyMedium)
             ChipRow(listOf(3, 6, 12, 0), null, { if (it == 0) "Everything" else "Older than $it months" }, { clearMonths = it })

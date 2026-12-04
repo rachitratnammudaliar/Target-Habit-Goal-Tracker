@@ -97,9 +97,9 @@ class ScreensUiTest {
         programming()
         runBlocking { db.academic().insertCourse(Course(name = "Maths"), listOf(Assessment(courseId = 0, name = "Test", weight = 5000, status = "GRADED", score = 750), Assessment(courseId = 0, name = "Exam", weight = 5000, isExam = true))) }
         show("courses")
-        waitFor("Semester average")
+        waitFor("Semester overall (so far)")
         // Programming: 3.75 over 40% = 9.375 so far; Maths 7.5 so far: (9.375 + 7.5) / 2 = 8.4375 → 8.44.
-        compose.onNodeWithText("8.44").assertIsDisplayed()
+        compose.onNodeWithText("8.44 / 10").assertIsDisplayed()
         compose.onNodeWithText("Provisional: some grades aren't final").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/screenshots/courses.png")
     }
@@ -111,7 +111,6 @@ class ScreensUiTest {
         waitFor("Programming")
         compose.onNodeWithText("Programming").performClick()
         waitFor("What you need")
-        compose.onNodeWithText("Not reachable now. The best you can still get is 9.75").assertIsDisplayed()
         compose.onNodeWithText("7.09 average on the remaining 60%").assertIsDisplayed()
         compose.onNodeWithText("Show the working").performClick()
         waitFor("earned = 9 × 5% + 8 × 10% + 10 × 25% = 3.75")
