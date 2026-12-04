@@ -103,7 +103,7 @@ class Prefs private constructor(context: Context) {
         /** Tests only: start again from what's saved, with 2.0's rules beginning on [rulesFrom]. */
         @androidx.annotation.VisibleForTesting
         fun resetForTests(context: Context, rulesFrom: LocalDate) {
-            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).commit()
+            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).commit()
             instance = null
         }
     }

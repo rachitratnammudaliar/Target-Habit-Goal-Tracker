@@ -233,7 +233,10 @@ fun TodayScreen(
                 TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { if (day.isAfter(today)) tap(h, day) else sheet = h.id to day })
             }
         }
-        if (finished.isNotEmpty()) {
+        // Up to two finished targets stay in view (so a tap can be undone at once); more fold away.
+        if (finished.size <= 2) items(finished, key = { "d" + it.id }) { h ->
+            TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { if (day.isAfter(today)) tap(h, day) else sheet = h.id to day })
+        } else {
             item(key = "finishedToggle") {
                 TextButton(onClick = { finishedOpen = !finishedOpen }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text((if (finishedOpen) "Hide done" else "Show done") + " (${finished.size})")
