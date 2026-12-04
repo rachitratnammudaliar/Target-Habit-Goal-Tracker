@@ -1,5 +1,6 @@
 package com.rachitratnammudaliar.target.ui
 
+import androidx.compose.material.icons.filled.Close
 import com.rachitratnammudaliar.target.domain.Checkins
 import com.rachitratnammudaliar.target.domain.Checkin
 import androidx.compose.material3.Icon

@@ -169,7 +169,7 @@ fun CoursesScreen(academic: AcademicState, today: LocalDate, padding: PaddingVal
                             if (recheck > 0) Text("$recheck to recheck", style = MaterialTheme.typography.labelMedium, color = t.missed)
                         }
                         val hundredths = s.grade?.toBigDecimal(2, java.math.RoundingMode.HALF_UP)?.movePointRight(2)?.toInt()
-                        Text(if (s.grade != null) Grades.show(s.grade) + " / 10" else "–", style = MaterialTheme.typography.headlineSmall, color = scoreColor(hundredths))
+                        Text(s.grade?.let { Grades.show(it) + " / 10" } ?: "–", style = MaterialTheme.typography.headlineSmall, color = scoreColor(hundredths))
                     }
                     Text(gradeLine(s), style = MaterialTheme.typography.bodyMedium, color = t.muted)
                     if (!s.weightsOk) Text("Weights total ${Grades.weightText(s.totalWeight)}: open it to fix", style = MaterialTheme.typography.bodyMedium, color = t.partly)
@@ -337,7 +337,6 @@ private fun NeedRow(label: String, text: String) {
     }
 }
 
-@Composable
 /** Green at 9.5 and above (it rounds to 10), the accent from 9.0, amber below that, plain with no score. */
 @Composable
 fun scoreColor(hundredths: Int?): androidx.compose.ui.graphics.Color {
