@@ -49,6 +49,7 @@ fun studyMinutesText(minutes: Int): String =
  * What to study on [day]: any number of subjects, and any number of topics under each. Tick a topic when it is done.
  * The study timer sits here too: start it for a subject, and optionally get a reminder after some minutes.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudyPickCard(vm: TargetViewModel, academic: AcademicState, day: LocalDate, today: LocalDate) {
     val t = LocalTokens.current
