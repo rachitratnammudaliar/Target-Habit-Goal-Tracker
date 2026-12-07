@@ -111,13 +111,13 @@ data class StudySession(
 )
 
 /**
- * The one subject and topic to study on a day (app 2.2.0). One row per day; choosing again replaces it.
+ * A subject and topic to study on a day (app 2.2.0). Since 2.6.0 a day can have several rows: more subjects, and more topics under a subject.
  * [doneAt] is null until it is ticked.
  */
 @Entity(
     tableName = "study_picks",
     foreignKeys = [ForeignKey(entity = Course::class, parentColumns = ["id"], childColumns = ["courseId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index(value = ["epochDay"], unique = true), Index("courseId")],
+    indices = [Index("epochDay"), Index("courseId")],
 )
 data class StudyPick(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -204,15 +204,14 @@ interface AcademicDao {
     @Query("DELETE FROM study_sessions WHERE id = :id") suspend fun deleteSession(id: Long)
 
     @Query("SELECT * FROM study_picks") suspend fun picks(): List<StudyPick>
-    @Query("SELECT * FROM study_picks WHERE epochDay = :day") suspend fun pick(day: Long): StudyPick?
-    /** One pick per day: choosing again replaces it. */
+    @Query("SELECT * FROM study_picks WHERE id = :id") suspend fun pickById(id: Long): StudyPick?
+    @Query("DELETE FROM study_picks WHERE id = :id") suspend fun deletePick(id: Long)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putPick(pick: StudyPick): Long
     /** Fresh start: study time, lesson answers and study picks go; courses, grades and goals stay. */
     @Query("DELETE FROM study_sessions") suspend fun deleteAllSessions()
     @Query("DELETE FROM lesson_marks") suspend fun deleteAllMarks()
     @Query("DELETE FROM study_picks") suspend fun deleteAllPicks()
 
-    @Query("DELETE FROM study_picks WHERE epochDay = :day") suspend fun clearPick(day: Long)
 
     @Insert suspend fun insert(goal: GoalEntity): Long
     @Update suspend fun update(goal: GoalEntity)

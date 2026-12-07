@@ -41,11 +41,11 @@ class BackupStore(private val db: AppDatabase) {
             a.insert(s.copy(id = 0, courseId = course))
         }
         c.goals.forEach { g -> a.insert(g.copy(id = 0, courseId = g.courseId?.let { courseIds[it] }, targetId = g.targetId?.let { targetIds[it] })) }
-        // Days that already have a pick here keep it; the file's pick is only added for free days.
-        val taken = a.picks().map { it.epochDay }.toMutableSet()
+        // A topic already planned here for that day and subject is kept; the file's other topics are added.
+        val taken = a.picks().map { Triple(it.epochDay, it.courseId, it.topic.lowercase()) }.toMutableSet()
         c.picks.forEach { p ->
             val course = courseIds[p.courseId] ?: return@forEach
-            if (taken.add(p.epochDay)) a.putPick(p.copy(id = 0, courseId = course))
+            if (taken.add(Triple(p.epochDay, course, p.topic.lowercase()))) a.putPick(p.copy(id = 0, courseId = course))
         }
         c.targets.size to c.courses.size
     }

@@ -61,6 +61,16 @@ class Prefs private constructor(context: Context) {
         get() = sp.getString("goalCheckins", "") ?: ""
         set(value) = sp.edit().putString("goalCheckins", value).apply()
 
+    /** Study timer: a notification after this many minutes; 0 = none. */
+    var studyAlertMinutes: Int
+        get() = sp.getInt("studyAlertMinutes", 0)
+        set(v) { sp.edit().putInt("studyAlertMinutes", v).apply() }
+
+    /** Goals the person asked not to be checked in on, as ids separated by commas. */
+    var checkinOff: String
+        get() = sp.getString("checkinOff", "") ?: ""
+        set(v) { sp.edit().putString("checkinOff", v).apply() }
+
     var askedNotifications: Boolean
         get() = sp.getBoolean("askedNotifications", false)
         set(v) { sp.edit().putBoolean("askedNotifications", v).apply() }

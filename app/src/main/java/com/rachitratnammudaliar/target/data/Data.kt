@@ -262,6 +262,14 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+/** Version 6 -> 7 (app 2.6.0): several subjects and topics to study each day. The one-per-day rule goes; nothing is lost. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP INDEX IF EXISTS `index_study_picks_epochDay`")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_study_picks_epochDay` ON `study_picks` (`epochDay`)")
+    }
+}
+
 /** Version 2 -> 3 (app 1.2.0): weekly totals, like 15 hours of study a week. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -271,7 +279,7 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
 
 @Database(
     entities = [Habit::class, Entry::class, Course::class, Assessment::class, Lesson::class, LessonMark::class, StudySession::class, GoalEntity::class, StudyPick::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -280,7 +288,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "target.db"
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
         @Volatile
         private var instance: AppDatabase? = null

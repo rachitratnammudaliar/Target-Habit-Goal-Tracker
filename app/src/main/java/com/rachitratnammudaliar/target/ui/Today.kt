@@ -65,6 +65,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rachitratnammudaliar.target.data.Habit
+import com.rachitratnammudaliar.target.data.goal
 import com.rachitratnammudaliar.target.data.healthValue
 import com.rachitratnammudaliar.target.data.kindValue
 import com.rachitratnammudaliar.target.domain.Amounts
@@ -161,7 +162,15 @@ fun TodayScreen(
         vm.tapCircle(h, on, today) { r ->
             scope.launch {
                 when (r) {
-                    is TapResult.Done -> undoSnackbar(snackbar, "${h.name}: done", r.undo)
+                    is TapResult.Done -> {
+                        // A time target (like waking up) records the time of the tap: early or on time counts.
+                        val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+                        val text = if (h.kindValue() == Kind.BY_TIME && on == today) {
+                            val limit = Goals.targetTime(h.goal(), emptyList(), on)
+                            "${h.name}: ${Times.format(now)}" + if (now <= limit) ", on time" else ", ${now - limit} min late"
+                        } else "${h.name}: done"
+                        undoSnackbar(snackbar, text, r.undo)
+                    }
                     is TapResult.Undone -> undoSnackbar(snackbar, "${h.name}: undone", r.undo)
                     is TapResult.StillDone -> snackbar.showSnackbar("${h.name} is done from the amount (${Amounts.withUnit(r.amount ?: 0.0, h.unit)}). Change it from the row.")
                 }
@@ -189,14 +198,19 @@ fun TodayScreen(
             }
         }
 
+        if (day == today) item(key = "quote") {
+            Text(
+                com.rachitratnammudaliar.target.domain.Quotes.forDay(day), style = MaterialTheme.typography.titleMedium, color = t.muted,
+                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            )
+        }
+
         // Today's percentage, then the topic to study (it offers to choose one if none is chosen), the lesson and the routine.
         item(key = "summary") { SummaryCard(state, day, today, score) }
 
         if (!isRest) item(key = "pick") { pickCard(day) }
 
         if (day == today) item(key = "lesson") { lessonCard() }
-
-        if (day == today) item(key = "checkin") { checkinCard() }
 
         if (healthNote != null) item(key = "health") {
             Card { Text(healthNote, style = MaterialTheme.typography.bodyMedium, color = t.ink, modifier = Modifier.padding(16.dp)) }
@@ -246,6 +260,9 @@ fun TodayScreen(
                 TargetRow(h, state.dayState(h, day, today), state.streak(h, today).takeIf { day == today } ?: 0, onCircle = { tap(h, day) }, onOpen = { if (day.isAfter(today)) tap(h, day) else sheet = h.id to day })
             }
         }
+
+        // The long-term check-in comes after the targets.
+        if (day == today) item(key = "checkin") { checkinCard() }
 
         if (!day.isAfter(today) && due.isNotEmpty()) item(key = "rest") {
             if (isRest) {
@@ -530,14 +547,14 @@ fun scheduleLabel(h: Habit): String = if (h.everyDays == Goals.ONCE_EVERY) "Only
 private fun TomorrowCard(state: TargetState, academic: AcademicState, today: LocalDate, onOpen: () -> Unit) {
     val t = LocalTokens.current
     val tomorrow = today.plusDays(1)
-    val pick = academic.pick(tomorrow)
-    val course = pick?.let { academic.course(it.courseId) }
+    val picks = academic.picks(tomorrow)
     val count = state.dueOn(tomorrow, today).size
     Card(Modifier.clickable(onClickLabel = "Plan tomorrow") { onOpen() }) {
         Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Tomorrow", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.semantics { heading() })
             Text(
-                if (pick != null && course != null) "Study: ${pick.topic} · ${course.name}" else "No study topic yet. Tap to choose one.",
+                if (picks.isNotEmpty()) "Study: " + picks.take(3).joinToString(", ") { p -> p.topic + (academic.course(p.courseId)?.let { " · ${it.name}" } ?: "") } + if (picks.size > 3) " and ${picks.size - 3} more" else ""
+                else "No study topic yet. Tap to choose one.",
                 style = MaterialTheme.typography.bodyMedium, color = t.ink,
             )
             Text(

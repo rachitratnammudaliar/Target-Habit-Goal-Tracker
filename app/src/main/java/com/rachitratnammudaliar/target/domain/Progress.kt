@@ -134,7 +134,7 @@ object GoalRules {
                 GoalProgress(if (goalMin == 0L) 1f else (m.toFloat() / goalMin).coerceIn(0f, 1f), "${hours(m)} of ${Grades.scoreText(g.threshold)} h", m >= goalMin)
             }
             GoalType.LESSONS_TODAY -> {
-                val all = x.lessonsToday
+                val all = x.lessonsToday.filter { it != "SKIPPED" }
                 if (all.isEmpty()) return GoalProgress(1f, "No lessons today", true)
                 val went = all.count { it == "DONE" }
                 GoalProgress(went.toFloat() / all.size, "$went of ${all.size} attended", went == all.size, note = all.count { it == null }.takeIf { it > 0 }?.let { "$it not answered yet" })

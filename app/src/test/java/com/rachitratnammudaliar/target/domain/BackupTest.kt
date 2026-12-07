@@ -77,10 +77,11 @@ class BackupTest {
 
         val back = Backup.decode(
             """{"format":"target-backup","version":3,"targets":[],"courses":[{"ref":1,"name":"Maths"}],
-               "picks":[{"epochDay":5,"course":1,"topic":"  Limits "},{"epochDay":5,"course":1,"topic":"Duplicate day"},
+               "picks":[{"epochDay":5,"course":1,"topic":"  Limits "},{"epochDay":5,"course":1,"topic":"Derivatives"},{"epochDay":5,"course":1,"topic":"limits"},
                         {"epochDay":6,"course":1,"topic":""},{"epochDay":7,"course":99,"topic":"No such course"},{"course":1,"topic":"No day"}]}""",
         )
-        assertEquals(listOf("Limits"), back.picks.map { it.topic })
+        // Several topics on one day are kept; the same topic twice is not.
+        assertEquals(listOf("Limits", "Derivatives"), back.picks.map { it.topic })
     }
 
     @Test

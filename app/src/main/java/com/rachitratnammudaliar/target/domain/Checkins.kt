@@ -17,6 +17,16 @@ object Checkins {
         Checkin(goal, day, p.getOrNull(2) == "1", p.getOrNull(3).orEmpty())
     }
 
+    /**
+     * Whether "Did you do something today?" makes sense for a goal. Grades and tracked targets already
+     * measure themselves, so they are not asked about (a wake-up time target is ticked when you wake up).
+     */
+    fun asks(type: GoalType?, targetKind: String?): Boolean = when (type) {
+        GoalType.SEMESTER_AVERAGE, GoalType.ALL_COURSES_FLOOR, GoalType.COURSE_GRADE -> false
+        GoalType.TARGET_HIT_RATE, GoalType.TARGET_TODAY -> targetKind != "BY_TIME"
+        else -> true
+    }
+
     /** One answer per goal and day: a new answer replaces the old one. */
     fun answer(list: List<Checkin>, c: Checkin): List<Checkin> = list.filterNot { it.goalId == c.goalId && it.day == c.day } + c
 

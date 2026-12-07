@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## 2.6.0
 
 Android only.
+
+- **More than one study focus:** pick as many subjects as you like for a day, and add several topics under each subject. Tick each topic when it is done, or remove it with the cross
+- **Study timer for any subject:** start it from the Study focus card without picking a topic first, and choose "Remind me after" 25, 45 or 60 minutes to get a "Time is up" notification. The running timer still has its own notification with a Stop button
+- **Skip a lesson:** a new Skip button on "Are you at the lesson?" (and on its notification) for a lesson where nothing important happens. It counts as neither attended nor missed
+- **Daily quote:** Today starts with a short encouraging line that changes every day
+- **Long-term check-in moved below the targets**, and it no longer asks about goals that measure themselves (semester average, every course above its floor, course grade, a wake-up time target). "Stop asking about this goal" turns it off for any other goal
+- **Wake up early:** tapping a time target records the time of the tap and tells you "06:20, on time" or how many minutes late
+
+## 2.5.0
 
 - **Scores tab:** the Courses tab is now Scores. It shows "Semester overall (so far)" out of 10, then each subject with its score out of 10, coloured by the 9.5 and 9.0 lines (9.5 and above rounds to 10). Tap a subject to open its table: type each assignment's score and the course score is worked out from the weights. Each row has a one-tap "Recheck" mark, and the subject shows how many marks to recheck
 - **Long-term goals:** set a date to reach a goal and see "128 days left". Every day the app asks "Did you do something today for this?" with Yes or Not today and a short note, shows your days in a row, and gives a short encouraging line. The goal closest to being reached is shown first. The question also appears once on Today

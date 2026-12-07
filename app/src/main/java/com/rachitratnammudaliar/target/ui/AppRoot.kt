@@ -133,7 +133,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                 when (tab) {
                     Tab.TODAY -> TodayScreen(
                         vm, s, today, healthNote, snackbar,
-                        lessonCard = { LessonCard(academic, today, now) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
+                        lessonCard = { LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
                         pickCard = { d -> StudyPickCard(vm, academic, d, today) },
                         checkinCard = { CheckinCard(vm, academic, today) },
                         academic = academic, onAddOn = { route = "edit:0:$it" },
