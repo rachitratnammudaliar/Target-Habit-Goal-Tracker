@@ -78,7 +78,7 @@ fun goalInputs(state: TargetState, academic: AcademicState, today: LocalDate): G
     studyMinutes = { course, from, to -> studyMinutes(academic, course, from, to) },
     lessonsToday = academic.lessonsOn(today).map { academic.mark(it.id, today) },
     attendance = { from, to ->
-        val marks = academic.marks.filter { it.epochDay in from.toEpochDay()..to.toEpochDay() }
+        val marks = academic.marks.filter { it.epochDay in from.toEpochDay()..to.toEpochDay() && it.status != "SKIPPED" }
         marks.count { it.status == "DONE" } to marks.size
     },
 )
@@ -92,6 +92,7 @@ fun GoalsScreen(vm: TargetViewModel, state: TargetState, academic: AcademicState
     val goals = academic.goals.filter { !it.archived }.mapNotNull { g -> g.def()?.let { g to GoalRules.progress(it, inputs) } }
     var editing by remember { mutableStateOf<GoalEntity?>(null) }
     val checkins by vm.checkins.collectAsState()
+    val off by vm.checkinOff.collectAsState()
     LazyColumn(
         Modifier.fillMaxSize().background(t.bg),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 96.dp),
@@ -107,7 +108,7 @@ fun GoalsScreen(vm: TargetViewModel, state: TargetState, academic: AcademicState
                 Text(if (daily) "No daily goals. Try: every target done today." else "No long-term goals. Try: semester average 8 or higher.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
             }
             items(list, key = { "g" + it.first.id }) { (g, p) ->
-                GoalCard(g, p, today, checkins, closest = !daily && !p.met && list.firstOrNull { !it.second.met }?.first?.id == g.id, onAnswer = { did, note -> vm.answerCheckin(g.id, today, did, note) }) { editing = g }
+                GoalCard(g, p, today, checkins, asks = g.id !in off && Checkins.asks(GoalType.fromName(g.type), state.active.firstOrNull { it.id == g.targetId }?.kind), closest = !daily && !p.met && list.firstOrNull { !it.second.met }?.first?.id == g.id, onAnswer = { did, note -> vm.answerCheckin(g.id, today, did, note) }) { editing = g }
             }
         }
         item {
@@ -120,7 +121,7 @@ fun GoalsScreen(vm: TargetViewModel, state: TargetState, academic: AcademicState
 }
 
 @Composable
-private fun GoalCard(g: GoalEntity, p: GoalProgress, today: LocalDate, checkins: List<Checkin>, closest: Boolean, onAnswer: (Boolean, String) -> Unit, onClick: () -> Unit) {
+private fun GoalCard(g: GoalEntity, p: GoalProgress, today: LocalDate, checkins: List<Checkin>, asks: Boolean, closest: Boolean, onAnswer: (Boolean, String) -> Unit, onClick: () -> Unit) {
     val t = LocalTokens.current
     val long = g.horizon != "DAILY"
     val daysLeft = Checkins.daysLeft(g.endDay?.let { LocalDate.ofEpochDay(it) }, today)
@@ -143,7 +144,7 @@ private fun GoalCard(g: GoalEntity, p: GoalProgress, today: LocalDate, checkins:
             p.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = t.muted) }
             if (long) {
                 Text(Checkins.motivation(p.fraction, streak, p.met, daysLeft, todays?.did), style = MaterialTheme.typography.bodyMedium, color = t.muted)
-                CheckinRow(todays, streak, onAnswer)
+                if (asks) CheckinRow(todays, streak, onAnswer)
             }
         }
     }
@@ -187,7 +188,12 @@ fun CheckinRow(todays: Checkin?, streak: Int, onAnswer: (Boolean, String) -> Uni
 fun CheckinCard(vm: TargetViewModel, academic: AcademicState, today: LocalDate) {
     val t = LocalTokens.current
     val checkins by vm.checkins.collectAsState()
-    val open = academic.goals.filter { !it.archived && it.horizon != "DAILY" && Checkins.on(checkins, it.id, today) == null }
+    val off by vm.checkinOff.collectAsState()
+    val targets = vm.state.collectAsState().value?.active.orEmpty()
+    val open = academic.goals.filter { g ->
+        !g.archived && g.horizon != "DAILY" && g.id !in off && Checkins.on(checkins, g.id, today) == null &&
+            Checkins.asks(GoalType.fromName(g.type), targets.firstOrNull { it.id == g.targetId }?.kind)
+    }
     if (open.isEmpty()) return
     Card {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -197,6 +203,7 @@ fun CheckinCard(vm: TargetViewModel, academic: AcademicState, today: LocalDate) 
                     Text(g.title, style = MaterialTheme.typography.titleMedium, color = t.ink)
                     Checkins.countdownText(Checkins.daysLeft(g.endDay?.let { LocalDate.ofEpochDay(it) }, today))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = t.muted) }
                     CheckinRow(null, Checkins.streak(checkins, g.id, today)) { did, note -> vm.answerCheckin(g.id, today, did, note) }
+                    TextButton(onClick = { vm.stopAsking(g.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Stop asking about this goal") }
                 }
             }
         }

@@ -39,4 +39,15 @@ class CheckinsTest {
         assertEquals("Last day", Checkins.countdownText(0))
         assertEquals("Date passed", Checkins.countdownText(-2))
     }
+
+    @Test fun gradesAndWakeUpTargetsAreNotAskedAbout() {
+        assertEquals(false, Checkins.asks(GoalType.SEMESTER_AVERAGE, null))
+        assertEquals(false, Checkins.asks(GoalType.ALL_COURSES_FLOOR, null))
+        assertEquals(false, Checkins.asks(GoalType.COURSE_GRADE, null))
+        // "Wake up 90% on time" is measured by the wake-up target itself.
+        assertEquals(false, Checkins.asks(GoalType.TARGET_HIT_RATE, "BY_TIME"))
+        // A physique goal measured by a gym target still gets the daily question.
+        assertEquals(true, Checkins.asks(GoalType.TARGET_HIT_RATE, "DONE_ONLY"))
+        assertEquals(true, Checkins.asks(GoalType.STUDY_HOURS_WEEK, null))
+    }
 }

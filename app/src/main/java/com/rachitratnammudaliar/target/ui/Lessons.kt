@@ -61,10 +61,10 @@ fun weekdayName(d: Int): String = DayOfWeek.of(d).getDisplayName(TextStyle.FULL,
 
 /**
  * "Are you at the lesson?" on Today, for the latest lesson today that has started and has no answer.
- * The one gradient in the app. Yes marks it attended, No missed; leaving it keeps it pending.
+ * The one gradient in the app. Yes marks it attended, No missed, Skip leaves it out of the numbers; leaving it keeps it pending.
  */
 @Composable
-fun LessonCard(academic: AcademicState, today: LocalDate, now: LocalTime, onAnswer: (Long, Boolean) -> Unit) {
+fun LessonCard(academic: AcademicState, today: LocalDate, now: LocalTime, onSkip: (Long) -> Unit = {}, onAnswer: (Long, Boolean) -> Unit) {
     val t = LocalTokens.current
     val minutes = now.hour * 60 + now.minute
     val lesson = academic.lessonsOn(today).filter { it.startMinutes <= minutes && academic.mark(it.id, today) == null }.maxByOrNull { it.startMinutes } ?: return
@@ -89,6 +89,10 @@ fun LessonCard(academic: AcademicState, today: LocalDate, now: LocalTime, onAnsw
                     modifier = Modifier.heightIn(min = 48.dp).weight(1f),
                 ) { Text("No") }
             }
+            TextButton(
+                onClick = { onSkip(lesson.id) },
+                modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth(),
+            ) { Text("Skip this lesson, nothing important", color = t.lessonInk) }
         }
     }
 }
@@ -118,7 +122,8 @@ fun TimetableScreen(vm: TargetViewModel, academic: AcademicState, onBack: () -> 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Text(
-                    "At each lesson's start you get \"Are you at the lesson?\" with Yes and No. Yes marks it attended, No missed. " +
+                    "At each lesson's start you get \"Are you at the lesson?\" with Yes, No and Skip. Yes marks it attended, No missed. " +
+                        "Skip is for a lesson where nothing important happens: it counts as neither attended nor missed. " +
                         "No answer stays open: it's never marked missed for you.",
                     style = MaterialTheme.typography.bodyMedium, color = t.muted,
                 )

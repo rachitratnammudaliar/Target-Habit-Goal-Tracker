@@ -100,7 +100,8 @@ data class AcademicState(
         com.rachitratnammudaliar.target.domain.Grades.summary(table(c.id).map { it.toItem() }, c.target, c.floor)
     fun mark(lessonId: Long, day: LocalDate): String? = marks.firstOrNull { it.lessonId == lessonId && it.epochDay == day.toEpochDay() }?.status
     fun lessonsOn(day: LocalDate) = lessons.filter { !it.archived && it.weekday == day.dayOfWeek.value }.sortedBy { it.startMinutes }
-    fun pick(day: LocalDate) = picks.firstOrNull { it.epochDay == day.toEpochDay() }
+    /** Everything to study on [day]: several subjects, and several topics under a subject. */
+    fun picks(day: LocalDate) = picks.filter { it.epochDay == day.toEpochDay() }.sortedBy { it.id }
     /** Minutes of [courseId] studied on [day], counting a running timer up to [nowMillis]. */
     fun studiedMinutes(courseId: Long, day: LocalDate, nowMillis: Long): Int =
         study.filter { it.courseId == courseId && it.epochDay == day.toEpochDay() }
@@ -137,6 +138,11 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun deleteLesson(id: Long) { viewModelScope.launch { ac.deleteLesson(id); replan() } }
     /** "Are you at the lesson?" Yes, No, or null to clear the answer. */
+    /** Skips a lesson on purpose: it is not attended and not missed, and counts nowhere. */
+    fun skipLesson(lessonId: Long, day: LocalDate) {
+        viewModelScope.launch { com.rachitratnammudaliar.target.data.DayActions.skipLesson(db, lessonId, day) }
+    }
+
     fun answerLesson(lessonId: Long, day: LocalDate, attended: Boolean?) {
         viewModelScope.launch { com.rachitratnammudaliar.target.data.DayActions.answerLesson(db, lessonId, day, attended) }
     }
@@ -185,12 +191,14 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
             val now = System.currentTimeMillis()
             ac.runningSession()?.let { ac.update(it.copy(endMillis = now)) }
             ac.insert(com.rachitratnammudaliar.target.data.StudySession(courseId = courseId, startMillis = now, epochDay = LocalDate.now().toEpochDay()))
+            com.rachitratnammudaliar.target.notify.StudyAlert.schedule(getApplication(), prefs.studyAlertMinutes)
             com.rachitratnammudaliar.target.notify.StudyNotice.refresh(getApplication())
         }
     }
     fun stopStudy() {
         viewModelScope.launch {
             ac.runningSession()?.let { ac.update(it.copy(endMillis = System.currentTimeMillis())) }
+            com.rachitratnammudaliar.target.notify.StudyAlert.cancel(getApplication())
             com.rachitratnammudaliar.target.notify.StudyNotice.refresh(getApplication())
         }
     }
@@ -206,30 +214,45 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
 
     /* ---------- Study pick: one subject and topic a day ---------- */
 
-    /** Chooses the subject and topic for [day]; choosing again replaces it and clears the tick. */
-    fun setPick(day: LocalDate, courseId: Long, topic: String) {
+    /** Adds a topic under a subject for [day]. The same topic twice on one day is added once. */
+    fun addPick(day: LocalDate, courseId: Long, topic: String) {
         val clean = topic.trim().take(com.rachitratnammudaliar.target.backup.Backup.MAX_TOPIC)
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            val old = ac.pick(day.toEpochDay())
-            ac.putPick(com.rachitratnammudaliar.target.data.StudyPick(id = old?.id ?: 0, epochDay = day.toEpochDay(), courseId = courseId, topic = clean))
+            val same = ac.picks().any { it.epochDay == day.toEpochDay() && it.courseId == courseId && it.topic.equals(clean, ignoreCase = true) }
+            if (!same) ac.putPick(com.rachitratnammudaliar.target.data.StudyPick(epochDay = day.toEpochDay(), courseId = courseId, topic = clean))
         }
     }
-    /** Ticks the pick done, or takes the tick back. Ticking stops the timer if it is running for this course. */
-    fun tickPick(day: LocalDate) {
+    /** Ticks a topic done, or takes the tick back. Ticking stops the timer if it is running for this subject. */
+    fun tickPick(id: Long) {
         viewModelScope.launch {
-            val p = ac.pick(day.toEpochDay()) ?: return@launch
+            val p = ac.pickById(id) ?: return@launch
             if (p.doneAt == null) {
                 val running = ac.runningSession()
                 if (running != null && running.courseId == p.courseId) {
                     ac.update(running.copy(endMillis = System.currentTimeMillis()))
+                    com.rachitratnammudaliar.target.notify.StudyAlert.cancel(getApplication())
                     com.rachitratnammudaliar.target.notify.StudyNotice.refresh(getApplication())
                 }
                 ac.putPick(p.copy(doneAt = System.currentTimeMillis()))
             } else ac.putPick(p.copy(doneAt = null))
         }
     }
-    fun clearPick(day: LocalDate) { viewModelScope.launch { ac.clearPick(day.toEpochDay()) } }
+    fun removePick(id: Long) { viewModelScope.launch { ac.deletePick(id) } }
+
+    /** Study timer: remind me after this many minutes (0 = no reminder). */
+    fun setStudyAlert(minutes: Int) { prefs.studyAlertMinutes = minutes; _studyAlert.value = minutes }
+    private val _studyAlert = MutableStateFlow(prefs.studyAlertMinutes)
+    val studyAlert: StateFlow<Int> = _studyAlert.asStateFlow()
+
+    /** Long-term goals the person turned the daily question off for. */
+    private val _checkinOff = MutableStateFlow(prefs.checkinOff.split(',').mapNotNull { it.toLongOrNull() }.toSet())
+    val checkinOff: StateFlow<Set<Long>> = _checkinOff.asStateFlow()
+    fun stopAsking(goalId: Long) {
+        val next = _checkinOff.value + goalId
+        prefs.checkinOff = next.joinToString(",")
+        _checkinOff.value = next
+    }
 
     /* ---------- Goals ---------- */
 

@@ -54,7 +54,12 @@ class RescheduleReceiver : BroadcastReceiver() {
     }
 }
 
-/** Buttons on notifications: Done, Yes, No, Snooze. */
+/** The study timer reminder went off: say so if the timer is still running. */
+class StudyAlertReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = work { StudyAlert.show(context) }
+}
+
+/** Buttons on notifications: Done, Yes, No, Skip, Snooze. */
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = work {
         if (intent.action == STOP_STUDY) {
@@ -70,6 +75,7 @@ class ActionReceiver : BroadcastReceiver() {
             DONE -> DayActions.mark(db, e.refId, e.day, Status.DONE)
             YES -> DayActions.answerLesson(db, e.refId, e.day, true)
             NO -> DayActions.answerLesson(db, e.refId, e.day, false)
+            SKIP -> DayActions.skipLesson(db, e.refId, e.day)
             SNOOZE -> {
                 val prefs = Prefs.get(context)
                 prefs.snoozes = prefs.snoozes + Alarms.snoozeLine(e, Instant.now().plusSeconds(15 * 60))
@@ -83,6 +89,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val DONE = "com.rachitratnammudaliar.target.DONE"
         const val YES = "com.rachitratnammudaliar.target.YES"
         const val NO = "com.rachitratnammudaliar.target.NO"
+        const val SKIP = "com.rachitratnammudaliar.target.SKIP"
         const val SNOOZE = "com.rachitratnammudaliar.target.SNOOZE"
         const val STOP_STUDY = "com.rachitratnammudaliar.target.STOP_STUDY"
         const val KIND = "kind"

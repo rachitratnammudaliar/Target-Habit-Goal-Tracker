@@ -247,12 +247,12 @@ object Backup {
             val topic = o.optString("topic").trim()
             if (course !in courseRefs || topic.isEmpty() || !o.has("epochDay")) return@mapNotNull null
             StudyPick(epochDay = o.getLong("epochDay"), courseId = course, topic = topic.take(MAX_TOPIC), doneAt = o.longOrNull("doneAt"))
-        }.distinctBy { it.epochDay }
+        }.distinctBy { Triple(it.epochDay, it.courseId, it.topic.lowercase()) }
         return Contents(targets, entries, courses, assessments, lessons, marks, study, goals, picks)
     }
 
     const val MAX_TOPIC = 80
     private val SCHEDULES = setOf("WEEKDAY", "WEEKEND", "CUSTOM")
-    private val MARKS = setOf("DONE", "MISSED")
+    private val MARKS = setOf("DONE", "MISSED", "SKIPPED")
     private val HORIZONS = setOf("DAILY", "LONG")
 }

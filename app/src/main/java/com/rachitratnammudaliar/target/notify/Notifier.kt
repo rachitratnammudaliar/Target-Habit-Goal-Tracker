@@ -35,6 +35,7 @@ object Notifier {
     const val SUMMARY = "summary"
     const val BACKUP = "backup"
     const val STUDY = "study"
+    const val STUDY_DONE = "study_done"
 
     fun channels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -46,6 +47,7 @@ object Notifier {
             NotificationChannel(SUMMARY, "Evening summary", NotificationManager.IMPORTANCE_LOW),
             NotificationChannel(BACKUP, "Monthly backup reminder", NotificationManager.IMPORTANCE_LOW),
             NotificationChannel(STUDY, "Study timer", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(STUDY_DONE, "Study time is up", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { nm.createNotificationChannel(it) }
     }
 
@@ -93,6 +95,7 @@ object Notifier {
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .addAction(0, "Yes", action(context, ActionReceiver.YES, e))
                     .addAction(0, "No", action(context, ActionReceiver.NO, e))
+                    .addAction(0, "Skip", action(context, ActionReceiver.SKIP, e))
                     .addAction(0, "Snooze 15 min", action(context, ActionReceiver.SNOOZE, e))
             }
             EventKind.DEADLINE -> {

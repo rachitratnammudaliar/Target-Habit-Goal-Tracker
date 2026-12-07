@@ -51,6 +51,11 @@ object DayActions {
         }
     }
 
+    /** A lesson skipped on purpose: no attendance, no miss. */
+    suspend fun skipLesson(db: AppDatabase, lessonId: Long, day: LocalDate) {
+        db.academic().putMark(LessonMark(lessonId = lessonId, epochDay = day.toEpochDay(), status = "SKIPPED"))
+    }
+
     /** "Are you at the lesson?" Yes = DONE, No = MISSED, null = no answer (pending). */
     suspend fun answerLesson(db: AppDatabase, lessonId: Long, day: LocalDate, attended: Boolean?) {
         val a = db.academic()
