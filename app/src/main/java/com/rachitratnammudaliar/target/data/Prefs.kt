@@ -1,7 +1,10 @@
 package com.rachitratnammudaliar.target.data
 
 import android.content.Context
+import com.rachitratnammudaliar.target.domain.Exams
+import com.rachitratnammudaliar.target.domain.Modes
 import com.rachitratnammudaliar.target.domain.NotifySettings
+import com.rachitratnammudaliar.target.domain.Vacations
 import com.rachitratnammudaliar.target.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +73,44 @@ class Prefs private constructor(context: Context) {
     var checkinOff: String
         get() = sp.getString("checkinOff", "") ?: ""
         set(v) { sp.edit().putString("checkinOff", v).apply() }
+
+    private val _modes = MutableStateFlow(readModes())
+    /** Exam prep, vacation and push mode (see Modes). */
+    val modes: StateFlow<Modes> = _modes.asStateFlow()
+
+    private fun readModes() = Modes(
+        exams = Exams.decode(sp.getString("exams", "").orEmpty()),
+        examMode = sp.getBoolean("examMode", false),
+        vacationFrom = sp.getLong("vacFrom", 0L).takeIf { it > 0 }?.let { LocalDate.ofEpochDay(it) },
+        vacationTo = sp.getLong("vacTo", 0L).takeIf { it > 0 }?.let { LocalDate.ofEpochDay(it) },
+        vacationPlan = sp.getString("vacPlan", null)?.let { Vacations.decodePlan(it) } ?: Vacations.DEFAULT_PLAN,
+        vacationDoneDay = sp.getLong("vacDoneDay", 0L).takeIf { it > 0 }?.let { LocalDate.ofEpochDay(it) },
+        vacationDone = sp.getString("vacDone", "").orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet(),
+        pushOn = sp.getBoolean("pushOn", false),
+        pushMust = sp.getString("pushMust", "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }.toSet(),
+        pushFromMinutes = sp.getInt("pushFrom", 17 * 60),
+        pushEveryMinutes = sp.getInt("pushEvery", 30),
+    )
+
+    fun setModes(m: Modes) {
+        sp.edit().putString("exams", Exams.encode(m.exams)).putBoolean("examMode", m.examMode)
+            .putLong("vacFrom", m.vacationFrom?.toEpochDay() ?: 0L).putLong("vacTo", m.vacationTo?.toEpochDay() ?: 0L)
+            .putString("vacPlan", Vacations.encodePlan(m.vacationPlan))
+            .putLong("vacDoneDay", m.vacationDoneDay?.toEpochDay() ?: 0L).putString("vacDone", m.vacationDone.joinToString(","))
+            .putBoolean("pushOn", m.pushOn).putString("pushMust", m.pushMust.joinToString(",")).putInt("pushFrom", m.pushFromMinutes).putInt("pushEvery", m.pushEveryMinutes)
+            .apply()
+        _modes.value = m
+    }
+
+    /** Targets that vacation mode paused, as ids separated by commas, so ending it early can resume them. */
+    var vacationPaused: String
+        get() = sp.getString("vacPaused", "") ?: ""
+        set(v) { sp.edit().putString("vacPaused", v).apply() }
+
+    /** The Monday of the last week the one rest day from push mode was used (epoch day), or 0. */
+    var pushRestWeek: Long
+        get() = sp.getLong("pushRestWeek", 0L)
+        set(v) { sp.edit().putLong("pushRestWeek", v).apply() }
 
     var askedNotifications: Boolean
         get() = sp.getBoolean("askedNotifications", false)

@@ -119,7 +119,8 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
 
     when (parts[0]) {
         "edit" -> EditScreen(vm, state, id, onDone = { route = "tabs" }, presetDay = parts.getOrNull(2)?.toLongOrNull())
-        "settings" -> SettingsScreen(vm, onBack = { route = "tabs" }, onReliability = { route = "reliability" }, onTimetable = { route = "timetable" })
+        "settings" -> SettingsScreen(vm, onBack = { route = "tabs" }, onReliability = { route = "reliability" }, onTimetable = { route = "timetable" }, onModes = { route = "modes" })
+        "modes" -> ModesScreen(vm, state, academic, today, onBack = { route = "settings" })
         "reliability" -> ReliabilityScreen(onBack = { route = "settings" })
         "timetable" -> TimetableScreen(vm, academic, onBack = { route = "tabs" })
         "course" -> CourseScreen(vm, academic, id, onBack = { route = "tabs" }, onPaste = { route = "paste:$id" })
@@ -133,7 +134,8 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                 when (tab) {
                     Tab.TODAY -> TodayScreen(
                         vm, s, today, healthNote, snackbar,
-                        lessonCard = { LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
+                        lessonCard = { val vac by vm.modes.collectAsStateWithLifecycle(); if (!vac.onVacation(today)) LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
+                        modesCard = { ModesCard(vm, s, today) },
                         pickCard = { d -> StudyPickCard(vm, academic, d, today) },
                         checkinCard = { CheckinCard(vm, academic, today) },
                         academic = academic, onAddOn = { route = "edit:0:$it" },

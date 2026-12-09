@@ -21,7 +21,9 @@ import com.rachitratnammudaliar.target.domain.DayState
 import com.rachitratnammudaliar.target.domain.Goal
 import com.rachitratnammudaliar.target.domain.Status
 import com.rachitratnammudaliar.target.data.Prefs
+import com.rachitratnammudaliar.target.domain.Exam
 import com.rachitratnammudaliar.target.domain.Goals
+import com.rachitratnammudaliar.target.domain.Modes
 import com.rachitratnammudaliar.target.domain.HealthSource
 import com.rachitratnammudaliar.target.domain.Kind
 import com.rachitratnammudaliar.target.domain.Log
@@ -244,6 +246,75 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
     fun setStudyAlert(minutes: Int) { prefs.studyAlertMinutes = minutes; _studyAlert.value = minutes }
     private val _studyAlert = MutableStateFlow(prefs.studyAlertMinutes)
     val studyAlert: StateFlow<Int> = _studyAlert.asStateFlow()
+
+    /* ---------- Exam prep, vacation and push mode ---------- */
+
+    val modes: StateFlow<Modes> = prefs.modes
+
+    private fun setModes(m: Modes) { prefs.setModes(m); replan() }
+
+    fun setExamMode(on: Boolean) = setModes(prefs.modes.value.copy(examMode = on))
+
+    fun addExam(name: String, day: LocalDate) {
+        val clean = name.trim().take(60)
+        if (clean.isEmpty()) return
+        val m = prefs.modes.value
+        setModes(m.copy(exams = (m.exams.filterNot { it.name.equals(clean, ignoreCase = true) && it.day == day } + Exam(clean, day)).sortedBy { it.day }, examMode = true))
+    }
+
+    fun removeExam(exam: Exam) = setModes(prefs.modes.value.let { m -> m.copy(exams = m.exams - exam) })
+
+    /**
+     * Starts a vacation from [from] to [to]: lessons stop, and every target not in [keep] is paused for those days
+     * (a target with its own pause is left alone). Kitchtally is a separate app and is not touched.
+     */
+    fun startVacation(from: LocalDate, to: LocalDate, keep: Set<Long>) {
+        val end = maxOf(from, to)
+        setModes(prefs.modes.value.copy(vacationFrom = from, vacationTo = end))
+        viewModelScope.launch {
+            val paused = mutableListOf<Long>()
+            dao.targets().filter { !it.archived && it.id !in keep && (it.pauseEnd == 0L || it.pauseEnd < from.toEpochDay()) }.forEach { t ->
+                dao.update(t.copy(pauseStart = from.toEpochDay(), pauseEnd = end.toEpochDay()))
+                paused += t.id
+            }
+            prefs.vacationPaused = paused.joinToString(",")
+            replan()
+        }
+    }
+
+    /** Ends the vacation today: lessons are back, and the targets it paused count again from today. */
+    fun endVacation(today: LocalDate) {
+        val m = prefs.modes.value
+        val from = m.vacationFrom
+        val to = m.vacationTo
+        val ids = prefs.vacationPaused.split(',').mapNotNull { it.toLongOrNull() }.toSet()
+        prefs.vacationPaused = ""
+        setModes(m.copy(vacationFrom = null, vacationTo = null))
+        if (from == null || to == null) return
+        viewModelScope.launch {
+            ids.forEach { id ->
+                val t = dao.target(id) ?: return@forEach
+                if (t.pauseStart == from.toEpochDay() && t.pauseEnd == to.toEpochDay()) {
+                    dao.update(if (t.pauseStart >= today.toEpochDay()) t.copy(pauseStart = 0, pauseEnd = 0) else t.copy(pauseEnd = today.minusDays(1).toEpochDay()))
+                }
+            }
+            replan()
+        }
+    }
+
+    fun saveVacationPlan(plan: List<String>) = setModes(prefs.modes.value.copy(vacationPlan = plan.ifEmpty { com.rachitratnammudaliar.target.domain.Vacations.DEFAULT_PLAN }))
+
+    /** Ticks a vacation plan block for [day], or takes the tick back. Older days' ticks are dropped. */
+    fun tickVacation(index: Int, day: LocalDate) {
+        val m = prefs.modes.value
+        val now = m.doneOn(day)
+        setModes(m.copy(vacationDoneDay = day, vacationDone = if (index in now) now - index else now + index))
+    }
+
+    fun setPushOn(on: Boolean) = setModes(prefs.modes.value.copy(pushOn = on))
+    fun togglePushMust(id: Long) = setModes(prefs.modes.value.let { m -> m.copy(pushMust = if (id in m.pushMust) m.pushMust - id else m.pushMust + id) })
+    fun setPushFrom(minutes: Int) = setModes(prefs.modes.value.copy(pushFromMinutes = minutes % (24 * 60)))
+    fun setPushEvery(minutes: Int) = setModes(prefs.modes.value.copy(pushEveryMinutes = minutes))
 
     /** Long-term goals the person turned the daily question off for. */
     private val _checkinOff = MutableStateFlow(prefs.checkinOff.split(',').mapNotNull { it.toLongOrNull() }.toSet())

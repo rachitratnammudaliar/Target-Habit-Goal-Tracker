@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () -> Unit = {}, onTimetable: () -> Unit = {}) {
+fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () -> Unit = {}, onTimetable: () -> Unit = {}, onModes: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -171,6 +171,7 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
                 Text(if (reliable.allGood) "Reliability check: all set" else "Reliability check: needs attention")
             }
             OutlinedButton(onClick = onTimetable, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Timetable and lesson prompts") }
+            OutlinedButton(onClick = onModes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Exam prep, vacation and push mode") }
             val n by vm.prefs.notify.collectAsStateWithLifecycle()
             fun setN(x: com.rachitratnammudaliar.target.domain.NotifySettings) { vm.prefs.setNotify(x); com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context) }
             SwitchRow("Evening summary", "At ${com.rachitratnammudaliar.target.domain.Times.format(n.summaryMinutes)}: how the day went", n.summaryOn) { setN(n.copy(summaryOn = it)) }

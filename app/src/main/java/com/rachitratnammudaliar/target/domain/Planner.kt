@@ -54,12 +54,14 @@ object Planner {
         lessons: List<LessonSlot>,
         deadlines: List<DeadlineSlot>,
         s: NotifySettings,
+        /** False on a day without lessons (vacation). */
+        lessonsOn: (LocalDate) -> Boolean = { true },
     ): List<Event> {
         val out = mutableListOf<Event>()
         targets.forEach { t ->
             if (!day.isBefore(t.startDay) && t.dueOn(day) && !t.pausedOn(day)) out += Event(EventKind.TARGET, t.id, day, t.minutesOn(day))
         }
-        lessons.forEach { l -> if (l.weekday == day.dayOfWeek.value) out += Event(EventKind.LESSON, l.id, day, l.startMinutes) }
+        if (lessonsOn(day)) lessons.forEach { l -> if (l.weekday == day.dayOfWeek.value) out += Event(EventKind.LESSON, l.id, day, l.startMinutes) }
         if (s.deadlinesOn) deadlines.forEach { d -> if (d.deadline.minusDays(1) == day) out += Event(EventKind.DEADLINE, d.assessmentId, d.deadline, s.deadlineMinutes) }
         if (s.summaryOn) out += Event(EventKind.SUMMARY, 0, day, s.summaryMinutes)
         if (s.backupOn && day.dayOfMonth == 1) out += Event(EventKind.BACKUP, 0, day, s.backupMinutes)
@@ -78,11 +80,12 @@ object Planner {
         deadlines: List<DeadlineSlot>,
         s: NotifySettings,
         days: Long = 8,
+        lessonsOn: (LocalDate) -> Boolean = { true },
     ): List<Pair<Event, Instant>> {
         val first = after.atZone(zone).toLocalDate()
         return (0 until days).flatMap { i ->
             val day = first.plusDays(i)
-            eventsOn(day, targets, lessons, deadlines, s).map { e -> e to instant(day, e.minutes, zone) }
+            eventsOn(day, targets, lessons, deadlines, s, lessonsOn).map { e -> e to instant(day, e.minutes, zone) }
         }.filter { it.second.isAfter(after) }.sortedWith(compareBy({ it.second }, { it.first.kind.ordinal }, { it.first.refId }))
     }
 
