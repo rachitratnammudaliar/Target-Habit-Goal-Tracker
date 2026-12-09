@@ -36,6 +36,7 @@ object Notifier {
     const val BACKUP = "backup"
     const val STUDY = "study"
     const val STUDY_DONE = "study_done"
+    const val PUSH = "push"
 
     fun channels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -48,6 +49,7 @@ object Notifier {
             NotificationChannel(BACKUP, "Monthly backup reminder", NotificationManager.IMPORTANCE_LOW),
             NotificationChannel(STUDY, "Study timer", NotificationManager.IMPORTANCE_LOW),
             NotificationChannel(STUDY_DONE, "Study time is up", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(PUSH, "Push mode: must-do targets", NotificationManager.IMPORTANCE_HIGH),
         ).forEach { nm.createNotificationChannel(it) }
     }
 

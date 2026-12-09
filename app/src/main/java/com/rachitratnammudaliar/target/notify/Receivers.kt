@@ -59,9 +59,25 @@ class StudyAlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = work { StudyAlert.show(context) }
 }
 
+/** The push mode nag went off: nag if a must-do target is still open, then plan the next one. */
+class PushReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = work { PushAlarm.show(context) }
+}
+
 /** Buttons on notifications: Done, Yes, No, Skip, Snooze. */
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = work {
+        if (intent.action == PUSH_REST) {
+            PushAlarm.restDay(context)
+            return@work
+        }
+        if (intent.action == PUSH_DONE) {
+            val id = intent.getLongExtra(REF, -1)
+            DayActions.mark(AppDatabase.get(context), id, LocalDate.now(), Status.DONE)
+            PushAlarm.cancelNote(context)
+            PushAlarm.schedule(context)
+            return@work
+        }
         if (intent.action == STOP_STUDY) {
             val a = AppDatabase.get(context).academic()
             a.runningSession()?.let { a.update(it.copy(endMillis = System.currentTimeMillis())) }
@@ -92,6 +108,8 @@ class ActionReceiver : BroadcastReceiver() {
         const val SKIP = "com.rachitratnammudaliar.target.SKIP"
         const val SNOOZE = "com.rachitratnammudaliar.target.SNOOZE"
         const val STOP_STUDY = "com.rachitratnammudaliar.target.STOP_STUDY"
+        const val PUSH_REST = "com.rachitratnammudaliar.target.PUSH_REST"
+        const val PUSH_DONE = "com.rachitratnammudaliar.target.PUSH_DONE"
         const val KIND = "kind"
         const val REF = "ref"
         const val DAY = "day"

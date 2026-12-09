@@ -49,7 +49,8 @@ object Alarms {
         val today = after.atZone(zone).toLocalDate()
         val deadlines = db.academic().assessments().filter { it.deadlineDay != null && it.status == "NOT_STARTED" && it.deadlineDay >= today.toEpochDay() }
             .map { DeadlineSlot(it.id, LocalDate.ofEpochDay(it.deadlineDay!!)) }
-        val planned = Planner.upcoming(after, zone, targets, lessons, deadlines, prefs.notify.value, days)
+        val modes = prefs.modes.value
+        val planned = Planner.upcoming(after, zone, targets, lessons, deadlines, prefs.notify.value, days) { d -> !modes.onVacation(d) }
         val snoozed = prefs.snoozes.mapNotNull { parseSnooze(it) }.filter { it.second.isAfter(after) }
         return (planned + snoozed).sortedBy { it.second }
     }
@@ -63,6 +64,7 @@ object Alarms {
 
     suspend fun reschedule(context: Context) {
         val prefs = Prefs.get(context)
+        PushAlarm.schedule(context)
         val now = Instant.now()
         if (prefs.handledUntil == 0L || prefs.handledUntil > now.toEpochMilli() + 60_000) prefs.handledUntil = now.toEpochMilli()
         val next = plan(context, Instant.ofEpochMilli(maxOf(prefs.handledUntil, now.toEpochMilli() - 1))).firstOrNull()

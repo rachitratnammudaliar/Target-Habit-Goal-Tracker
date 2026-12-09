@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rachitratnammudaliar.target.data.Habit
 import com.rachitratnammudaliar.target.data.goal
 import com.rachitratnammudaliar.target.data.healthValue
@@ -132,6 +133,8 @@ fun TodayScreen(
     pickCard: @Composable (LocalDate) -> Unit = {},
     /** The long-term goals' daily yes/no question; shown on today only. */
     checkinCard: @Composable () -> Unit = {},
+    /** Push mode, exam prep and vacation, at the top of today; shown only while one of them is on. */
+    modesCard: @Composable () -> Unit = {},
     /** For the tomorrow card; null hides it. */
     academic: AcademicState? = null,
     /** Add a one-off task on this day (epoch day). */
@@ -153,6 +156,7 @@ fun TodayScreen(
     val score = state.dayScore(day, today)
     val toMark = state.toMark(today)
     val isRest = state.isRestDay(day, today)
+    val modes by vm.modes.collectAsStateWithLifecycle()
 
     fun tap(h: Habit, on: LocalDate) {
         if (on.isAfter(today)) {
@@ -204,6 +208,8 @@ fun TodayScreen(
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             )
         }
+
+        if (day == today && (modes.examMode || modes.onVacation(today) || (modes.pushOn && modes.pushMust.isNotEmpty()))) item(key = "modes") { modesCard() }
 
         // Today's percentage, then the topic to study (it offers to choose one if none is chosen), the lesson and the routine.
         item(key = "summary") { SummaryCard(state, day, today, score) }

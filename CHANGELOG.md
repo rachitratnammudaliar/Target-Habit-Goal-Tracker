@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.0
+
+Android only.
+
+- **Exam prep mode:** add your exams with their dates. Today leads with the next exam, the days left, and what to do with them, from covering weak topics to a timed practice paper to a light last day
+- **Vacation mode:** pick the dates and which targets keep going. Lessons and the other targets pause for those days, and Today shows a daily plan you can tick (study, gym, build or earn, Lithuanian, rest). Edit the plan to suit you. Ending the vacation early brings everything back
+- **Push mode:** choose your must-do targets (gym, study, earning). From the time you set, a firm reminder comes every 15, 30 or 60 minutes until they are done, outside quiet hours. Each reminder has Done and Rest day, and you get one rest day a week. The must-dos also sit at the top of Today until finished
+- All three are in Settings under Exam prep, vacation and push mode
+
 ## 2.6.0
 
 Android only.

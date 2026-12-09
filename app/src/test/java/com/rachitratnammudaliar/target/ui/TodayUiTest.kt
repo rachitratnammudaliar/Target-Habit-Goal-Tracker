@@ -147,7 +147,9 @@ class TodayUiTest {
     fun screenshotSheetAndTray() {
         runBlocking { DemoData.seed(db, today) }
         show(ThemeMode.DARK)
-        waitFor("to mark")
+        // The tray sits lower after the lesson has passed (the lesson card asks a question), so scroll to it.
+        compose.waitForIdle()
+        scrollTo("to mark")
         compose.onNodeWithText("to mark", substring = true).performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/screenshots/today-tray.png")
