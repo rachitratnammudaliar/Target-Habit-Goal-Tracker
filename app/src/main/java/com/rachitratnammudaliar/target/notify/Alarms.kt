@@ -65,6 +65,8 @@ object Alarms {
     suspend fun reschedule(context: Context) {
         val prefs = Prefs.get(context)
         PushAlarm.schedule(context)
+        HoldCheckin.schedule(context)
+        runCatching { Capsule.refresh(context) }
         val now = Instant.now()
         if (prefs.handledUntil == 0L || prefs.handledUntil > now.toEpochMilli() + 60_000) prefs.handledUntil = now.toEpochMilli()
         val next = plan(context, Instant.ofEpochMilli(maxOf(prefs.handledUntil, now.toEpochMilli() - 1))).firstOrNull()

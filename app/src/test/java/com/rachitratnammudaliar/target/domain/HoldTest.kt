@@ -153,4 +153,29 @@ class HoldTest {
         assertTrue(Freeze.lessons(vac, mon))
         assertFalse(Freeze.lessons(Modes(), mon))
     }
+
+    @Test
+    fun nextCheckinDay() {
+        val fri = LocalDate.of(2026, 10, 30)
+        // Monday before 23:00: today. After 23:00: Tuesday.
+        assertEquals(mon, HoldRules.nextCheckinDay(mon, 22 * 60))
+        assertEquals(mon.plusDays(1), HoldRules.nextCheckinDay(mon, 23 * 60))
+        // Friday evening after the check-in, and the whole weekend: Monday.
+        assertEquals(mon, HoldRules.nextCheckinDay(fri, 23 * 60 + 30))
+        assertEquals(mon, HoldRules.nextCheckinDay(LocalDate.of(2026, 10, 31), 10 * 60))
+        assertEquals(mon, HoldRules.nextCheckinDay(LocalDate.of(2026, 11, 1), 22 * 60))
+    }
+
+    @Test
+    fun capsuleWords() {
+        val exam = Modes(examMode = true, exams = listOf(Exam("Data Management Technology", mon.plusDays(21))))
+        assertEquals("3 of 12 · Exam in 21 days", CapsuleText.title(3, 12, exam, mon))
+        assertEquals("Data Management Technology", CapsuleText.detail(exam, mon, "Gym"))
+        assertEquals("3 of 12", CapsuleText.title(3, 12, Modes(), mon))
+        assertEquals("Next: Gym", CapsuleText.detail(Modes(), mon, "Gym"))
+        assertEquals("All done for today", CapsuleText.detail(Modes(), mon, null))
+        assertEquals("Nothing due", CapsuleText.title(0, 0, Modes(), mon))
+        val vac = Modes(vacationFrom = mon, vacationTo = mon.plusDays(3))
+        assertEquals("1 of 4 · Vacation", CapsuleText.title(1, 4, vac, mon))
+    }
 }

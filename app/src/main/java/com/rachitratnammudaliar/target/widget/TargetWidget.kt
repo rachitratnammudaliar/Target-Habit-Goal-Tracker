@@ -100,7 +100,10 @@ class TargetWidget : GlanceAppWidget() {
         /** Redraw every placed widget, from anywhere (the app, after a change). */
         fun refresh(context: Context) {
             val app = context.applicationContext
-            CoroutineScope(Dispatchers.Default).launch { TargetWidget().updateAll(app) }
+            CoroutineScope(Dispatchers.Default).launch {
+                TargetWidget().updateAll(app)
+                runCatching { com.rachitratnammudaliar.target.notify.Capsule.refresh(app) }
+            }
         }
 
         internal suspend fun load(context: Context): WidgetData {
@@ -203,5 +206,6 @@ class TapCircleAction : ActionCallback {
         Notifier.cancel(context, Event(EventKind.TARGET, id, today, -1))
         Alarms.reschedule(context)
         TargetWidget().updateAll(context)
+        runCatching { com.rachitratnammudaliar.target.notify.Capsule.refresh(context) }
     }
 }

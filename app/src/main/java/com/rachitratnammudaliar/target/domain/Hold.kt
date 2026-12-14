@@ -130,6 +130,14 @@ object HoldRules {
     const val CHECKIN_MINUTES = 23 * 60
 
     fun asksCheckin(day: LocalDate): Boolean = day.dayOfWeek != DayOfWeek.SATURDAY && day.dayOfWeek != DayOfWeek.SUNDAY
+
+    /** The next day the 23:00 check-in comes: today if it is a weekday and 23:00 has not passed, otherwise the next weekday. */
+    fun nextCheckinDay(today: LocalDate, nowMinutes: Int): LocalDate {
+        var d = today
+        if (!(asksCheckin(d) && nowMinutes < CHECKIN_MINUTES)) d = d.plusDays(1)
+        while (!asksCheckin(d)) d = d.plusDays(1)
+        return d
+    }
 }
 
 /** What pauses in vacation or exam mode. A frozen target keeps its streak and is left out of the score. */
@@ -203,5 +211,29 @@ object ScoreRound {
     fun text(score: Double): String {
         val v = up(score)
         return if (v == Math.floor(v)) v.toInt().toString() else "%.1f".format(java.util.Locale.US, v)
+    }
+}
+
+/** The words of the capsule notification and widget: progress first, then the one thing that matters most. */
+object CapsuleText {
+    /** "3 of 12", then "Exam in 21 days" in exam mode or "Vacation" on vacation. */
+    fun title(done: Int, due: Int, m: Modes, today: LocalDate): String {
+        val base = if (due == 0) "Nothing due" else "$done of $due"
+        val next = if (m.examMode) Exams.upcoming(m.exams, today).firstOrNull() else null
+        return when {
+            next != null -> base + " · Exam " + Exams.whenText(Exams.daysLeft(next, today))
+            m.onVacation(today) -> "$base · Vacation"
+            else -> base
+        }
+    }
+
+    /** The second line: the next exam's name in exam mode, otherwise the first open target. */
+    fun detail(m: Modes, today: LocalDate, firstOpen: String?): String {
+        val next = if (m.examMode) Exams.upcoming(m.exams, today).firstOrNull() else null
+        return when {
+            next != null -> next.name
+            firstOpen != null -> "Next: $firstOpen"
+            else -> "All done for today"
+        }
     }
 }

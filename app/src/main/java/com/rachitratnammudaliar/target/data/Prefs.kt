@@ -134,6 +134,11 @@ class Prefs private constructor(context: Context) {
         _examFreezesWork.value = on
     }
 
+    /** The quiet ongoing notification with today's progress. */
+    var capsuleOn: Boolean
+        get() = sp.getBoolean("capsuleOn", true)
+        set(v) { sp.edit().putBoolean("capsuleOn", v).apply() }
+
     /** The 23:00 weekday check-in for Hold the line. */
     var holdCheckinOn: Boolean
         get() = sp.getBoolean("holdCheckinOn", true)
