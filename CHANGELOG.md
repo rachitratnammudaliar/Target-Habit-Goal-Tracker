@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.8.0
+
+Android only. The first part of Target 3.0.
+
+- **Focus home:** a new first tab groups your targets into six areas: Body, Routine, Study, Career, Faith and People. Tap a row to mark it done. "Add my targets" sets up the starting list in one tap
+- **Hold the line:** track what you want to avoid (spending, junk food on weekdays, doomscrolling, late bedtime). Each one shows its streak, the best streak and the money wasted this week and month. Tap "I slipped" to log a slip, or Undo
+- **23:00 check-in:** on weekdays a notification asks "Held the line?" with Held and I slipped buttons. It can be turned off in Settings
+- **Capsule notification:** a quiet ongoing notification shows how today is going. It can be turned off in Settings
+- **Exam mode:** a new "Freeze work and outreach" switch (on by default) pauses career targets while you prepare for an exam
+
 ## 2.7.0
 
 Android only.
