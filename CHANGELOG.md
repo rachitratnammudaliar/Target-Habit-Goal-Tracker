@@ -9,7 +9,6 @@ Android only. The first part of Target 3.0.
 - **23:00 check-in:** on weekdays a notification asks "Held the line?" with Held and I slipped buttons. It can be turned off in Settings
 - **Capsule notification:** a quiet ongoing notification shows how today is going. It can be turned off in Settings
 - **Exam mode:** a new "Freeze work and outreach" switch (on by default) pauses career targets while you prepare for an exam
-- Scores are rounded up to the next half point (9.1 shows as 9.5)
 
 ## 2.7.0
 
