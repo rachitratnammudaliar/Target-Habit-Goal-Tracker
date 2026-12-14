@@ -2,6 +2,8 @@ package com.rachitratnammudaliar.target.data
 
 import android.content.Context
 import com.rachitratnammudaliar.target.domain.Exams
+import com.rachitratnammudaliar.target.domain.Slip
+import com.rachitratnammudaliar.target.domain.Slips
 import com.rachitratnammudaliar.target.domain.Modes
 import com.rachitratnammudaliar.target.domain.NotifySettings
 import com.rachitratnammudaliar.target.domain.Vacations
@@ -101,6 +103,41 @@ class Prefs private constructor(context: Context) {
             .apply()
         _modes.value = m
     }
+
+
+    private val _slips = MutableStateFlow(Slips.decode(sp.getString("slips", "").orEmpty()))
+    /** Slips of "Hold the line": a day counts as held unless one is logged. */
+    val slips: StateFlow<List<Slip>> = _slips.asStateFlow()
+
+    fun setSlips(list: List<Slip>) {
+        sp.edit().putString("slips", Slips.encode(list)).apply()
+        _slips.value = list
+    }
+
+    /** The first day "Hold the line" counts from (epoch day). Set the first time it is opened, so history starts fresh. */
+    val holdStart: LocalDate = sp.getLong("holdStart", Long.MIN_VALUE).let { saved ->
+        if (saved != Long.MIN_VALUE) LocalDate.ofEpochDay(saved)
+        else LocalDate.now().also { sp.edit().putLong("holdStart", it.toEpochDay()).apply() }
+    }
+
+    /** Hold the line items the person switched off, as kind names separated by commas. */
+    var holdOff: String
+        get() = sp.getString("holdOff", "") ?: ""
+        set(v) { sp.edit().putString("holdOff", v).apply() }
+
+    private val _examFreezesWork = MutableStateFlow(sp.getBoolean("examFreezesWork", true))
+    /** Exam mode freezes work and outreach. On by default; the person can turn it off. */
+    val examFreezesWork: StateFlow<Boolean> = _examFreezesWork.asStateFlow()
+
+    fun setExamFreezesWork(on: Boolean) {
+        sp.edit().putBoolean("examFreezesWork", on).apply()
+        _examFreezesWork.value = on
+    }
+
+    /** The 23:00 weekday check-in for Hold the line. */
+    var holdCheckinOn: Boolean
+        get() = sp.getBoolean("holdCheckinOn", true)
+        set(v) { sp.edit().putBoolean("holdCheckinOn", v).apply() }
 
     /** Targets that vacation mode paused, as ids separated by commas, so ending it early can resume them. */
     var vacationPaused: String

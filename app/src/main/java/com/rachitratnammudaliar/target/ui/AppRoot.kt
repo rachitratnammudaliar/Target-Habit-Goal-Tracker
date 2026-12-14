@@ -137,7 +137,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                         lessonCard = { val vac by vm.modes.collectAsStateWithLifecycle(); if (!vac.onVacation(today)) LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
                         modesCard = { ModesCard(vm, s, today) },
                         pickCard = { d -> StudyPickCard(vm, academic, d, today) },
-                        checkinCard = { CheckinCard(vm, academic, today) },
+                        checkinCard = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { HoldCard(vm, today); CheckinCard(vm, academic, today) } },
                         academic = academic, onAddOn = { route = "edit:0:$it" },
                         onSettings = { route = "settings" }, onAdd = { route = "edit:0" }, onEdit = { route = "edit:$it" }, padding = padding,
                     )

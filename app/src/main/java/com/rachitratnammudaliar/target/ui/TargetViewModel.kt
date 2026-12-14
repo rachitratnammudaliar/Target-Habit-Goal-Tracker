@@ -251,6 +251,24 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
 
     val modes: StateFlow<Modes> = prefs.modes
 
+    // --- Target 3.0: Hold the line ---
+    val slips: StateFlow<List<com.rachitratnammudaliar.target.domain.Slip>> = prefs.slips
+    val examFreezesWork: StateFlow<Boolean> = prefs.examFreezesWork
+    fun setExamFreezesWork(on: Boolean) = prefs.setExamFreezesWork(on)
+    val holdStart: LocalDate get() = prefs.holdStart
+
+    /** Log a slip for [day]; one per kind and day, a new one replaces the old. Returns the removed copy through [onLogged] for undo. */
+    fun logSlip(slip: com.rachitratnammudaliar.target.domain.Slip, onLogged: (undo: () -> Unit) -> Unit = {}) {
+        val before = prefs.slips.value
+        val after = before.filterNot { it.kind == slip.kind && it.day == slip.day } + slip
+        prefs.setSlips(after)
+        onLogged { prefs.setSlips(before) }
+    }
+
+    fun removeSlip(slip: com.rachitratnammudaliar.target.domain.Slip) {
+        prefs.setSlips(prefs.slips.value.filterNot { it == slip })
+    }
+
     private fun setModes(m: Modes) { prefs.setModes(m); replan() }
 
     fun setExamMode(on: Boolean) = setModes(prefs.modes.value.copy(examMode = on))
