@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.2
+
+Android only.
+
+- Prayer is now two targets: Morning prayer (after wake up) and Night prayer (last before bed). Your old Prayer history stays with Morning prayer, and Night prayer starts today. This happens on its own when you open Focus
+
 ## 3.1.1
 
 Android only.
