@@ -1,8 +1,9 @@
 package com.rachitratnammudaliar.target.ui
 
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.hasScrollAction
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.printToString
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -64,8 +64,10 @@ class TodayUiTest {
         compose.waitForIdle()
     }
 
-    private fun selectedTabs(): String = listOf("Focus", "Today", "Week", "Scores").joinToString { n ->
-        n + "=" + compose.onAllNodesWithText(n).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.Selected) }
+    /** A row scrolled to the very bottom sits under the tab bar, where a tap would hit a tab. Nudge the list up first. */
+    private fun liftOffTheTabBar() {
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = height * 0.6f, endY = height * 0.3f) }
+        compose.waitForIdle()
     }
 
     private fun gym(start: LocalDate = today) = runBlocking {
@@ -156,18 +158,14 @@ class TodayUiTest {
         show(ThemeMode.DARK)
         // The tray sits lower after the lesson has passed (the lesson card asks a question), so scroll to it.
         compose.waitForIdle()
-        println("DEBUG-A " + selectedTabs())
         scrollTo("to mark")
-        println("DEBUG-B " + selectedTabs() + " tray at " + compose.onAllNodesWithText("to mark", substring = true).fetchSemanticsNodes().map { it.boundsInRoot })
+        liftOffTheTabBar()
         compose.onNodeWithText("to mark", substring = true).performClick()
         compose.waitForIdle()
-        println("DEBUG-C " + selectedTabs())
         compose.onRoot().captureRoboImage("build/screenshots/today-tray.png")
         scrollTo("Run")
-        println("DEBUG-D " + selectedTabs())
-        try { compose.onAllNodesWithText("🏃  Run")[0].performClick() } catch (e: AssertionError) {
-            println("DEBUG-TREE " + compose.onRoot().printToString(maxDepth = 40)); throw e
-        }
+        liftOffTheTabBar()
+        compose.onAllNodesWithText("🏃  Run")[0].performClick()
         compose.waitForIdle()
         captureScreenRoboImage("build/screenshots/status-sheet.png")
     }
