@@ -1,6 +1,8 @@
 package com.rachitratnammudaliar.target.ui
 
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -63,7 +65,7 @@ class TodayUiTest {
     }
 
     private fun selectedTabs(): String = listOf("Focus", "Today", "Week", "Scores").joinToString { n ->
-        n + "=" + compose.onAllNodesWithText(n).fetchSemanticsNodes().map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) }
+        n + "=" + compose.onAllNodesWithText(n).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.Selected) }
     }
 
     private fun gym(start: LocalDate = today) = runBlocking {
