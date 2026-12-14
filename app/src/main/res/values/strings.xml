@@ -2,4 +2,6 @@
     <string name="app_name">Target</string>
     <string name="widget_label">Target: today</string>
     <string name="widget_description">Today\'s targets with a circle to tap when done.</string>
+    <string name="capsule_widget_label">Target: capsule</string>
+    <string name="capsule_widget_description">A small capsule: targets done today and what is next.</string>
 </resources>

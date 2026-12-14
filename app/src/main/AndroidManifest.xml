@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- No internet permission: Target never goes online. -->
+
+    <!-- Doomscrolling time: the person allows Usage Access in system settings. Read on the phone only. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
     <!-- Read-only health data from Health Connect (shared by Samsung Health), to tick targets. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -88,6 +92,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/target_widget_info" />
+        </receiver>
+        <!-- Home screen capsule: how today is going, small. -->
+        <receiver
+            android:name=".widget.CapsuleWidgetReceiver"
+            android:exported="true"
+            android:label="@string/capsule_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/capsule_widget_info" />
         </receiver>
         <!-- The "Done at" choices opened from a widget tile. -->
         <activity

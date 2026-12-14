@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0.0
+
+Android only. Target 3.0.
+
+- **Score:** Focus shows today's score out of 10, rounded up to the next half point (9.1 shows 9.5), with a bar. Frozen targets are left out
+- **Doomscrolling:** allow Usage Access once and Focus shows today's minutes in Instagram, Snapchat, Facebook, Pinterest, Tinder and TikTok, with your limit. It is read on the phone only. Target still has no internet permission
+- **This week:** slips since Monday and the money wasted this week and this month
+- **Your rules:** the rules the app follows, written out in plain words at the bottom of Focus
+- **Capsule widget:** a small home screen widget with "3 of 12" and the next exam or the next open target
+
 ## 2.8.0
 
 Android only. The first part of Target 3.0.

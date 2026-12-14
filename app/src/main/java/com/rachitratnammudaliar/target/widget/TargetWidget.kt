@@ -102,6 +102,7 @@ class TargetWidget : GlanceAppWidget() {
             val app = context.applicationContext
             CoroutineScope(Dispatchers.Default).launch {
                 TargetWidget().updateAll(app)
+                CapsuleWidget().updateAll(app)
                 runCatching { com.rachitratnammudaliar.target.notify.Capsule.refresh(app) }
             }
         }
@@ -207,5 +208,35 @@ class TapCircleAction : ActionCallback {
         Alarms.reschedule(context)
         TargetWidget().updateAll(context)
         runCatching { com.rachitratnammudaliar.target.notify.Capsule.refresh(context) }
+    }
+}
+
+/** A small home screen capsule: "3 of 12" and the next exam or the first open target. Tap to open the app. */
+class CapsuleWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Single
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val data = TargetWidget.load(context)
+        val modes = Prefs.get(context).modes.value
+        val today = LocalDate.now()
+        val title = com.rachitratnammudaliar.target.domain.CapsuleText.title(data.done, data.due, modes, today)
+        val detail = com.rachitratnammudaliar.target.domain.CapsuleText.detail(modes, today, data.tiles.firstOrNull { !it.done }?.title)
+        provideContent { CapsuleContent(title, detail) }
+    }
+}
+
+class CapsuleWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CapsuleWidget()
+}
+
+@Composable
+private fun CapsuleContent(title: String, detail: String) {
+    val openApp = actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
+    Column(
+        GlanceModifier.fillMaxSize().background(CARD).cornerRadius(28.dp).padding(horizontal = 16.dp, vertical = 8.dp).clickable(openApp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = TextStyle(color = INK, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Text(detail, style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1)
     }
 }
