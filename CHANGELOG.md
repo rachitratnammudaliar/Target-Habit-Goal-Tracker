@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0
+
+Android only. The new layout from the design.
+
+- Focus is the home screen: score strip, next exam banner, Focus and All chips, a Next up card with Mark done and Skip, and area cards that open and close
+- New Insights tab: life score, radar of your areas (this period against the one before), and Today, Week, Custom (14, 30, 60, 90 days) and Charts views. The old Week graphs are under Charts
+- Tabs are now Focus, Insights, Today, Study, Goals
+- Not in this release: the Customise link and the exact fonts from the design (headings use the phone's serif font)
+
 ## 3.0.1
 
 Android only.

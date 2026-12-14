@@ -48,16 +48,16 @@ import java.time.LocalDate
 
 enum class Tab(val label: String, val icon: ImageVector) {
     FOCUS("Focus", Icons.Filled.Home),
+    INSIGHTS("Insights", Icons.Filled.DateRange),
     TODAY("Today", Icons.Filled.CheckCircle),
-    WEEK("Week", Icons.Filled.DateRange),
-    COURSES("Scores", Icons.Filled.List),
+    COURSES("Study", Icons.Filled.List),
     GOALS("Goals", Icons.Filled.Star),
 }
 
-/** The app: four tabs (Today, Week, Courses, Goals) plus Add, and the screens they open. */
+/** The app: five tabs (Focus, Insights, Today, Courses, Goals) plus Add, and the screens they open. */
 @Composable
 fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
-    val tabNames = Tab.entries.map { it.name.lowercase() }
+    val tabNames = Tab.entries.map { it.name.lowercase() } + "week"
     var route by rememberSaveable { mutableStateOf(if (startScreen in tabNames) "tabs" else startScreen) }
     var tab by rememberSaveable { mutableStateOf(initialTab(startScreen, vm.prefs.focusHome)) }
     // A notification asked for a screen while the app was open.
@@ -144,7 +144,9 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                         academic = academic, onAddOn = { route = "edit:0:$it" },
                         onSettings = { route = "settings" }, onAdd = { route = "edit:0" }, onEdit = { route = "edit:$it" }, padding = padding,
                     )
-                    Tab.WEEK -> WeekScreen(s, academic, today, padding, onReview = { route = "review" })
+                    Tab.INSIGHTS -> InsightsScreen(vm, s, today, padding, startOnCharts = startScreen == "week") {
+                        WeekScreen(s, academic, today, PaddingValues(0.dp), onReview = { route = "review" })
+                    }
                     Tab.COURSES -> CoursesScreen(academic, today, padding, onOpen = { route = "course:$it" }, onPaste = { route = "paste:0" }, onTimetable = { route = "timetable" }, onNew = { newCourse = true })
                     Tab.GOALS -> GoalsScreen(vm, s, academic, today, padding)
                 }
@@ -168,7 +170,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
 
 /** Which tab to open first: Focus for the usual start (and the notifications that open Today), unless it is switched off. */
 fun initialTab(startScreen: String, focusHome: Boolean): Tab =
-    if (startScreen == "today" && focusHome) Tab.FOCUS else Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY
+    if (startScreen == "today" && focusHome) Tab.FOCUS else if (startScreen == "week") Tab.INSIGHTS else Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY
 
 /** What to say when fitness targets can't fill themselves; null when Samsung Health is connected. */
 fun healthFallback(status: Health.Status, connected: Boolean): String? = when {
@@ -206,7 +208,7 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit, onAdd: () -> Unit, content: @Co
             }
         },
         floatingActionButton = {
-            if (tab != Tab.WEEK) FloatingActionButton(onClick = onAdd, containerColor = t.accent, contentColor = t.onAccent) {
+            if (tab != Tab.INSIGHTS) FloatingActionButton(onClick = onAdd, containerColor = t.accent, contentColor = t.onAccent) {
                 Icon(Icons.Filled.Add, contentDescription = "Add")
             }
         },
