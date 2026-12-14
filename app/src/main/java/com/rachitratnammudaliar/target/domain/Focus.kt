@@ -58,7 +58,8 @@ object DefaultTargets {
         Seed("Work and outreach, 1 h", "💼", Area.CAREER, "Work and outreach", Kind.AMOUNT, goalValue = 1.0, unit = "h", days = Days.WEEKDAYS, step = 0.5),
         Seed("Work and outreach, 2 h", "💼", Area.CAREER, "Work and outreach", Kind.AMOUNT, goalValue = 2.0, unit = "h", days = Days.WEEKEND, step = 0.5),
         // Faith
-        Seed("Prayer", "🙏", Area.FAITH, "Daily", Kind.CHECK),
+        Seed("Morning prayer", "🙏", Area.FAITH, "Daily", Kind.CHECK),
+        Seed("Night prayer", "🙏", Area.FAITH, "Daily", Kind.CHECK),
         Seed("Bible reading", "📖", Area.FAITH, "Daily", Kind.CHECK),
         // People
         Seed("Mom and Dad, 40 min", "📞", Area.PEOPLE, "Parents", Kind.AMOUNT, goalValue = DailyRules.PARENTS_MINUTES.toDouble(), unit = "min", step = 10.0),
@@ -82,8 +83,9 @@ object DaySequence {
     private const val MIDDLE = 1
     private const val BED = 2
 
-    /** Smaller comes first. [timed] is a time-of-day target and [timeMinutes] is its time. */
-    fun rank(timed: Boolean, timeMinutes: Int, area: Area?): Int {
+    /** Smaller comes first. [name] starting with "Night" goes just before bed. [timed] is a time-of-day target and [timeMinutes] is its time. */
+    fun rank(timed: Boolean, timeMinutes: Int, area: Area?, name: String = ""): Int {
+        if (!timed && name.startsWith("Night")) return 1900
         val slot = if (timed) (if (timeMinutes >= 18 * 60) BED else WAKE) else MIDDLE
         val inArea = areaOrder.indexOf(area).let { if (it < 0) areaOrder.size else it }
         return slot * 1000 + (if (slot == MIDDLE) inArea * 10 else timeMinutes / 10)

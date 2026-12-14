@@ -255,6 +255,25 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
     val metas: StateFlow<Map<Long, com.rachitratnammudaliar.target.domain.TargetMeta>> = prefs.metas
 
     /** Adds the agreed starting targets, each with its area and group, once. Nothing is added if they exist already. */
+    /** 3.1.2: Prayer becomes Morning prayer, and a Night prayer is added. Safe to run again; keeps the history. */
+    fun splitPrayer() {
+        viewModelScope.launch {
+            val metas = prefs.metas.value
+            if (metas.isEmpty()) return@launch
+            val all = dao.targets()
+            if (all.any { it.name == "Night prayer" || it.name == "Morning prayer" }) return@launch
+            val prayer = all.firstOrNull { it.name == "Prayer" && metas[it.id]?.area == com.rachitratnammudaliar.target.domain.Area.FAITH } ?: return@launch
+            val map = metas.toMutableMap()
+            db.withTransaction {
+                dao.update(prayer.copy(name = "Morning prayer"))
+                val id = dao.insert(prayer.copy(id = 0, name = "Night prayer", sortOrder = dao.maxSort() + 1, startDay = LocalDate.now().toEpochDay()))
+                map[id] = metas.getValue(prayer.id)
+            }
+            prefs.setMetas(map)
+            replan()
+        }
+    }
+
     fun seedDefaults(onDone: () -> Unit = {}) {
         viewModelScope.launch {
             if (prefs.metas.value.isNotEmpty()) return@launch

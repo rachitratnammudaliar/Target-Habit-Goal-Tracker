@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -80,6 +81,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     val modes by vm.modes.collectAsStateWithLifecycle()
     val freezeWork by vm.examFreezesWork.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { vm.splitPrayer() }
     var showAll by rememberSaveable { mutableStateOf(false) }
 
     val due = state.dueOn(today, today).filter { it.id in metas }
@@ -89,7 +91,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     val done = counted.count { state.dayState(it, today, today).status == Status.DONE }
     val nextExam = if (modes.examMode) Exams.upcoming(modes.exams, today).firstOrNull() else null
     val open = counted.filter { state.dayState(it, today, today).status.let { s -> s != Status.DONE && s != Status.SKIPPED } }
-    val next = open.minByOrNull { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area) }
+    val next = open.minByOrNull { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area, it.name) }
     val areas = Area.entries.filter { it != Area.HOLD }
 
     fun tap(h: Habit) {

@@ -113,7 +113,7 @@ class TargetWidget : GlanceAppWidget() {
             val state = TargetState(dao.targets(), dao.logs(), Prefs.get(context).rulesFrom)
             val today = LocalDate.now()
             val metas = Prefs.get(context).metas.value
-            val ordered = state.dueOn(today, today).sortedBy { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area) }
+            val ordered = state.dueOn(today, today).sortedBy { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area, it.name) }
             val tiles = ordered.map { t ->
                 val s = state.dayState(t, today, today)
                 val kind = t.kindValue()

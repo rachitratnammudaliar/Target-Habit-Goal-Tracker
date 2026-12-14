@@ -25,3 +25,20 @@ class DaySequenceTest {
         assertTrue(open == prayer)
     }
 }
+
+class NightPrayerTest {
+    @Test fun nightPrayerIsLastBeforeBed() {
+        val night = DaySequence.rank(false, 0, Area.FAITH, "Night prayer")
+        val bed = DaySequence.rank(true, 23 * 60 + 30, Area.ROUTINE, "In bed by 23:30")
+        val people = DaySequence.rank(false, 0, Area.PEOPLE, "Mom and Dad")
+        val morning = DaySequence.rank(false, 0, Area.FAITH, "Morning prayer")
+        assertTrue(morning < people)
+        assertTrue(people < night)
+        assertTrue(night < bed)
+    }
+
+    @Test fun defaultsHaveBothPrayers() {
+        val names = DefaultTargets.all.map { it.name }
+        assertTrue("Morning prayer" in names && "Night prayer" in names && "Prayer" !in names)
+    }
+}
