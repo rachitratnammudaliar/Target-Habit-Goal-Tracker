@@ -38,8 +38,9 @@ shot() {
 # Answer the notifications question up front, so its dialog isn't in the pictures.
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 
-# The app is dark by default; these are the 2.0 screens with sample data.
-shot today home
+# The app is dark by default; these are the 3.x screens with sample data.
+shot focus home
+shot insights insights
 shot week week
 shot courses courses
 shot goals goals

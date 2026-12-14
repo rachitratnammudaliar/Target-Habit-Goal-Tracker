@@ -30,7 +30,13 @@ class MainActivity : ComponentActivity() {
         Notifier.channels(this)
         // Debug builds accept an extra to show sample data, for screenshots.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("target.demo", false)) {
-            lifecycleScope.launch { DemoData.seed(AppDatabase.get(this@MainActivity)) }
+            // Screenshots: no one-time questions, and the Focus areas already set up.
+            Prefs.get(this).askedFreshStart = true
+            val vm = androidx.lifecycle.ViewModelProvider(this)[com.rachitratnammudaliar.target.ui.TargetViewModel::class.java]
+            lifecycleScope.launch {
+                DemoData.seed(AppDatabase.get(this@MainActivity))
+                vm.seedDefaults()
+            }
         }
         screen = screenFor(intent)
         Alarms.rescheduleAsync(this)
