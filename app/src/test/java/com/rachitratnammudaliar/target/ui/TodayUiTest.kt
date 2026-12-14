@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -154,7 +155,9 @@ class TodayUiTest {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/screenshots/today-tray.png")
         scrollTo("Run")
-        compose.onAllNodesWithText("🏃  Run")[0].performClick()
+        try { compose.onAllNodesWithText("🏃  Run")[0].performClick() } catch (e: AssertionError) {
+            println("DEBUG-TREE " + compose.onRoot().printToString(maxDepth = 40)); throw e
+        }
         compose.waitForIdle()
         captureScreenRoboImage("build/screenshots/status-sheet.png")
     }
