@@ -145,7 +145,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$left", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink)
-                    Text(if (left == 1) "day" else "days", style = MaterialTheme.typography.labelMedium, color = t.ink.copy(alpha = 0.8f))
+                    Text(if (left == 1L) "day" else "days", style = MaterialTheme.typography.labelMedium, color = t.ink.copy(alpha = 0.8f))
                 }
             }
         }
