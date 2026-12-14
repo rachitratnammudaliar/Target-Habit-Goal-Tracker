@@ -37,6 +37,8 @@ object Notifier {
     const val STUDY = "study"
     const val STUDY_DONE = "study_done"
     const val PUSH = "push"
+    const val HOLD = "hold"
+    const val CAPSULE = "capsule"
 
     fun channels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -50,6 +52,8 @@ object Notifier {
             NotificationChannel(STUDY, "Study timer", NotificationManager.IMPORTANCE_LOW),
             NotificationChannel(STUDY_DONE, "Study time is up", NotificationManager.IMPORTANCE_DEFAULT),
             NotificationChannel(PUSH, "Push mode: must-do targets", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(HOLD, "Hold the line check-in", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CAPSULE, "Capsule: today at a glance", NotificationManager.IMPORTANCE_LOW),
         ).forEach { nm.createNotificationChannel(it) }
     }
 

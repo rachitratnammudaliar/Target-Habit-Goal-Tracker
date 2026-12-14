@@ -2,6 +2,10 @@ package com.rachitratnammudaliar.target.data
 
 import android.content.Context
 import com.rachitratnammudaliar.target.domain.Exams
+import com.rachitratnammudaliar.target.domain.Metas
+import com.rachitratnammudaliar.target.domain.Slip
+import com.rachitratnammudaliar.target.domain.TargetMeta
+import com.rachitratnammudaliar.target.domain.Slips
 import com.rachitratnammudaliar.target.domain.Modes
 import com.rachitratnammudaliar.target.domain.NotifySettings
 import com.rachitratnammudaliar.target.domain.Vacations
@@ -102,6 +106,60 @@ class Prefs private constructor(context: Context) {
         _modes.value = m
     }
 
+
+    private val _slips = MutableStateFlow(Slips.decode(sp.getString("slips", "").orEmpty()))
+    /** Slips of "Hold the line": a day counts as held unless one is logged. */
+    val slips: StateFlow<List<Slip>> = _slips.asStateFlow()
+
+    fun setSlips(list: List<Slip>) {
+        sp.edit().putString("slips", Slips.encode(list)).apply()
+        _slips.value = list
+    }
+
+    /** The first day "Hold the line" counts from (epoch day). Set the first time it is opened, so history starts fresh. */
+    val holdStart: LocalDate = sp.getLong("holdStart", Long.MIN_VALUE).let { saved ->
+        if (saved != Long.MIN_VALUE) LocalDate.ofEpochDay(saved)
+        else LocalDate.now().also { sp.edit().putLong("holdStart", it.toEpochDay()).apply() }
+    }
+
+    /** Hold the line items the person switched off, as kind names separated by commas. */
+    var holdOff: String
+        get() = sp.getString("holdOff", "") ?: ""
+        set(v) { sp.edit().putString("holdOff", v).apply() }
+
+    private val _examFreezesWork = MutableStateFlow(sp.getBoolean("examFreezesWork", true))
+    /** Exam mode freezes work and outreach. On by default; the person can turn it off. */
+    val examFreezesWork: StateFlow<Boolean> = _examFreezesWork.asStateFlow()
+
+    fun setExamFreezesWork(on: Boolean) {
+        sp.edit().putBoolean("examFreezesWork", on).apply()
+        _examFreezesWork.value = on
+    }
+
+    private val _metas = MutableStateFlow(Metas.decode(sp.getString("targetMeta", "").orEmpty()))
+    /** Which area and group each target belongs to (Target 3.0). */
+    val metas: StateFlow<Map<Long, TargetMeta>> = _metas.asStateFlow()
+
+    fun setMetas(map: Map<Long, TargetMeta>) {
+        sp.edit().putString("targetMeta", Metas.encode(map)).apply()
+        _metas.value = map
+    }
+
+    /** The Focus tab opens first. Off only in tests, so they keep opening on Today. */
+    var focusHome: Boolean
+        get() = sp.getBoolean("focusHome", true)
+        set(v) { sp.edit().putBoolean("focusHome", v).apply() }
+
+    /** The quiet ongoing notification with today's progress. */
+    var capsuleOn: Boolean
+        get() = sp.getBoolean("capsuleOn", true)
+        set(v) { sp.edit().putBoolean("capsuleOn", v).apply() }
+
+    /** The 23:00 weekday check-in for Hold the line. */
+    var holdCheckinOn: Boolean
+        get() = sp.getBoolean("holdCheckinOn", true)
+        set(v) { sp.edit().putBoolean("holdCheckinOn", v).apply() }
+
     /** Targets that vacation mode paused, as ids separated by commas, so ending it early can resume them. */
     var vacationPaused: String
         get() = sp.getString("vacPaused", "") ?: ""
@@ -154,7 +212,7 @@ class Prefs private constructor(context: Context) {
         /** Tests only: start again from what's saved, with 2.0's rules beginning on [rulesFrom]. */
         @androidx.annotation.VisibleForTesting
         fun resetForTests(context: Context, rulesFrom: LocalDate) {
-            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).commit()
+            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).putBoolean("focusHome", false).commit()
             instance = null
         }
     }

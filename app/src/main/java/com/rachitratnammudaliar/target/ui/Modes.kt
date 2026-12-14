@@ -171,6 +171,8 @@ fun ModesScreen(vm: TargetViewModel, state: TargetState?, academic: AcademicStat
             // ---- Exam prep ----
             SectionLabel("Exam prep")
             SwitchRow("Exam prep mode", "Today leads with your exams, days left and what to revise", m.examMode) { vm.setExamMode(it) }
+            val freezeWork by vm.examFreezesWork.collectAsStateWithLifecycle()
+            SwitchRow("Freeze work and outreach", "While exam mode is on, work and outreach pause. Streaks are kept and they are left out of the score", freezeWork) { vm.setExamFreezesWork(it) }
             m.exams.forEach { e ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${e.name} · ${e.day.format(dayFormat)}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

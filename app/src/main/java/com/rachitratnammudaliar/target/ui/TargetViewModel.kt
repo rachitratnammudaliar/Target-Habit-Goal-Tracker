@@ -251,6 +251,52 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
 
     val modes: StateFlow<Modes> = prefs.modes
 
+    // --- Target 3.0: areas and groups ---
+    val metas: StateFlow<Map<Long, com.rachitratnammudaliar.target.domain.TargetMeta>> = prefs.metas
+
+    /** Adds the agreed starting targets, each with its area and group, once. Nothing is added if they exist already. */
+    fun seedDefaults(onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            if (prefs.metas.value.isNotEmpty()) return@launch
+            val today = LocalDate.now().toEpochDay()
+            val base = dao.maxSort()
+            val map = mutableMapOf<Long, com.rachitratnammudaliar.target.domain.TargetMeta>()
+            db.withTransaction {
+                com.rachitratnammudaliar.target.domain.DefaultTargets.all.forEachIndexed { i, s ->
+                    val id = dao.insert(
+                        Habit(
+                            name = s.name, emoji = s.emoji, kind = s.kind.name, goalValue = s.goalValue, minValue = s.minValue,
+                            timeMinutes = s.timeMinutes, unit = s.unit, days = s.days, health = s.health.name, step = s.step,
+                            startDay = today, sortOrder = base + 1 + i, timed = s.kind == Kind.BY_TIME,
+                        ),
+                    )
+                    map[id] = com.rachitratnammudaliar.target.domain.TargetMeta(s.area, s.group)
+                }
+            }
+            prefs.setMetas(map)
+            replan()
+            onDone()
+        }
+    }
+
+    // --- Target 3.0: Hold the line ---
+    val slips: StateFlow<List<com.rachitratnammudaliar.target.domain.Slip>> = prefs.slips
+    val examFreezesWork: StateFlow<Boolean> = prefs.examFreezesWork
+    fun setExamFreezesWork(on: Boolean) = prefs.setExamFreezesWork(on)
+    val holdStart: LocalDate get() = prefs.holdStart
+
+    /** Log a slip for [day]; one per kind and day, a new one replaces the old. Returns the removed copy through [onLogged] for undo. */
+    fun logSlip(slip: com.rachitratnammudaliar.target.domain.Slip, onLogged: (undo: () -> Unit) -> Unit = {}) {
+        val before = prefs.slips.value
+        val after = before.filterNot { it.kind == slip.kind && it.day == slip.day } + slip
+        prefs.setSlips(after)
+        onLogged { prefs.setSlips(before) }
+    }
+
+    fun removeSlip(slip: com.rachitratnammudaliar.target.domain.Slip) {
+        prefs.setSlips(prefs.slips.value.filterNot { it == slip })
+    }
+
     private fun setModes(m: Modes) { prefs.setModes(m); replan() }
 
     fun setExamMode(on: Boolean) = setModes(prefs.modes.value.copy(examMode = on))

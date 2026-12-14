@@ -172,6 +172,14 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
             }
             OutlinedButton(onClick = onTimetable, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Timetable and lesson prompts") }
             OutlinedButton(onClick = onModes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Exam prep, vacation and push mode") }
+            var capsuleOn by remember { mutableStateOf(vm.prefs.capsuleOn) }
+            SwitchRow("Capsule notification", "A quiet line that stays: targets done today, and the next exam or open target", capsuleOn) {
+                capsuleOn = it; vm.prefs.capsuleOn = it; com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
+            }
+            var holdCheckin by remember { mutableStateOf(vm.prefs.holdCheckinOn) }
+            SwitchRow("Hold the line check-in", "Weekdays at 23:00: did you hold the line? Weekends are off", holdCheckin) {
+                holdCheckin = it; vm.prefs.holdCheckinOn = it; com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
+            }
             val n by vm.prefs.notify.collectAsStateWithLifecycle()
             fun setN(x: com.rachitratnammudaliar.target.domain.NotifySettings) { vm.prefs.setNotify(x); com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context) }
             SwitchRow("Evening summary", "At ${com.rachitratnammudaliar.target.domain.Times.format(n.summaryMinutes)}: how the day went", n.summaryOn) { setN(n.copy(summaryOn = it)) }

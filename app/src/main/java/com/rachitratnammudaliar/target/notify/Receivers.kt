@@ -64,9 +64,18 @@ class PushReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = work { PushAlarm.show(context) }
 }
 
+/** The 23:00 Hold the line check-in went off. */
+class HoldCheckinReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = work { HoldCheckin.show(context) }
+}
+
 /** Buttons on notifications: Done, Yes, No, Skip, Snooze. */
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = work {
+        if (intent.action == HOLD_HELD) {
+            HoldCheckin.cancelNote(context)
+            return@work
+        }
         if (intent.action == PUSH_REST) {
             PushAlarm.restDay(context)
             return@work
@@ -108,6 +117,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val SKIP = "com.rachitratnammudaliar.target.SKIP"
         const val SNOOZE = "com.rachitratnammudaliar.target.SNOOZE"
         const val STOP_STUDY = "com.rachitratnammudaliar.target.STOP_STUDY"
+        const val HOLD_HELD = "com.rachitratnammudaliar.target.HOLD_HELD"
         const val PUSH_REST = "com.rachitratnammudaliar.target.PUSH_REST"
         const val PUSH_DONE = "com.rachitratnammudaliar.target.PUSH_DONE"
         const val KIND = "kind"

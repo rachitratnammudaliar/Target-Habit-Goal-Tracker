@@ -1,6 +1,9 @@
 package com.rachitratnammudaliar.target.ui
 
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.hasScrollAction
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -58,6 +61,12 @@ class TodayUiTest {
     private fun show(theme: ThemeMode = ThemeMode.DARK) {
         val vm = TargetViewModel(app)
         compose.setContent { AppTheme(theme) { AppRoot(vm = vm) } }
+        compose.waitForIdle()
+    }
+
+    /** A row scrolled to the very bottom sits under the tab bar, where a tap would hit a tab. Nudge the list up first. */
+    private fun liftOffTheTabBar() {
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = height * 0.6f, endY = height * 0.3f) }
         compose.waitForIdle()
     }
 
@@ -150,10 +159,12 @@ class TodayUiTest {
         // The tray sits lower after the lesson has passed (the lesson card asks a question), so scroll to it.
         compose.waitForIdle()
         scrollTo("to mark")
+        liftOffTheTabBar()
         compose.onNodeWithText("to mark", substring = true).performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/screenshots/today-tray.png")
         scrollTo("Run")
+        liftOffTheTabBar()
         compose.onAllNodesWithText("🏃  Run")[0].performClick()
         compose.waitForIdle()
         captureScreenRoboImage("build/screenshots/status-sheet.png")
