@@ -160,7 +160,9 @@ class TodayUiTest {
         compose.waitForIdle()
         scrollTo("to mark")
         liftOffTheTabBar()
-        compose.onNodeWithText("to mark", substring = true).performClick()
+        // Lifting can push a tray near the top out of the list, and on some days more than one line says "to mark".
+        if (compose.onAllNodesWithText("to mark", substring = true).fetchSemanticsNodes().isEmpty()) scrollTo("to mark")
+        compose.onAllNodesWithText("to mark", substring = true)[0].performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/screenshots/today-tray.png")
         scrollTo("Run")
