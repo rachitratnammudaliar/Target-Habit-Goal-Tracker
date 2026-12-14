@@ -2,7 +2,9 @@ package com.rachitratnammudaliar.target.data
 
 import android.content.Context
 import com.rachitratnammudaliar.target.domain.Exams
+import com.rachitratnammudaliar.target.domain.Metas
 import com.rachitratnammudaliar.target.domain.Slip
+import com.rachitratnammudaliar.target.domain.TargetMeta
 import com.rachitratnammudaliar.target.domain.Slips
 import com.rachitratnammudaliar.target.domain.Modes
 import com.rachitratnammudaliar.target.domain.NotifySettings
@@ -134,6 +136,20 @@ class Prefs private constructor(context: Context) {
         _examFreezesWork.value = on
     }
 
+    private val _metas = MutableStateFlow(Metas.decode(sp.getString("targetMeta", "").orEmpty()))
+    /** Which area and group each target belongs to (Target 3.0). */
+    val metas: StateFlow<Map<Long, TargetMeta>> = _metas.asStateFlow()
+
+    fun setMetas(map: Map<Long, TargetMeta>) {
+        sp.edit().putString("targetMeta", Metas.encode(map)).apply()
+        _metas.value = map
+    }
+
+    /** The Focus tab opens first. Off only in tests, so they keep opening on Today. */
+    var focusHome: Boolean
+        get() = sp.getBoolean("focusHome", true)
+        set(v) { sp.edit().putBoolean("focusHome", v).apply() }
+
     /** The quiet ongoing notification with today's progress. */
     var capsuleOn: Boolean
         get() = sp.getBoolean("capsuleOn", true)
@@ -196,7 +212,7 @@ class Prefs private constructor(context: Context) {
         /** Tests only: start again from what's saved, with 2.0's rules beginning on [rulesFrom]. */
         @androidx.annotation.VisibleForTesting
         fun resetForTests(context: Context, rulesFrom: LocalDate) {
-            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).commit()
+            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).putBoolean("focusHome", false).commit()
             instance = null
         }
     }

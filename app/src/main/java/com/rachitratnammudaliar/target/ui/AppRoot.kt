@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FloatingActionButton
@@ -46,6 +47,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 enum class Tab(val label: String, val icon: ImageVector) {
+    FOCUS("Focus", Icons.Filled.Home),
     TODAY("Today", Icons.Filled.CheckCircle),
     WEEK("Week", Icons.Filled.DateRange),
     COURSES("Scores", Icons.Filled.List),
@@ -57,10 +59,10 @@ enum class Tab(val label: String, val icon: ImageVector) {
 fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
     val tabNames = Tab.entries.map { it.name.lowercase() }
     var route by rememberSaveable { mutableStateOf(if (startScreen in tabNames) "tabs" else startScreen) }
-    var tab by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY) }
+    var tab by rememberSaveable { mutableStateOf(initialTab(startScreen, vm.prefs.focusHome)) }
     // A notification asked for a screen while the app was open.
     androidx.compose.runtime.LaunchedEffect(startScreen) {
-        if (startScreen in tabNames) { tab = Tab.valueOf(startScreen.uppercase()); route = "tabs" } else if (startScreen != "today") route = startScreen
+        if (startScreen in tabNames) { tab = initialTab(startScreen, vm.prefs.focusHome); route = "tabs" } else if (startScreen != "today") route = startScreen
     }
     var today by remember { mutableStateOf(LocalDate.now()) }
     var now by remember { mutableStateOf(java.time.LocalTime.now()) }
@@ -132,6 +134,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
             Tabs(tab, onTab = { tab = it }, onAdd = { adding = true }) { padding, snackbar ->
                 if (s == null) return@Tabs
                 when (tab) {
+                    Tab.FOCUS -> FocusScreen(vm, s, today, snackbar, padding)
                     Tab.TODAY -> TodayScreen(
                         vm, s, today, healthNote, snackbar,
                         lessonCard = { val vac by vm.modes.collectAsStateWithLifecycle(); if (!vac.onVacation(today)) LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
@@ -162,6 +165,10 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
         vm.saveCourse(c) { route = "course:$it" }
     })
 }
+
+/** Which tab to open first: Focus for the usual start (and the notifications that open Today), unless it is switched off. */
+fun initialTab(startScreen: String, focusHome: Boolean): Tab =
+    if (startScreen == "today" && focusHome) Tab.FOCUS else Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY
 
 /** What to say when fitness targets can't fill themselves; null when Samsung Health is connected. */
 fun healthFallback(status: Health.Status, connected: Boolean): String? = when {

@@ -251,6 +251,34 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
 
     val modes: StateFlow<Modes> = prefs.modes
 
+    // --- Target 3.0: areas and groups ---
+    val metas: StateFlow<Map<Long, com.rachitratnammudaliar.target.domain.TargetMeta>> = prefs.metas
+
+    /** Adds the agreed starting targets, each with its area and group, once. Nothing is added if they exist already. */
+    fun seedDefaults(onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            if (prefs.metas.value.isNotEmpty()) return@launch
+            val today = LocalDate.now().toEpochDay()
+            val base = dao.maxSort()
+            val map = mutableMapOf<Long, com.rachitratnammudaliar.target.domain.TargetMeta>()
+            db.withTransaction {
+                com.rachitratnammudaliar.target.domain.DefaultTargets.all.forEachIndexed { i, s ->
+                    val id = dao.insert(
+                        Habit(
+                            name = s.name, emoji = s.emoji, kind = s.kind.name, goalValue = s.goalValue, minValue = s.minValue,
+                            timeMinutes = s.timeMinutes, unit = s.unit, days = s.days, health = s.health.name, step = s.step,
+                            startDay = today, sortOrder = base + 1 + i, timed = s.kind == Kind.BY_TIME,
+                        ),
+                    )
+                    map[id] = com.rachitratnammudaliar.target.domain.TargetMeta(s.area, s.group)
+                }
+            }
+            prefs.setMetas(map)
+            replan()
+            onDone()
+        }
+    }
+
     // --- Target 3.0: Hold the line ---
     val slips: StateFlow<List<com.rachitratnammudaliar.target.domain.Slip>> = prefs.slips
     val examFreezesWork: StateFlow<Boolean> = prefs.examFreezesWork
