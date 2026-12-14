@@ -20,7 +20,7 @@ Download from **[Releases](../../releases/latest)**. Target isn't in an app stor
 | Device | File | Requires |
 |---|---|---|
 | Android | `Target-x.y.z-Android.apk` | Android 8.0+ |
-| iPhone, iPad | `Target-1.2.0-iOS.ipa` from [release 1.2.0](../../releases/tag/v1.2.0) | iOS 16+, installed with a sideloading tool. 2.0 isn't on iPhone yet |
+| iPhone, iPad | `Target-1.2.0-iOS.ipa` from [release 1.2.0](../../releases/tag/v1.2.0) | iOS 16+, installed with a sideloading tool. Versions after 1.2.0 aren't on iPhone yet |
 
 <details>
 <summary><b>Android</b></summary>
