@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.1
+
+Android only.
+
+- Next up and the home screen capsule now follow the day: wake up, then Prayer and the rest of Faith, then Body, Study, Career and People, and bed last
+- Area cards on Focus are always open, so every target is visible
+
 ## 3.1.0
 
 Android only. The new layout from the design.

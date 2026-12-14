@@ -71,3 +71,21 @@ object DefaultTargets {
 data class AreaCount(val done: Int, val due: Int) {
     val fraction: Float get() = if (due == 0) 0f else done.toFloat() / due
 }
+
+/**
+ * The order a day is meant to run in: wake up first, then Faith, Body, Study, Career and People, and the
+ * time target for bed last. Used for "Next up" and for the home screen capsule.
+ */
+object DaySequence {
+    private val areaOrder = listOf(Area.FAITH, Area.BODY, Area.STUDY, Area.CAREER, Area.PEOPLE)
+    private const val WAKE = 0
+    private const val MIDDLE = 1
+    private const val BED = 2
+
+    /** Smaller comes first. [timed] is a time-of-day target and [timeMinutes] is its time. */
+    fun rank(timed: Boolean, timeMinutes: Int, area: Area?): Int {
+        val slot = if (timed) (if (timeMinutes >= 18 * 60) BED else WAKE) else MIDDLE
+        val inArea = areaOrder.indexOf(area).let { if (it < 0) areaOrder.size else it }
+        return slot * 1000 + (if (slot == MIDDLE) inArea * 10 else timeMinutes / 10)
+    }
+}

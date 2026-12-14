@@ -55,6 +55,7 @@ import com.rachitratnammudaliar.target.domain.Event
 import com.rachitratnammudaliar.target.domain.EventKind
 import com.rachitratnammudaliar.target.domain.Goals
 import com.rachitratnammudaliar.target.domain.Kind
+import com.rachitratnammudaliar.target.domain.DaySequence
 import com.rachitratnammudaliar.target.domain.Status
 import com.rachitratnammudaliar.target.notify.Alarms
 import com.rachitratnammudaliar.target.notify.Notifier
@@ -111,7 +112,9 @@ class TargetWidget : GlanceAppWidget() {
             val dao = AppDatabase.get(context).dao()
             val state = TargetState(dao.targets(), dao.logs(), Prefs.get(context).rulesFrom)
             val today = LocalDate.now()
-            val tiles = state.dueOn(today, today).map { t ->
+            val metas = Prefs.get(context).metas.value
+            val ordered = state.dueOn(today, today).sortedBy { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area) }
+            val tiles = ordered.map { t ->
                 val s = state.dayState(t, today, today)
                 val kind = t.kindValue()
                 val line = when {
