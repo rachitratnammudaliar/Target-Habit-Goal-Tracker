@@ -62,6 +62,10 @@ class TodayUiTest {
         compose.waitForIdle()
     }
 
+    private fun selectedTabs(): String = listOf("Focus", "Today", "Week", "Scores").joinToString { n ->
+        n + "=" + compose.onAllNodesWithText(n).fetchSemanticsNodes().map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) }
+    }
+
     private fun gym(start: LocalDate = today) = runBlocking {
         db.dao().insert(Habit(name = "Gym", emoji = "🏋️", kind = Kind.CHECK.name, days = Days.ALL, startDay = start.toEpochDay()))
     }
@@ -150,11 +154,15 @@ class TodayUiTest {
         show(ThemeMode.DARK)
         // The tray sits lower after the lesson has passed (the lesson card asks a question), so scroll to it.
         compose.waitForIdle()
+        println("DEBUG-A " + selectedTabs())
         scrollTo("to mark")
+        println("DEBUG-B " + selectedTabs() + " tray at " + compose.onAllNodesWithText("to mark", substring = true).fetchSemanticsNodes().map { it.boundsInRoot })
         compose.onNodeWithText("to mark", substring = true).performClick()
         compose.waitForIdle()
+        println("DEBUG-C " + selectedTabs())
         compose.onRoot().captureRoboImage("build/screenshots/today-tray.png")
         scrollTo("Run")
+        println("DEBUG-D " + selectedTabs())
         try { compose.onAllNodesWithText("🏃  Run")[0].performClick() } catch (e: AssertionError) {
             println("DEBUG-TREE " + compose.onRoot().printToString(maxDepth = 40)); throw e
         }
