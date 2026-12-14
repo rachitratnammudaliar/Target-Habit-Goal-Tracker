@@ -55,6 +55,7 @@ import com.rachitratnammudaliar.target.data.kindValue
 import com.rachitratnammudaliar.target.domain.Area
 import com.rachitratnammudaliar.target.domain.AreaCount
 import com.rachitratnammudaliar.target.domain.Exams
+import com.rachitratnammudaliar.target.domain.DaySequence
 import com.rachitratnammudaliar.target.domain.DailyRules
 import com.rachitratnammudaliar.target.domain.Freeze
 import com.rachitratnammudaliar.target.domain.HoldRules
@@ -80,7 +81,6 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     val freezeWork by vm.examFreezesWork.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showAll by rememberSaveable { mutableStateOf(false) }
-    var toggled by rememberSaveable { mutableStateOf(setOf<String>()) }
 
     val due = state.dueOn(today, today).filter { it.id in metas }
     val careerFrozen = Freeze.career(modes, freezeWork)
@@ -89,9 +89,8 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     val done = counted.count { state.dayState(it, today, today).status == Status.DONE }
     val nextExam = if (modes.examMode) Exams.upcoming(modes.exams, today).firstOrNull() else null
     val open = counted.filter { state.dayState(it, today, today).status.let { s -> s != Status.DONE && s != Status.SKIPPED } }
-    val next = open.minByOrNull { if (it.kindValue() == Kind.BY_TIME) it.timeMinutes else 24 * 60 }
+    val next = open.minByOrNull { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area) }
     val areas = Area.entries.filter { it != Area.HOLD }
-    val firstOpenArea = areas.firstOrNull { a -> open.any { metas[it.id]?.area == a } }
 
     fun tap(h: Habit) {
         vm.tapCircle(h, today, today) { r ->
@@ -188,11 +187,9 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
         items(areas, key = { it.name }) { area ->
             val inArea = due.filter { metas[it.id]?.area == area }
             if (inArea.isNotEmpty()) {
-                val defaultOpen = showAll || area == firstOpenArea
-                val isOpen = (area.name in toggled) != defaultOpen
+                val isOpen = true
                 AreaCard(
                     area, inArea, metas, state, today, careerFrozen && area == Area.CAREER, isOpen,
-                    onToggle = { toggled = if (area.name in toggled) toggled - area.name else toggled + area.name },
                     onTap = ::tap,
                 )
             }
@@ -223,7 +220,6 @@ private fun AreaCard(
     today: LocalDate,
     frozen: Boolean,
     open: Boolean,
-    onToggle: () -> Unit,
     onTap: (Habit) -> Unit,
 ) {
     val t = LocalTokens.current
@@ -234,7 +230,6 @@ private fun AreaCard(
         Column(Modifier.fillMaxWidth().alpha(if (frozen) 0.6f else 1f)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                    .clickable(role = Role.Button, onClickLabel = if (open) "Close ${area.label}" else "Open ${area.label}", onClick = onToggle)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -245,7 +240,6 @@ private fun AreaCard(
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = t.muted)
                 }
                 Text(if (frozen) "Frozen" else "${count.done} of ${count.due}", style = MaterialTheme.typography.labelLarge, color = if (frozen) t.muted else tint)
-                Text(if (open) "⌄" else "›", style = MaterialTheme.typography.titleLarge, color = t.muted)
             }
             if (open) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 targets.groupBy { metas[it.id]?.group.orEmpty() }.forEach { (group, rows) ->
