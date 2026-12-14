@@ -71,6 +71,13 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/Target-${{ needs.version.outputs.name }}-Android.apk"
 
+      - name: Keep the test report when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: app/build/test-results/testDebugUnitTest/*.xml
+
       - name: Check there is no internet permission
         run: |
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
