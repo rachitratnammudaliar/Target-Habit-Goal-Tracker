@@ -63,6 +63,8 @@ class NotifyTest {
 
     @Test
     fun rescheduleSetsTheNextAlarm() = runBlocking {
+        // This test is about the lesson alarm, so the 23:00 check-in alarm is switched off here.
+        Prefs.get(app).holdCheckinOn = false
         db.academic().insert(Lesson(title = "Programming", weekday = LocalDate.now().dayOfWeek.value, startMinutes = 23 * 60 + 59, endMinutes = 23 * 60 + 59))
         Alarms.reschedule(app)
         val am = shadowOf(app.getSystemService(AlarmManager::class.java))
@@ -70,6 +72,20 @@ class NotifyTest {
         assertNotNull(next)
         assertTrue(next!!.triggerAtTime > System.currentTimeMillis())
         assertEquals(next.triggerAtTime, Prefs.get(app).nextAlarm)
+    }
+
+    @Test
+    fun holdCheckinIsSetForTwentyThreeOnAWeekday() {
+        HoldCheckin.schedule(app)
+        val next = shadowOf(app.getSystemService(AlarmManager::class.java)).nextScheduledAlarm
+        assertNotNull(next)
+        val at = Instant.ofEpochMilli(next!!.triggerAtTime).atZone(ZoneId.systemDefault())
+        assertEquals(23 * 60, at.hour * 60 + at.minute)
+        assertTrue(com.rachitratnammudaliar.target.domain.HoldRules.asksCheckin(at.toLocalDate()))
+        // Switched off: no alarm.
+        Prefs.get(app).holdCheckinOn = false
+        HoldCheckin.schedule(app)
+        assertNull(shadowOf(app.getSystemService(AlarmManager::class.java)).nextScheduledAlarm)
     }
 
     private fun send(action: String, e: Event) {
