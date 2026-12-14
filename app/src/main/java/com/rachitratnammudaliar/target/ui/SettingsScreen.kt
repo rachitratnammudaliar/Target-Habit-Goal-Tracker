@@ -173,7 +173,7 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
             OutlinedButton(onClick = onTimetable, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Timetable and lesson prompts") }
             OutlinedButton(onClick = onModes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Exam prep, vacation and push mode") }
             var capsuleOn by remember { mutableStateOf(vm.prefs.capsuleOn) }
-            SwitchRow("Capsule notification", "A quiet line that stays: targets done today, and the next exam or open target", capsuleOn) {
+            SwitchRow("Capsule notification", "Off by default. A quiet line that stays: targets done today, and the next exam or open target", capsuleOn) {
                 capsuleOn = it; vm.prefs.capsuleOn = it; com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
             }
             var holdCheckin by remember { mutableStateOf(vm.prefs.holdCheckinOn) }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.1
+
+Android only.
+
+- The capsule notification is now off by default, so nothing stays in your notification shade. The old one goes away when you open the app. You can turn it back on in Settings
+
 ## 3.0.0
 
 Android only. Target 3.0.

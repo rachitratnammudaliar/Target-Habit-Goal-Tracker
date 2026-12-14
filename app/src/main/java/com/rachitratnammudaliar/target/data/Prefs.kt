@@ -152,7 +152,7 @@ class Prefs private constructor(context: Context) {
 
     /** The quiet ongoing notification with today's progress. */
     var capsuleOn: Boolean
-        get() = sp.getBoolean("capsuleOn", true)
+        get() = sp.getBoolean("capsuleOn", false)
         set(v) { sp.edit().putBoolean("capsuleOn", v).apply() }
 
     /** The 23:00 weekday check-in for Hold the line. */
