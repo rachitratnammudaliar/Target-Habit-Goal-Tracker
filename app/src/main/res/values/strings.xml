@@ -3,5 +3,7 @@
     <string name="widget_label">Target: today</string>
     <string name="widget_description">Today\'s targets with a circle to tap when done.</string>
     <string name="capsule_widget_label">Target: capsule</string>
+    <string name="routine_widget_label">Target: routine</string>
+    <string name="routine_widget_description">What to do now in your day, with Done, Skip and the study timer.</string>
     <string name="capsule_widget_description">A small capsule: targets done today and what is next.</string>
 </resources>

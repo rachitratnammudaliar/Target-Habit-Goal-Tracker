@@ -165,6 +165,9 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
             }
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            RoutineSettings(vm)
+
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Reminders")
             val reliable = remember { ReliabilityState.read(context) }
             OutlinedButton(onClick = onReliability, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -190,7 +193,7 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
                 "Quiet hours",
                 if (n.quietStart >= 0) "No notifications from ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)} to ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}" else "Off",
                 n.quietStart >= 0,
-            ) { on -> setN(if (on) n.copy(quietStart = 22 * 60 + 30, quietEnd = 7 * 60) else n.copy(quietStart = -1)) }
+            ) { on -> setN(if (on) n.copy(quietStart = 23 * 60 + 30, quietEnd = 7 * 60) else n.copy(quietStart = -1)) }
             if (n.quietStart >= 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickTime(context, n.quietStart) { m -> setN(n.copy(quietStart = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("From ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)}") }
                 OutlinedButton(onClick = { pickTime(context, n.quietEnd) { m -> setN(n.copy(quietEnd = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("To ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}") }

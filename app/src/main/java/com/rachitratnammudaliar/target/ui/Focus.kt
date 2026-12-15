@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -132,6 +133,39 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                     Text(if (counted.isEmpty()) "Nothing due" else "$done of ${counted.size}", style = MaterialTheme.typography.labelLarge, color = t.muted)
                 }
             }
+        }
+        item(key = "battery") {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            var hidden by rememberSaveable { mutableStateOf(false) }
+            val pm = context.getSystemService(android.os.PowerManager::class.java)
+            val restricted = remember { pm?.isIgnoringBatteryOptimizations(context.packageName) == false }
+            if (restricted && !hidden) Card {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Keep Target running", style = MaterialTheme.typography.titleMedium, color = t.ink)
+                    Text(
+                        "Samsung puts apps to sleep, which stops the routine widget, wake-up detection and the night check. Set Target's battery use to Unrestricted.",
+                        style = MaterialTheme.typography.bodyMedium, color = t.muted,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}")),
+                                )
+                            }
+                        }) { Text("Open app settings") }
+                        TextButton(onClick = { hidden = true }) { Text("Not now") }
+                    }
+                }
+            }
+        }
+        item(key = "night") {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val hour = java.time.LocalTime.now().hour
+            if (hour >= 21 || hour < 4) OutlinedButton(
+                onClick = { context.startActivity(android.content.Intent(context, com.rachitratnammudaliar.target.routine.NightCheckActivity::class.java)) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text("🌙 Night check") }
         }
         if (nextExam != null) item(key = "exam") {
             val left = Exams.daysLeft(nextExam, today)

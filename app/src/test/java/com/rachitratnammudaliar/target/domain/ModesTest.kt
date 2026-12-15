@@ -50,7 +50,7 @@ class ModesTest {
 
     @Test fun nagsStartLateStayOutOfQuietHoursAndRollToTomorrow() {
         val m = Modes(pushOn = true, pushMust = setOf(1L), pushFromMinutes = 17 * 60, pushEveryMinutes = 30)
-        val n = NotifySettings()
+        val n = NotifySettings(quietStart = 22 * 60 + 30)
         assertEquals(today to 17 * 60, PushRules.next(today, 16 * 60, m, n))
         assertEquals(today to 18 * 60 + 30, PushRules.next(today, 18 * 60, m, n))
         assertEquals(today to 22 * 60 + 20, PushRules.next(today, 21 * 60 + 50, m, n))
