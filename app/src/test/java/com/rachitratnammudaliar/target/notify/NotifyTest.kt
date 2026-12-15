@@ -67,11 +67,11 @@ class NotifyTest {
         Prefs.get(app).holdCheckinOn = false
         db.academic().insert(Lesson(title = "Programming", weekday = LocalDate.now().dayOfWeek.value, startMinutes = 23 * 60 + 59, endMinutes = 23 * 60 + 59))
         Alarms.reschedule(app)
+        // The routine's own clock (3.2) sets an alarm too, so look for the main one among them.
         val am = shadowOf(app.getSystemService(AlarmManager::class.java))
-        val next = am.nextScheduledAlarm
-        assertNotNull(next)
-        assertTrue(next!!.triggerAtTime > System.currentTimeMillis())
-        assertEquals(next.triggerAtTime, Prefs.get(app).nextAlarm)
+        val saved = Prefs.get(app).nextAlarm
+        assertTrue(saved > System.currentTimeMillis())
+        assertTrue(am.scheduledAlarms.any { it.triggerAtTime == saved })
     }
 
     @Test

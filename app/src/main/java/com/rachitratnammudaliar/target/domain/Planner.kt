@@ -32,7 +32,7 @@ data class NotifySettings(
     val backupOn: Boolean = true,
     val backupMinutes: Int = 19 * 60,
     /** Quiet hours from [quietStart] to [quietEnd] (may cross midnight); -1 = off. */
-    val quietStart: Int = 22 * 60 + 30,
+    val quietStart: Int = 23 * 60 + 30,
     val quietEnd: Int = 7 * 60,
     /** At most this many notifications a day. */
     val dailyCap: Int = 10,

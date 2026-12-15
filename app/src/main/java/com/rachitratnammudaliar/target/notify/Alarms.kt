@@ -66,6 +66,7 @@ object Alarms {
         val prefs = Prefs.get(context)
         PushAlarm.schedule(context)
         HoldCheckin.schedule(context)
+        runCatching { com.rachitratnammudaliar.target.routine.RoutineTick.schedule(context) }
         runCatching { Capsule.refresh(context) }
         val now = Instant.now()
         if (prefs.handledUntil == 0L || prefs.handledUntil > now.toEpochMilli() + 60_000) prefs.handledUntil = now.toEpochMilli()

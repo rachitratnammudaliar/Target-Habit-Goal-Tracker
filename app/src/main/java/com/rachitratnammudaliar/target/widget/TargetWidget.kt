@@ -104,6 +104,7 @@ class TargetWidget : GlanceAppWidget() {
             CoroutineScope(Dispatchers.Default).launch {
                 TargetWidget().updateAll(app)
                 CapsuleWidget().updateAll(app)
+                runCatching { RoutineWidget().updateAll(app) }
                 runCatching { com.rachitratnammudaliar.target.notify.Capsule.refresh(app) }
             }
         }

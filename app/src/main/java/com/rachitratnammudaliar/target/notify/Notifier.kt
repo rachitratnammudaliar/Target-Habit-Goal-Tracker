@@ -39,6 +39,7 @@ object Notifier {
     const val PUSH = "push"
     const val HOLD = "hold"
     const val CAPSULE = "capsule"
+    const val ROUTINE = "routine"
 
     fun channels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -54,6 +55,7 @@ object Notifier {
             NotificationChannel(PUSH, "Push mode: must-do targets", NotificationManager.IMPORTANCE_HIGH),
             NotificationChannel(HOLD, "Hold the line check-in", NotificationManager.IMPORTANCE_HIGH),
             NotificationChannel(CAPSULE, "Capsule: today at a glance", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(ROUTINE, "Routine: night check and questions", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach { nm.createNotificationChannel(it) }
     }
 

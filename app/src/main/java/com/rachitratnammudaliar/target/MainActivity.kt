@@ -47,6 +47,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Coming back: catch a wake-up from the phone's use straight away, and redraw the routine. */
+    override fun onResume() {
+        super.onResume()
+        com.rachitratnammudaliar.target.routine.RoutineTick.checkAsync(applicationContext)
+    }
+
     /** Leaving the app: put what changed on the home screen widget. */
     override fun onStop() {
         super.onStop()

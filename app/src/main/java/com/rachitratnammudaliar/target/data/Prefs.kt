@@ -36,7 +36,7 @@ class Prefs private constructor(context: Context) {
         summaryMinutes = sp.getInt("summaryMinutes", 21 * 60),
         deadlinesOn = sp.getBoolean("deadlinesOn", true),
         backupOn = sp.getBoolean("backupOn", true),
-        quietStart = sp.getInt("quietStart", 22 * 60 + 30),
+        quietStart = sp.getInt("quietStart", 23 * 60 + 30),
         quietEnd = sp.getInt("quietEnd", 7 * 60),
         dailyCap = sp.getInt("dailyCap", 10),
     )
@@ -169,6 +169,57 @@ class Prefs private constructor(context: Context) {
     var pushRestWeek: Long
         get() = sp.getLong("pushRestWeek", 0L)
         set(v) { sp.edit().putLong("pushRestWeek", v).apply() }
+
+    private val _routine = MutableStateFlow(com.rachitratnammudaliar.target.domain.RoutineConfigs.decode(sp.getString("routine", "").orEmpty()))
+    /** The daily routine behind the home screen widget and the night check (Target 3.2). */
+    val routine: StateFlow<com.rachitratnammudaliar.target.domain.RoutineConfig> = _routine.asStateFlow()
+
+    fun setRoutine(c: com.rachitratnammudaliar.target.domain.RoutineConfig) {
+        sp.edit().putString("routine", com.rachitratnammudaliar.target.domain.RoutineConfigs.encode(c)).apply()
+        _routine.value = c
+    }
+
+    /** Routine steps skipped today from the widget, as "epochDay|STEP,STEP|classId,classId". Older days are forgotten. */
+    fun skipped(day: LocalDate): Pair<Set<com.rachitratnammudaliar.target.domain.Step>, Set<Long>> {
+        val p = sp.getString("routineSkips", "").orEmpty().split('|')
+        if (p.size < 3 || p[0].toLongOrNull() != day.toEpochDay()) return emptySet<com.rachitratnammudaliar.target.domain.Step>() to emptySet()
+        val steps = p[1].split(',').mapNotNull { n -> com.rachitratnammudaliar.target.domain.Step.entries.firstOrNull { it.name == n } }.toSet()
+        return steps to p[2].split(',').mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    fun skip(day: LocalDate, step: com.rachitratnammudaliar.target.domain.Step, classId: Long?) {
+        val (steps, classes) = skipped(day)
+        val s = if (classId != null) steps else steps + step
+        val c = if (classId != null) classes + classId else classes
+        sp.edit().putString("routineSkips", "${day.toEpochDay()}|${s.joinToString(",") { it.name }}|${c.joinToString(",")}").apply()
+    }
+
+    /** The widget's study timer started at this instant (millis); 0 = not running. */
+    var studyTimerStart: Long
+        get() = sp.getLong("studyTimerStart", 0L)
+        set(v) { sp.edit().putLong("studyTimerStart", v).apply() }
+
+    /** One-time questions: the day or week they were last asked (epoch day), and exams already asked about. */
+    var askedSelfStudyDay: Long
+        get() = sp.getLong("askedSelfStudy", 0L)
+        set(v) { sp.edit().putLong("askedSelfStudy", v).apply() }
+    var askedTimetableDay: Long
+        get() = sp.getLong("askedTimetable", 0L)
+        set(v) { sp.edit().putLong("askedTimetable", v).apply() }
+    var askedExams: Set<String>
+        get() = sp.getString("askedExams", "").orEmpty().lines().filter { it.isNotBlank() }.toSet()
+        set(v) { sp.edit().putString("askedExams", v.joinToString("\n")).apply() }
+    /** The day the night check notification was shown, and the morning bedtime was checked. */
+    var nightCheckShownDay: Long
+        get() = sp.getLong("nightCheckShown", 0L)
+        set(v) { sp.edit().putLong("nightCheckShown", v).apply() }
+    var sleepCheckedDay: Long
+        get() = sp.getLong("sleepChecked", 0L)
+        set(v) { sp.edit().putLong("sleepChecked", v).apply() }
+    /** The battery question on Focus was answered or dismissed. */
+    var batteryAsked: Boolean
+        get() = sp.getBoolean("batteryAsked", false)
+        set(v) { sp.edit().putBoolean("batteryAsked", v).apply() }
 
     var askedNotifications: Boolean
         get() = sp.getBoolean("askedNotifications", false)

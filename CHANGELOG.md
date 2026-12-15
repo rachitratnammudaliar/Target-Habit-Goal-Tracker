@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.0
+
+Android only. Your daily routine, and much less tapping.
+
+- **Routine widget** (new, about 2×2): shows the one thing to do now, with Done and Skip. Wake up, pray and read the Bible, your class with time and room, notes review after lessons, study in the gaps, gym and family in the evening, night prayer, then bed. Classes keep their real times; a late start just moves the rest along
+- **Study timer on the widget:** ▶ to start, ■ to stop. The time goes into today's self-study target, and the widget shows "1h 20 / 4h"
+- **Wake-up ticks itself** from the first time you unlock your phone after 07:00 (needs Usage Access). Fix it with At… if it's wrong
+- **Bedtime ticks itself** the next morning: phone use after 23:30 adding up to more than 5 minutes makes it late; a quick look doesn't
+- **Night check at 23:00:** one card per target or lesson you haven't answered. Swipe right Done, left Missed, up Partly, and fix the hours studied on the card. The widget turns into the night check too
+- **Self-study days:** on a weekday with no lessons, a notification offers to start the study timer
+- **Sunday timetable check** at 18:00, so changed class times don't break the widget
+- **Exam prep asks first:** within a week of an exam, Target asks before switching to exam prep
+- **Routine settings:** switch steps on or off for weekdays and weekends, gym or family first, the evening, night prayer and night check times, and study goals for lesson days, free days, weekends, vacation and exam prep
+- Focus asks you to set battery use to Unrestricted when Samsung could put Target to sleep, and has a Night check button in the evening
+- Quiet hours now start at 23:30 by default
+
 ## 3.1.2
 
 Android only.
