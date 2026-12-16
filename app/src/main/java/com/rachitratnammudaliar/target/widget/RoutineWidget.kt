@@ -66,6 +66,7 @@ internal data class RoutineView(
     val studyLine: String,
     val studyRunning: Boolean,
     val wakeTargetId: Long? = null,
+    val showSkip: Boolean = true,
 )
 
 internal fun RoutineSnapshot.view(): RoutineView {
@@ -87,7 +88,7 @@ class RoutineWidget : GlanceAppWidget() {
             RoutineView("Target", "Open the app to set up your routine", "", null, null, false, "", false)
         }
         val look = com.rachitratnammudaliar.target.data.Prefs.get(context).widgetLook.value
-        val shown = if (look.showCount) view else view.copy(progress = "")
+        val shown = (if (look.showCount) view else view.copy(progress = "")).copy(showSkip = look.showSkip)
         provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { RoutineContent(shown) } }
     }
 }
@@ -113,7 +114,13 @@ private fun RoutineContent(v: RoutineView) {
     val openNight = actionStartActivity(Intent(context, NightCheckActivity::class.java))
     val params = actionParametersOf(StepKey to (v.step?.name ?: ""), ClassKey to (v.classId ?: -1L))
     val done = actionRunCallback<RoutineDoneAction>(params)
-    val skip = actionRunCallback<RoutineSkipAction>(params)
+    val skip = actionStartActivity(
+        Intent(context, SkipActivity::class.java)
+            .putExtra(SkipActivity.STEP, v.step?.name)
+            .putExtra(SkipActivity.CLASS_ID, v.classId ?: -1L)
+            .putExtra(SkipActivity.TITLE, v.title)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+    )
     val study = actionRunCallback<RoutineStudyAction>()
     Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(16.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(if (v.night) openNight else openApp)) {
@@ -129,8 +136,10 @@ private fun RoutineContent(v: RoutineView) {
                 v.night -> Pill("Start", openNight, filled = true)
                 v.step == Step.STUDY -> {
                     Pill(if (v.studyRunning) "■ Stop" else "▶ Start", study, filled = true)
-                    Spacer(GlanceModifier.width(6.dp))
-                    Pill("⏭", skip, filled = false)
+                    if (v.showSkip) {
+                        Spacer(GlanceModifier.width(6.dp))
+                        Pill("⏭", skip, filled = false)
+                    }
                 }
                 v.step == Step.WAKE -> {
                     Pill("✓ Done", done, filled = true)
@@ -142,8 +151,10 @@ private fun RoutineContent(v: RoutineView) {
                 v.step == Step.SLEEP -> Unit
                 v.step != null -> {
                     Pill("✓ Done", done, filled = true)
-                    Spacer(GlanceModifier.width(6.dp))
-                    Pill("⏭", skip, filled = false)
+                    if (v.showSkip) {
+                        Spacer(GlanceModifier.width(6.dp))
+                        Pill("⏭", skip, filled = false)
+                    }
                 }
             }
         }

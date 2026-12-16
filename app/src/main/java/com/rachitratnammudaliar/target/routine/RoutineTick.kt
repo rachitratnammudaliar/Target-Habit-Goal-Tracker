@@ -75,6 +75,8 @@ object RoutineTick {
         if (nowMin < cfg.wakeAfter) candidates += Planner.instant(today, cfg.wakeAfter, zone)
         if (nowMin < 9 * 60) candidates += Planner.instant(today, 9 * 60, zone)
         if (nowMin < 18 * 60) candidates += Planner.instant(today, 18 * 60, zone)
+        // A step put off with "Later" comes back on time.
+        Prefs.get(context).snoozed(snap.input.day).values.filter { it > System.currentTimeMillis() }.minOrNull()?.let { candidates += Instant.ofEpochMilli(it + 1000) }
         // Keep the widget fresh in the day (the study timer, a wake-up not seen yet).
         if (nowMin in cfg.wakeAfter until cfg.nightCheckAt) candidates += Instant.now().plusSeconds(30 * 60)
         val at = candidates.filter { it.isAfter(Instant.now()) }.minOrNull()?.toEpochMilli() ?: return

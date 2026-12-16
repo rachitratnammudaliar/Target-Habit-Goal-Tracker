@@ -84,6 +84,14 @@ fun WidgetLookSettings(vm: TargetViewModel) {
         Switch(checked = w.showCount, onCheckedChange = { save(w.copy(showCount = it)) })
     }
 
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Routine widget: Skip button", style = MaterialTheme.typography.bodyMedium)
+            Text("⏭ asks why: later, skip for now, or rest day", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = w.showSkip, onCheckedChange = { save(w.copy(showSkip = it)) })
+    }
+
     Text("Capsule widget: top line", style = MaterialTheme.typography.bodyMedium)
     ChipRow(CapsuleLine.entries.filter { it != CapsuleLine.NONE }, w.capsuleTop, { it.label }, { save(w.copy(capsuleTop = it)) })
     Text("Capsule widget: bottom line", style = MaterialTheme.typography.bodyMedium)

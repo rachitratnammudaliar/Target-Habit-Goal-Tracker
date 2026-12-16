@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.4.0
+
+Android only.
+
+- **Skip with a reason:** the routine widget's ⏭ asks why. Later (it comes back in an hour), Skip for now (the night check asks about it), or Rest day / not needed today (it doesn't count against your day). For a lesson: Skipped lesson
+- **Hide ⏭:** a switch in Settings → Widgets
+- Every release is now checked on an Android emulator first: the widgets are placed on a test home screen and tapped through, and the night check is opened, with a screenshot of each step
+
 ## 3.3.0
 
 Android only. Make Target yours.
