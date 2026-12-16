@@ -100,7 +100,7 @@ class RoutineWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 private fun Pill(label: String, action: Action, filled: Boolean, modifier: GlanceModifier = GlanceModifier) {
     Box(
-        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 8.dp).clickable(action),
+        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 6.dp).clickable(action),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, maxLines = 1, style = TextStyle(color = if (filled) R_ON_ACCENT else R_INK, fontWeight = FontWeight.Medium, fontSize = 13.sp))
@@ -116,20 +116,19 @@ private fun RoutineContent(v: RoutineView) {
     val done = actionRunCallback<RoutineDoneAction>(params)
     val skip = actionStartActivity(
         Intent(context, SkipActivity::class.java)
+            // A different address per step, so Android never hands back the menu for an earlier step.
+            .setData(android.net.Uri.parse("target://skip/${v.step?.name}/${v.classId ?: 0}/${v.title.hashCode()}"))
             .putExtra(SkipActivity.STEP, v.step?.name)
             .putExtra(SkipActivity.CLASS_ID, v.classId ?: -1L)
             .putExtra(SkipActivity.TITLE, v.title)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
     )
     val study = actionRunCallback<RoutineStudyAction>()
-    Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(16.dp)) {
+    Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(12.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(if (v.night) openNight else openApp)) {
-            if (v.progress.isNotEmpty()) Text(v.progress + " done", style = TextStyle(color = R_MUTED, fontSize = 12.sp))
-            Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 20.sp))
-            if (v.detail.isNotEmpty()) {
-                Spacer(GlanceModifier.height(2.dp))
-                Text(v.detail, maxLines = 2, style = TextStyle(color = R_MUTED, fontSize = 13.sp))
-            }
+            if (v.progress.isNotEmpty()) Text(v.progress + " done", maxLines = 1, style = TextStyle(color = R_MUTED, fontSize = 11.sp))
+            Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 16.sp))
+            if (v.detail.isNotEmpty()) Text(v.detail, maxLines = 1, style = TextStyle(color = R_MUTED, fontSize = 12.sp))
         }
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             when {
@@ -159,8 +158,8 @@ private fun RoutineContent(v: RoutineView) {
             }
         }
         if (!v.night && v.step != Step.STUDY && v.studyLine.isNotEmpty()) {
-            Spacer(GlanceModifier.height(8.dp))
-            Row(GlanceModifier.fillMaxWidth().background(R_CARD).cornerRadius(14.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(GlanceModifier.height(6.dp))
+            Row(GlanceModifier.fillMaxWidth().background(R_CARD).cornerRadius(14.dp).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(v.studyLine, maxLines = 1, style = TextStyle(color = R_INK, fontSize = 12.sp), modifier = GlanceModifier.defaultWeight())
                 Text(if (v.studyRunning) "■" else "▶", style = TextStyle(color = R_ACCENT, fontWeight = FontWeight.Bold, fontSize = 15.sp), modifier = GlanceModifier.padding(horizontal = 6.dp).clickable(study))
             }
@@ -169,8 +168,9 @@ private fun RoutineContent(v: RoutineView) {
 }
 
 private suspend fun afterTap(context: Context) {
-    Alarms.reschedule(context)
+    // Redraw straight away; the alarms can follow.
     TargetWidget.refresh(context)
+    Alarms.reschedule(context)
 }
 
 class RoutineDoneAction : ActionCallback {

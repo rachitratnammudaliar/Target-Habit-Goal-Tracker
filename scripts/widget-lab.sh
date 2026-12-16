@@ -69,11 +69,13 @@ lab; shot wed-0742-widget-after-unlock
 tap "✓ Done" && shot wed-0742-after-done
 
 settime 12160900
-lab; shot wed-0900-gap-before-maths
-tap "▶ Start" && shot wed-0900-study-started
-settime 12161030
-lab; shot wed-1030-study-running-1h30
-tap "■ Stop" && shot wed-1030-study-stopped
+lab; shot wed-0900-morning-lecture
+settime 12161015
+lab; shot wed-1015-gap-before-maths
+tap "▶" && shot wed-1015-study-started
+settime 12161145
+lab; shot wed-1145-study-running-1h30
+tap "■" && shot wed-1145-study-stopped
 
 settime 12161200
 lab; shot wed-1200-noon
@@ -83,20 +85,21 @@ tap "Later" && lab && shot wed-1200-after-later
 settime 12161420
 lab; shot wed-1420-maths-soon
 tap "⏭" && shot wed-1420-skip-dialog-class
-tap "Skipped lesson" && lab && shot wed-1420-maths-cancelled
+tap "Cancelled or skipped" && lab && shot wed-1420-maths-cancelled
 
 settime 12161700
 lab; shot wed-1700-java-soon
-tap "✓ Done" && shot wed-1700-java-attended
+tap "✓ Done" && shot wed-1700-java-attended-no-restart
 
 settime 12161830
 lab; shot wed-1830-during-java-after-answer
 
 settime 12161940
 lab; shot wed-1940-after-java
-tap "✓ Done" && shot wed-1940-next
-tap "⏭" && tap "Rest day" && lab && shot wed-1940-after-rest-day
-tap "✓ Done" && shot wed-1940-after-second-done
+tap "✓ Done" && shot wed-1940-after-notes-done
+tap "⏭" && shot wed-1940-skip-menu-for-gym
+tap "Rest day" && shot wed-1940-after-rest-day
+tap "✓ Done" && shot wed-1940-after-family-done
 
 settime 12162240
 lab; shot wed-2240-night-prayer
@@ -112,10 +115,11 @@ lab; shot wed-2310-night-widget
 shade wed-2310-notifications
 adb shell am start -W -n "$PKG/.routine.NightCheckActivity" >/dev/null
 sleep 5; shot night-check-start
-adb shell input swipe 250 1200 1000 1200 300; sleep 2; shot night-check-swiped-right
-adb shell input swipe 1000 1200 150 1200 300; sleep 2; shot night-check-swiped-left
-adb shell input swipe 540 1400 540 400 300; sleep 2; shot night-check-swiped-up
-for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 250 1200 1000 1200 300; sleep 2; done
+adb shell input swipe 200 1000 1000 1000 300; sleep 2; shot night-check-swiped-right
+adb shell input swipe 1000 1000 100 1000 300; sleep 2; shot night-check-swiped-left
+adb shell input swipe 540 1300 540 300 300; sleep 2; shot night-check-swiped-up
+tap "Missed" && shot night-check-tapped-missed
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb shell input swipe 200 1000 1000 1000 300; sleep 2; done
 shot night-check-end
 
 settime 12170130

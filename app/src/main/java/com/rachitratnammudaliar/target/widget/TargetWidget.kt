@@ -226,12 +226,15 @@ class CapsuleWidget : GlanceAppWidget() {
         val today = LocalDate.now()
         val look = Prefs.get(context).widgetLook.value
         val autoTitle = com.rachitratnammudaliar.target.domain.CapsuleText.title(data.done, data.due, modes, today)
-        val autoDetail = com.rachitratnammudaliar.target.domain.CapsuleText.detail(modes, today, data.tiles.firstOrNull { !it.done }?.title)
         val routine = runCatching { com.rachitratnammudaliar.target.routine.RoutineRepo.load(context) }.getOrNull()
+        // "Next" follows the routine, like the routine widget, when there is one.
+        val routineNext = (routine?.now as? com.rachitratnammudaliar.target.domain.RoutineNow.Do)?.let { "${it.step.emoji} ${it.title}" }
+        val nextTitle = routineNext ?: data.tiles.firstOrNull { !it.done }?.title
+        val autoDetail = com.rachitratnammudaliar.target.domain.CapsuleText.detail(modes, today, nextTitle)
         fun line(l: com.rachitratnammudaliar.target.domain.CapsuleLine, auto: String): String = when (l) {
             com.rachitratnammudaliar.target.domain.CapsuleLine.AUTO -> auto
             com.rachitratnammudaliar.target.domain.CapsuleLine.COUNT -> if (data.due == 0) "Nothing due" else "${data.done} of ${data.due} done"
-            com.rachitratnammudaliar.target.domain.CapsuleLine.NEXT -> data.tiles.firstOrNull { !it.done }?.title?.let { "Next: $it" } ?: "All done today"
+            com.rachitratnammudaliar.target.domain.CapsuleLine.NEXT -> nextTitle?.let { "Next: $it" } ?: "All done today"
             com.rachitratnammudaliar.target.domain.CapsuleLine.STUDY -> routine?.let { "📚 ${com.rachitratnammudaliar.target.domain.Routine.hours(it.input.studyMinutes)} of ${com.rachitratnammudaliar.target.domain.Routine.hours(it.studyGoal)}" } ?: "📚 Study"
             com.rachitratnammudaliar.target.domain.CapsuleLine.CLASS -> routine?.input?.let { x ->
                 x.classes.filter { !it.answered && it.end > x.now % (24 * 60) }.minByOrNull { it.start }

@@ -44,7 +44,7 @@ class SkipActivity : ComponentActivity() {
                             TextButton(onClick = { act { RoutineRepo.later(it, step, classId) } }) { Text("Later (back in 1 hour)") }
                             TextButton(onClick = { act { RoutineRepo.skip(it, step, classId) } }) { Text("Skip for now (night check asks)") }
                             TextButton(onClick = { act { RoutineRepo.restDay(it, step, classId) } }) {
-                                Text(if (classId != null) "Skipped lesson (doesn't count)" else "Rest day / not needed today")
+                                Text(if (classId != null) "Cancelled or skipped (doesn't count)" else "Rest day / not needed today")
                             }
                         }
                     },

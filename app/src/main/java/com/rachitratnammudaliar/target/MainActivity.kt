@@ -76,6 +76,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SCREEN = "com.rachitratnammudaliar.target.SCREEN"
-        private val SCREENS = setOf("today", "week", "courses", "goals", "settings", "reliability", "timetable", "review")
+        private val SCREENS = setOf("today", "focus", "insights", "week", "courses", "goals", "settings", "reliability", "timetable", "review")
     }
 }
