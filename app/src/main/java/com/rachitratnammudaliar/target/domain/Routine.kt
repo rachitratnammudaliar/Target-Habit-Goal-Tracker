@@ -166,7 +166,7 @@ object Routine {
         fun on(s: Step) = s !in off && s !in x.done
         fun go(s: Step, detail: String) = RoutineNow.Do(s, s.label, detail)
 
-        if (on(Step.WAKE)) return go(Step.WAKE, "Tap Done, or At… to set the time")
+        if (on(Step.WAKE)) return go(Step.WAKE, "")
         if (on(Step.PRAY)) return go(Step.PRAY, "Morning prayer and Bible reading")
 
         val classes = if (Step.CLASS in off) emptyList() else x.classes.sortedBy { it.start }

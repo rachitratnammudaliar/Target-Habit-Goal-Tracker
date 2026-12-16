@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.1
+
+Android only.
+
+- Widgets now look like glass, matching Samsung's own widgets: the wallpaper shows through, with white text in dark mode and dark text in light mode
+- Routine widget: bigger, cleaner text, no "NOW" label, no helper line under Wake up, and the done count is hidden when nothing is due
+
 ## 3.2.0
 
 Android only. Your daily routine, and much less tapping.
