@@ -45,10 +45,10 @@ import com.rachitratnammudaliar.target.routine.NightCheckActivity
 import com.rachitratnammudaliar.target.routine.RoutineRepo
 import com.rachitratnammudaliar.target.routine.RoutineSnapshot
 
-private val R_BG = ColorProvider(day = Color(0xFFF5E9EC), night = Color(0xFF17080E))
-private val R_CARD = ColorProvider(day = Color(0xFFFDF6F7), night = Color(0xFF26111A))
-private val R_INK = ColorProvider(day = Color(0xFF2A0E18), night = Color(0xFFFBEFF2))
-private val R_MUTED = ColorProvider(day = Color(0xFF6B4452), night = Color(0xFFD1A9B5))
+private val R_BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0x8C0E0E10))
+private val R_CARD = ColorProvider(day = Color(0x14000000), night = Color(0x24FFFFFF))
+private val R_INK = ColorProvider(day = Color(0xFF111111), night = Color(0xFFFFFFFF))
+private val R_MUTED = ColorProvider(day = Color(0x99000000), night = Color(0xB3FFFFFF))
 private val R_ACCENT = ColorProvider(day = Color(0xFF8E1B45), night = Color(0xFFFF6FA1))
 private val R_ON_ACCENT = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF17080E))
 
@@ -70,7 +70,7 @@ internal data class RoutineView(
 
 internal fun RoutineSnapshot.view(): RoutineView {
     val studyLine = "📚 Study ${Routine.hours(input.studyMinutes)} / ${Routine.hours(studyGoal)}"
-    val progress = "$done/$due"
+    val progress = if (due > 0) "$done/$due" else ""
     return when (val n = now) {
         is RoutineNow.NightCheck -> RoutineView("🌙 Night check", if (openCount == 0) "All answered. Sleep well." else "$openCount left · tap to answer", progress, null, null, true, studyLine, studyRunning)
         is RoutineNow.Free -> RoutineView("✨ Free time", "Routine done for now. Study more, rest or get ahead.", progress, null, null, false, studyLine, studyRunning)
@@ -113,16 +113,14 @@ private fun RoutineContent(v: RoutineView) {
     val done = actionRunCallback<RoutineDoneAction>(params)
     val skip = actionRunCallback<RoutineSkipAction>(params)
     val study = actionRunCallback<RoutineStudyAction>()
-    Column(GlanceModifier.fillMaxSize().background(R_BG).cornerRadius(24.dp).padding(14.dp)) {
-        Row(GlanceModifier.fillMaxWidth().clickable(openApp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (v.night) "TONIGHT" else "NOW", style = TextStyle(color = R_MUTED, fontWeight = FontWeight.Bold, fontSize = 11.sp), modifier = GlanceModifier.defaultWeight())
-            Text(v.progress, style = TextStyle(color = R_MUTED, fontSize = 12.sp))
-        }
-        Spacer(GlanceModifier.height(6.dp))
+    Column(GlanceModifier.fillMaxSize().background(R_BG).cornerRadius(28.dp).padding(16.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(if (v.night) openNight else openApp)) {
-            Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 18.sp))
-            Spacer(GlanceModifier.height(2.dp))
-            Text(v.detail, maxLines = 2, style = TextStyle(color = R_MUTED, fontSize = 12.sp))
+            if (v.progress.isNotEmpty()) Text(v.progress + " done", style = TextStyle(color = R_MUTED, fontSize = 12.sp))
+            Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 20.sp))
+            if (v.detail.isNotEmpty()) {
+                Spacer(GlanceModifier.height(2.dp))
+                Text(v.detail, maxLines = 2, style = TextStyle(color = R_MUTED, fontSize = 13.sp))
+            }
         }
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             when {

@@ -78,10 +78,10 @@ internal data class Tile(
 
 internal data class WidgetData(val tiles: List<Tile>, val done: Int, val due: Int)
 
-private val BG = ColorProvider(day = Color(0xFFF5E9EC), night = Color(0xFF17080E))
-private val CARD = ColorProvider(day = Color(0xFFFDF6F7), night = Color(0xFF26111A))
-private val INK = ColorProvider(day = Color(0xFF2A0E18), night = Color(0xFFFBEFF2))
-private val MUTED = ColorProvider(day = Color(0xFF6B4452), night = Color(0xFFD1A9B5))
+private val BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0x8C0E0E10))
+private val CARD = ColorProvider(day = Color(0x14000000), night = Color(0x24FFFFFF))
+private val INK = ColorProvider(day = Color(0xFF111111), night = Color(0xFFFFFFFF))
+private val MUTED = ColorProvider(day = Color(0x99000000), night = Color(0xB3FFFFFF))
 private val ACCENT = ColorProvider(day = Color(0xFF8E1B45), night = Color(0xFFFF6FA1))
 private val ON_ACCENT = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF17080E))
 private val DONE = ColorProvider(day = Color(0xFF1F6B45), night = Color(0xFF6FD3A0))
@@ -139,7 +139,7 @@ class TargetWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun WidgetContent(d: WidgetData) {
     val openApp = actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(BG).cornerRadius(22.dp).padding(10.dp),
+        modifier = GlanceModifier.fillMaxSize().background(BG).cornerRadius(28.dp).padding(12.dp),
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().clickable(openApp),
@@ -237,7 +237,7 @@ class CapsuleWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun CapsuleContent(title: String, detail: String) {
     val openApp = actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
     Column(
-        GlanceModifier.fillMaxSize().background(CARD).cornerRadius(28.dp).padding(horizontal = 16.dp, vertical = 8.dp).clickable(openApp),
+        GlanceModifier.fillMaxSize().background(BG).cornerRadius(28.dp).padding(horizontal = 18.dp, vertical = 8.dp).clickable(openApp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = TextStyle(color = INK, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
