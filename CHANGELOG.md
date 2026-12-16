@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.0
+
+Android only. Make Target yours.
+
+- **Widget darkness:** a slider in Settings → Widgets, from clear glass to solid, with a live preview. It starts darker, at 85%, close to Samsung's own widgets
+- **Routine widget:** switch the "3/12 done" count on or off
+- **Capsule widget:** choose its top and bottom lines: done count, next target, study hours, next class, or automatic
+- **Home screen:** in Settings → Home screen, switch Focus cards on or off and move them up or down; hide or reorder the bottom tabs; pick the tab the app opens on
+
 ## 3.2.1
 
 Android only.

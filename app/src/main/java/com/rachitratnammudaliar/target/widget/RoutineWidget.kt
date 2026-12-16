@@ -45,8 +45,8 @@ import com.rachitratnammudaliar.target.routine.NightCheckActivity
 import com.rachitratnammudaliar.target.routine.RoutineRepo
 import com.rachitratnammudaliar.target.routine.RoutineSnapshot
 
-private val R_BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0x8C0E0E10))
-private val R_CARD = ColorProvider(day = Color(0x14000000), night = Color(0x24FFFFFF))
+private val R_BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0xD9121214))
+private val R_CARD = ColorProvider(day = Color(0x14000000), night = Color(0x1FFFFFFF))
 private val R_INK = ColorProvider(day = Color(0xFF111111), night = Color(0xFFFFFFFF))
 private val R_MUTED = ColorProvider(day = Color(0x99000000), night = Color(0xB3FFFFFF))
 private val R_ACCENT = ColorProvider(day = Color(0xFF8E1B45), night = Color(0xFFFF6FA1))
@@ -86,7 +86,9 @@ class RoutineWidget : GlanceAppWidget() {
         val view = runCatching { RoutineRepo.load(context).view() }.getOrElse {
             RoutineView("Target", "Open the app to set up your routine", "", null, null, false, "", false)
         }
-        provideContent { RoutineContent(view) }
+        val look = com.rachitratnammudaliar.target.data.Prefs.get(context).widgetLook.value
+        val shown = if (look.showCount) view else view.copy(progress = "")
+        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { RoutineContent(shown) } }
     }
 }
 
@@ -113,7 +115,7 @@ private fun RoutineContent(v: RoutineView) {
     val done = actionRunCallback<RoutineDoneAction>(params)
     val skip = actionRunCallback<RoutineSkipAction>(params)
     val study = actionRunCallback<RoutineStudyAction>()
-    Column(GlanceModifier.fillMaxSize().background(R_BG).cornerRadius(28.dp).padding(16.dp)) {
+    Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(16.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(if (v.night) openNight else openApp)) {
             if (v.progress.isNotEmpty()) Text(v.progress + " done", style = TextStyle(color = R_MUTED, fontSize = 12.sp))
             Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 20.sp))

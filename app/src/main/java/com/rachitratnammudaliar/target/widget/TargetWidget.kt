@@ -78,8 +78,8 @@ internal data class Tile(
 
 internal data class WidgetData(val tiles: List<Tile>, val done: Int, val due: Int)
 
-private val BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0x8C0E0E10))
-private val CARD = ColorProvider(day = Color(0x14000000), night = Color(0x24FFFFFF))
+private val BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0xD9121214))
+private val CARD = ColorProvider(day = Color(0x14000000), night = Color(0x1FFFFFFF))
 private val INK = ColorProvider(day = Color(0xFF111111), night = Color(0xFFFFFFFF))
 private val MUTED = ColorProvider(day = Color(0x99000000), night = Color(0xB3FFFFFF))
 private val ACCENT = ColorProvider(day = Color(0xFF8E1B45), night = Color(0xFFFF6FA1))
@@ -94,7 +94,8 @@ class TargetWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = load(context)
-        provideContent { WidgetContent(data) }
+        val look = Prefs.get(context).widgetLook.value
+        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { WidgetContent(data) } }
     }
 
     companion object {
@@ -139,7 +140,7 @@ class TargetWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun WidgetContent(d: WidgetData) {
     val openApp = actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(BG).cornerRadius(28.dp).padding(12.dp),
+        modifier = GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(12.dp),
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().clickable(openApp),
@@ -223,9 +224,24 @@ class CapsuleWidget : GlanceAppWidget() {
         val data = TargetWidget.load(context)
         val modes = Prefs.get(context).modes.value
         val today = LocalDate.now()
-        val title = com.rachitratnammudaliar.target.domain.CapsuleText.title(data.done, data.due, modes, today)
-        val detail = com.rachitratnammudaliar.target.domain.CapsuleText.detail(modes, today, data.tiles.firstOrNull { !it.done }?.title)
-        provideContent { CapsuleContent(title, detail) }
+        val look = Prefs.get(context).widgetLook.value
+        val autoTitle = com.rachitratnammudaliar.target.domain.CapsuleText.title(data.done, data.due, modes, today)
+        val autoDetail = com.rachitratnammudaliar.target.domain.CapsuleText.detail(modes, today, data.tiles.firstOrNull { !it.done }?.title)
+        val routine = runCatching { com.rachitratnammudaliar.target.routine.RoutineRepo.load(context) }.getOrNull()
+        fun line(l: com.rachitratnammudaliar.target.domain.CapsuleLine, auto: String): String = when (l) {
+            com.rachitratnammudaliar.target.domain.CapsuleLine.AUTO -> auto
+            com.rachitratnammudaliar.target.domain.CapsuleLine.COUNT -> if (data.due == 0) "Nothing due" else "${data.done} of ${data.due} done"
+            com.rachitratnammudaliar.target.domain.CapsuleLine.NEXT -> data.tiles.firstOrNull { !it.done }?.title?.let { "Next: $it" } ?: "All done today"
+            com.rachitratnammudaliar.target.domain.CapsuleLine.STUDY -> routine?.let { "📚 ${com.rachitratnammudaliar.target.domain.Routine.hours(it.input.studyMinutes)} of ${com.rachitratnammudaliar.target.domain.Routine.hours(it.studyGoal)}" } ?: "📚 Study"
+            com.rachitratnammudaliar.target.domain.CapsuleLine.CLASS -> routine?.input?.let { x ->
+                x.classes.filter { !it.answered && it.end > x.now % (24 * 60) }.minByOrNull { it.start }
+                    ?.let { "🎓 ${it.title} ${com.rachitratnammudaliar.target.domain.Routine.clock(it.start)}" }
+            } ?: "No more classes today"
+            com.rachitratnammudaliar.target.domain.CapsuleLine.NONE -> ""
+        }
+        val title = line(look.capsuleTop, autoTitle)
+        val detail = line(look.capsuleBottom, autoDetail)
+        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { CapsuleContent(title, detail) } }
     }
 }
 
@@ -237,10 +253,10 @@ class CapsuleWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun CapsuleContent(title: String, detail: String) {
     val openApp = actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
     Column(
-        GlanceModifier.fillMaxSize().background(BG).cornerRadius(28.dp).padding(horizontal = 18.dp, vertical = 8.dp).clickable(openApp),
+        GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(horizontal = 18.dp, vertical = 8.dp).clickable(openApp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = TextStyle(color = INK, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-        Text(detail, style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1)
+        if (title.isNotEmpty()) Text(title, style = TextStyle(color = INK, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        if (detail.isNotEmpty()) Text(detail, style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1)
     }
 }

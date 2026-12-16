@@ -81,6 +81,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     val metas by vm.metas.collectAsStateWithLifecycle()
     val modes by vm.modes.collectAsStateWithLifecycle()
     val freezeWork by vm.examFreezesWork.collectAsStateWithLifecycle()
+    val look by vm.prefs.homeLook.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.splitPrayer() }
     var showAll by rememberSaveable { mutableStateOf(false) }
@@ -118,22 +119,6 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 Text("Focus", style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
             }
         }
-        item(key = "score") {
-            Card {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        if (counted.isEmpty()) "–" else ScoreRound.text(done * 10.0 / counted.size),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink,
-                    )
-                    Row(Modifier.weight(1f).height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        val segments = counted.size.coerceIn(1, 24)
-                        val filled = if (counted.isEmpty()) 0 else Math.round(done.toFloat() / counted.size * segments)
-                        repeat(segments) { i -> Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(3.dp)).background(if (i < filled) t.accent else t.line)) }
-                    }
-                    Text(if (counted.isEmpty()) "Nothing due" else "$done of ${counted.size}", style = MaterialTheme.typography.labelLarge, color = t.muted)
-                }
-            }
-        }
         item(key = "battery") {
             val context = androidx.compose.ui.platform.LocalContext.current
             var hidden by rememberSaveable { mutableStateOf(false) }
@@ -167,23 +152,6 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text("🌙 Night check") }
         }
-        if (nextExam != null) item(key = "exam") {
-            val left = Exams.daysLeft(nextExam, today)
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.accent.copy(alpha = 0.30f)).padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Next exam · exam mode on", style = MaterialTheme.typography.labelMedium, color = t.ink.copy(alpha = 0.8f))
-                    Text(nextExam.name, style = MaterialTheme.typography.titleMedium, color = t.ink)
-                    Text(Exams.tip(left), style = MaterialTheme.typography.bodySmall, color = t.ink.copy(alpha = 0.8f))
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$left", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink)
-                    Text(if (left == 1L) "day" else "days", style = MaterialTheme.typography.labelMedium, color = t.ink.copy(alpha = 0.8f))
-                }
-            }
-        }
         if (metas.isEmpty() || state.active.none { it.id in metas }) item(key = "setup") {
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -196,44 +164,90 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 }
             }
         }
-        item(key = "chips") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FocusPill("Focus", selected = !showAll) { showAll = false }
-                FocusPill("All", selected = showAll) { showAll = true }
-            }
-        }
-        if (next != null && !showAll) item(key = "next") {
-            val area = metas[next.id]?.area
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.accent.copy(alpha = 0.22f)).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    if (next.kindValue() == Kind.BY_TIME) "Next up · ${clock(next.timeMinutes)}" else "Next up",
-                    style = MaterialTheme.typography.labelLarge, color = t.ink.copy(alpha = 0.8f),
-                )
-                Text("${next.emoji} ${next.name}", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif), color = t.ink)
-                if (area != null) Text(area.label, style = MaterialTheme.typography.bodyMedium, color = t.ink.copy(alpha = 0.8f))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { tap(next) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Mark done") }
-                    OutlinedButton(onClick = { vm.toggleSkip(next, today) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Skip") }
+        // The cards below follow Settings → Home screen: shown or hidden, in the chosen order.
+        look.shownCards.forEach { key ->
+            when (key) {
+                "score" -> {
+                item(key = "score") {
+                    Card {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                if (counted.isEmpty()) "–" else ScoreRound.text(done * 10.0 / counted.size),
+                                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink,
+                            )
+                            Row(Modifier.weight(1f).height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                val segments = counted.size.coerceIn(1, 24)
+                                val filled = if (counted.isEmpty()) 0 else Math.round(done.toFloat() / counted.size * segments)
+                                repeat(segments) { i -> Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(3.dp)).background(if (i < filled) t.accent else t.line)) }
+                            }
+                            Text(if (counted.isEmpty()) "Nothing due" else "$done of ${counted.size}", style = MaterialTheme.typography.labelLarge, color = t.muted)
+                        }
+                    }
                 }
+                }
+                "exam" -> {
+                if (nextExam != null) item(key = "exam") {
+                    val left = Exams.daysLeft(nextExam, today)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.accent.copy(alpha = 0.30f)).padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Next exam · exam mode on", style = MaterialTheme.typography.labelMedium, color = t.ink.copy(alpha = 0.8f))
+                            Text(nextExam.name, style = MaterialTheme.typography.titleMedium, color = t.ink)
+                            Text(Exams.tip(left), style = MaterialTheme.typography.bodySmall, color = t.ink.copy(alpha = 0.8f))
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("$left", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink)
+                            Text(if (left == 1L) "day" else "days", style = MaterialTheme.typography.labelMedium, color = t.ink.copy(alpha = 0.8f))
+                        }
+                    }
+                }
+                }
+                "next" -> {
+                item(key = "chips") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FocusPill("Focus", selected = !showAll) { showAll = false }
+                        FocusPill("All", selected = showAll) { showAll = true }
+                    }
+                }
+                if (next != null && !showAll) item(key = "next") {
+                    val area = metas[next.id]?.area
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.accent.copy(alpha = 0.22f)).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            if (next.kindValue() == Kind.BY_TIME) "Next up · ${clock(next.timeMinutes)}" else "Next up",
+                            style = MaterialTheme.typography.labelLarge, color = t.ink.copy(alpha = 0.8f),
+                        )
+                        Text("${next.emoji} ${next.name}", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif), color = t.ink)
+                        if (area != null) Text(area.label, style = MaterialTheme.typography.bodyMedium, color = t.ink.copy(alpha = 0.8f))
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(onClick = { tap(next) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Mark done") }
+                            OutlinedButton(onClick = { vm.toggleSkip(next, today) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Skip") }
+                        }
+                    }
+                }
+                }
+                "areas" -> {
+                items(areas, key = { it.name }) { area ->
+                    val inArea = due.filter { metas[it.id]?.area == area }
+                    if (inArea.isNotEmpty()) {
+                        val isOpen = true
+                        AreaCard(
+                            area, inArea, metas, state, today, careerFrozen && area == Area.CAREER, isOpen,
+                            onTap = ::tap,
+                        )
+                    }
+                }
+                }
+                "hold" -> item(key = "hold") { HoldCard(vm, today) }
+                "week" -> item(key = "week") { WeekWastedCard(vm, today) }
+                "usage" -> item(key = "usage") { UsageCard(today) }
+                "rules" -> item(key = "rules") { RulesCard() }
             }
         }
-        items(areas, key = { it.name }) { area ->
-            val inArea = due.filter { metas[it.id]?.area == area }
-            if (inArea.isNotEmpty()) {
-                val isOpen = true
-                AreaCard(
-                    area, inArea, metas, state, today, careerFrozen && area == Area.CAREER, isOpen,
-                    onTap = ::tap,
-                )
-            }
-        }
-        item(key = "hold") { HoldCard(vm, today) }
-        item(key = "week") { WeekWastedCard(vm, today) }
-        item(key = "usage") { UsageCard(today) }
-        item(key = "rules") { RulesCard() }
     }
 }
 
