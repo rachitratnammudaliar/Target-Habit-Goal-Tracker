@@ -3,6 +3,7 @@ package com.rachitratnammudaliar.target.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,13 +84,23 @@ internal fun RoutineSnapshot.view(): RoutineView {
 class RoutineWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Single
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
+    private suspend fun frame(context: Context): Pair<RoutineView, Int> {
         val view = runCatching { RoutineRepo.load(context).view() }.getOrElse {
             RoutineView("Target", "Open the app to set up your routine", "", null, null, false, "", false)
         }
         val look = com.rachitratnammudaliar.target.data.Prefs.get(context).widgetLook.value
-        val shown = (if (look.showCount) view else view.copy(progress = "")).copy(showSkip = look.showSkip)
-        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { RoutineContent(shown) } }
+        return (if (look.showCount) view else view.copy(progress = "")).copy(showSkip = look.showSkip) to look.alpha
+    }
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // The night check notification, if the 23:00 alarm was late or missed.
+        runCatching { com.rachitratnammudaliar.target.routine.RoutineTick.nightCheck(context) }
+        val first = frame(context)
+        provideContent {
+            val tick = androidx.glance.currentState(RefreshKey) ?: 0L
+            val f by androidx.compose.runtime.produceState(first, tick) { value = runCatching { frame(context) }.getOrDefault(value) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(f.second)) { RoutineContent(f.first) }
+        }
     }
 }
 
@@ -132,7 +143,7 @@ private fun RoutineContent(v: RoutineView) {
         }
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             when {
-                v.night -> Pill("Start", openNight, filled = true)
+                v.night && v.detail.contains("left") -> Pill("Start", openNight, filled = true)
                 v.step == Step.STUDY -> {
                     Pill(if (v.studyRunning) "■ Stop" else "▶ Start", study, filled = true)
                     if (v.showSkip) {
@@ -169,6 +180,8 @@ private fun RoutineContent(v: RoutineView) {
 
 private suspend fun afterTap(context: Context) {
     // Redraw straight away; the alarms can follow.
+    RoutineWidget().redraw(context)
+    CapsuleWidget().redraw(context)
     TargetWidget.refresh(context)
     Alarms.reschedule(context)
 }

@@ -66,7 +66,7 @@ settime 12160742
 unlock
 app focus; shot wed-0742-focus-after-first-unlock
 lab; shot wed-0742-widget-after-unlock
-tap "✓ Done" && shot wed-0742-after-done
+tap "✓ Done" && shot wed-0742-after-done-no-restart
 
 settime 12160900
 lab; shot wed-0900-morning-lecture

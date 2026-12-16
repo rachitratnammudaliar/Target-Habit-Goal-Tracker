@@ -6,8 +6,10 @@ Android only.
 
 - **Skip with a reason:** the routine widget's ⏭ asks why. Later (it comes back in an hour), Skip for now (the night check asks about it), or Rest day / not needed today (it doesn't count against your day). For a lesson: Skipped lesson
 - **Hide ⏭:** a switch in Settings → Widgets
+- Widgets change the moment you tap Done, Skip or Start (before, they could show the old step for up to a minute)
 - Widget text fits at 2×2: shorter step names (Pray + Bible, Review notes), smaller title, one-line details
 - The widget redraws straight away after Done, and the Skip menu always acts on the step you see
+- The night check notification also comes when the widget sees it is 23:00, in case the alarm was late
 - Night check: one big card in the middle with large Missed, Partly and Done buttons
 - The capsule's "Next" follows your routine, like the routine widget
 - Links and notifications that open Insights or Focus now open them

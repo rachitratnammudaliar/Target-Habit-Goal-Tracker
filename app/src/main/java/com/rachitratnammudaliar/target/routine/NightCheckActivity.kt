@@ -248,7 +248,7 @@ private fun SwipeCard(card: NightCard, onAnswer: (NightCard, NightCheckActivity.
         ) {
             Text(hint.ifEmpty { " " }, color = t.accent, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text(card.title, color = t.ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(card.title, color = t.ink, fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(card.line, color = t.muted, textAlign = TextAlign.Center)
             card.amount?.let { a ->

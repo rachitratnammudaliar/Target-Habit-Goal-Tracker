@@ -207,7 +207,7 @@ object RoutineTick {
         }
     }
 
-    private suspend fun nightCheck(context: Context) {
+    internal suspend fun nightCheck(context: Context) {
         val prefs = Prefs.get(context)
         val snap = RoutineRepo.load(context)
         if (snap.now != RoutineNow.NightCheck) return

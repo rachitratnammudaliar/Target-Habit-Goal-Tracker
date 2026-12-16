@@ -3,6 +3,7 @@ package com.rachitratnammudaliar.target.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,10 +93,16 @@ internal val TargetKey = ActionParameters.Key<Long>("targetId")
 class TargetWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Single
 
+    private suspend fun frame(context: Context) = load(context) to Prefs.get(context).widgetLook.value.alpha
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = load(context)
-        val look = Prefs.get(context).widgetLook.value
-        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { WidgetContent(data) } }
+        val first = frame(context)
+        provideContent {
+            // Reloads whenever the app or a tap asks for a redraw, even while this widget's session is still open.
+            val tick = androidx.glance.currentState(RefreshKey) ?: 0L
+            val f by androidx.compose.runtime.produceState(first, tick) { value = runCatching { frame(context) }.getOrDefault(value) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(f.second)) { WidgetContent(f.first) }
+        }
     }
 
     companion object {
@@ -103,9 +110,9 @@ class TargetWidget : GlanceAppWidget() {
         fun refresh(context: Context) {
             val app = context.applicationContext
             CoroutineScope(Dispatchers.Default).launch {
-                TargetWidget().updateAll(app)
-                CapsuleWidget().updateAll(app)
-                runCatching { RoutineWidget().updateAll(app) }
+                TargetWidget().redraw(app)
+                CapsuleWidget().redraw(app)
+                runCatching { RoutineWidget().redraw(app) }
                 runCatching { com.rachitratnammudaliar.target.notify.Capsule.refresh(app) }
             }
         }
@@ -210,9 +217,9 @@ class TapCircleAction : ActionCallback {
             else -> DayActions.mark(db, id, today, Status.DONE)
         }
         Notifier.cancel(context, Event(EventKind.TARGET, id, today, -1))
+        TargetWidget().redraw(context)
+        TargetWidget.refresh(context)
         Alarms.reschedule(context)
-        TargetWidget().updateAll(context)
-        runCatching { com.rachitratnammudaliar.target.notify.Capsule.refresh(context) }
     }
 }
 
@@ -220,7 +227,7 @@ class TapCircleAction : ActionCallback {
 class CapsuleWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Single
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
+    private suspend fun frame(context: Context): Triple<String, String, Int> {
         val data = TargetWidget.load(context)
         val modes = Prefs.get(context).modes.value
         val today = LocalDate.now()
@@ -244,7 +251,16 @@ class CapsuleWidget : GlanceAppWidget() {
         }
         val title = line(look.capsuleTop, autoTitle)
         val detail = line(look.capsuleBottom, autoDetail)
-        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { CapsuleContent(title, detail) } }
+        return Triple(title, detail, look.alpha)
+    }
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val first = frame(context)
+        provideContent {
+            val tick = androidx.glance.currentState(RefreshKey) ?: 0L
+            val f by androidx.compose.runtime.produceState(first, tick) { value = runCatching { frame(context) }.getOrDefault(value) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(f.third)) { CapsuleContent(f.first, f.second) }
+        }
     }
 }
 
