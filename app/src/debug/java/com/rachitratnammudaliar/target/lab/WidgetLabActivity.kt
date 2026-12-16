@@ -28,7 +28,7 @@ class WidgetLabActivity : Activity() {
         super.onCreate(savedInstanceState)
         if (intent.getBooleanExtra("lab.seed", false)) seedRealWeek()
         host = AppWidgetHost(this, HOST_ID)
-        host.deleteAppWidgetIds()
+        host.appWidgetIds.forEach { host.deleteAppWidgetId(it) }
         val manager = AppWidgetManager.getInstance(this)
         val root = FrameLayout(this).apply {
             background = GradientDrawable(
