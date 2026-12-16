@@ -45,8 +45,8 @@ import com.rachitratnammudaliar.target.routine.NightCheckActivity
 import com.rachitratnammudaliar.target.routine.RoutineRepo
 import com.rachitratnammudaliar.target.routine.RoutineSnapshot
 
-private val R_BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0x8C0E0E10))
-private val R_CARD = ColorProvider(day = Color(0x14000000), night = Color(0x24FFFFFF))
+private val R_BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0xD9121214))
+private val R_CARD = ColorProvider(day = Color(0x14000000), night = Color(0x1FFFFFFF))
 private val R_INK = ColorProvider(day = Color(0xFF111111), night = Color(0xFFFFFFFF))
 private val R_MUTED = ColorProvider(day = Color(0x99000000), night = Color(0xB3FFFFFF))
 private val R_ACCENT = ColorProvider(day = Color(0xFF8E1B45), night = Color(0xFFFF6FA1))

@@ -78,8 +78,8 @@ internal data class Tile(
 
 internal data class WidgetData(val tiles: List<Tile>, val done: Int, val due: Int)
 
-private val BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0x8C0E0E10))
-private val CARD = ColorProvider(day = Color(0x14000000), night = Color(0x24FFFFFF))
+private val BG = ColorProvider(day = Color(0xC7FFFFFF), night = Color(0xD9121214))
+private val CARD = ColorProvider(day = Color(0x14000000), night = Color(0x1FFFFFFF))
 private val INK = ColorProvider(day = Color(0xFF111111), night = Color(0xFFFFFFFF))
 private val MUTED = ColorProvider(day = Color(0x99000000), night = Color(0xB3FFFFFF))
 private val ACCENT = ColorProvider(day = Color(0xFF8E1B45), night = Color(0xFFFF6FA1))

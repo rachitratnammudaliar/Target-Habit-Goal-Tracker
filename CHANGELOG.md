@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.2
+
+Android only.
+
+- Widgets in dark mode are darker glass, closer to Samsung's own widgets
+
 ## 3.2.1
 
 Android only.
