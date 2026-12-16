@@ -89,8 +89,8 @@ class DoneAtActivity : ComponentActivity() {
                 val target = db.dao().target(id) ?: return@withContext
                 DayActions.logTime(db, target, day, minutes)
                 Notifier.cancel(app, Event(EventKind.TARGET, id, LocalDate.now(), -1))
+                TargetWidget.refresh(app)
                 Alarms.reschedule(app)
-                TargetWidget().updateAll(app)
             }
             finish()
         }

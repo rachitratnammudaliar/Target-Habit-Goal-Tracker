@@ -3,6 +3,7 @@ package com.rachitratnammudaliar.target.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,6 +67,7 @@ internal data class RoutineView(
     val studyLine: String,
     val studyRunning: Boolean,
     val wakeTargetId: Long? = null,
+    val showSkip: Boolean = true,
 )
 
 internal fun RoutineSnapshot.view(): RoutineView {
@@ -82,13 +84,23 @@ internal fun RoutineSnapshot.view(): RoutineView {
 class RoutineWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Single
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
+    private suspend fun frame(context: Context): Pair<RoutineView, Int> {
         val view = runCatching { RoutineRepo.load(context).view() }.getOrElse {
             RoutineView("Target", "Open the app to set up your routine", "", null, null, false, "", false)
         }
         val look = com.rachitratnammudaliar.target.data.Prefs.get(context).widgetLook.value
-        val shown = if (look.showCount) view else view.copy(progress = "")
-        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { RoutineContent(shown) } }
+        return (if (look.showCount) view else view.copy(progress = "")).copy(showSkip = look.showSkip) to look.alpha
+    }
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // The night check notification, if the 23:00 alarm was late or missed.
+        runCatching { com.rachitratnammudaliar.target.routine.RoutineTick.nightCheck(context) }
+        val first = frame(context)
+        provideContent {
+            val tick = androidx.glance.currentState(RefreshKey) ?: 0L
+            val f by androidx.compose.runtime.produceState(first, tick) { value = runCatching { frame(context) }.getOrDefault(value) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(f.second)) { RoutineContent(f.first) }
+        }
     }
 }
 
@@ -99,7 +111,7 @@ class RoutineWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 private fun Pill(label: String, action: Action, filled: Boolean, modifier: GlanceModifier = GlanceModifier) {
     Box(
-        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 8.dp).clickable(action),
+        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 6.dp).clickable(action),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, maxLines = 1, style = TextStyle(color = if (filled) R_ON_ACCENT else R_INK, fontWeight = FontWeight.Medium, fontSize = 13.sp))
@@ -113,24 +125,31 @@ private fun RoutineContent(v: RoutineView) {
     val openNight = actionStartActivity(Intent(context, NightCheckActivity::class.java))
     val params = actionParametersOf(StepKey to (v.step?.name ?: ""), ClassKey to (v.classId ?: -1L))
     val done = actionRunCallback<RoutineDoneAction>(params)
-    val skip = actionRunCallback<RoutineSkipAction>(params)
+    val skip = actionStartActivity(
+        Intent(context, SkipActivity::class.java)
+            // A different address per step, so Android never hands back the menu for an earlier step.
+            .setData(android.net.Uri.parse("target://skip/${v.step?.name}/${v.classId ?: 0}/${v.title.hashCode()}"))
+            .putExtra(SkipActivity.STEP, v.step?.name)
+            .putExtra(SkipActivity.CLASS_ID, v.classId ?: -1L)
+            .putExtra(SkipActivity.TITLE, v.title)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+    )
     val study = actionRunCallback<RoutineStudyAction>()
-    Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(16.dp)) {
+    Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(12.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(if (v.night) openNight else openApp)) {
-            if (v.progress.isNotEmpty()) Text(v.progress + " done", style = TextStyle(color = R_MUTED, fontSize = 12.sp))
-            Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 20.sp))
-            if (v.detail.isNotEmpty()) {
-                Spacer(GlanceModifier.height(2.dp))
-                Text(v.detail, maxLines = 2, style = TextStyle(color = R_MUTED, fontSize = 13.sp))
-            }
+            if (v.progress.isNotEmpty()) Text(v.progress + " done", maxLines = 1, style = TextStyle(color = R_MUTED, fontSize = 11.sp))
+            Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 16.sp))
+            if (v.detail.isNotEmpty()) Text(v.detail, maxLines = 1, style = TextStyle(color = R_MUTED, fontSize = 12.sp))
         }
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             when {
-                v.night -> Pill("Start", openNight, filled = true)
+                v.night && v.detail.contains("left") -> Pill("Start", openNight, filled = true)
                 v.step == Step.STUDY -> {
                     Pill(if (v.studyRunning) "■ Stop" else "▶ Start", study, filled = true)
-                    Spacer(GlanceModifier.width(6.dp))
-                    Pill("⏭", skip, filled = false)
+                    if (v.showSkip) {
+                        Spacer(GlanceModifier.width(6.dp))
+                        Pill("⏭", skip, filled = false)
+                    }
                 }
                 v.step == Step.WAKE -> {
                     Pill("✓ Done", done, filled = true)
@@ -142,14 +161,16 @@ private fun RoutineContent(v: RoutineView) {
                 v.step == Step.SLEEP -> Unit
                 v.step != null -> {
                     Pill("✓ Done", done, filled = true)
-                    Spacer(GlanceModifier.width(6.dp))
-                    Pill("⏭", skip, filled = false)
+                    if (v.showSkip) {
+                        Spacer(GlanceModifier.width(6.dp))
+                        Pill("⏭", skip, filled = false)
+                    }
                 }
             }
         }
         if (!v.night && v.step != Step.STUDY && v.studyLine.isNotEmpty()) {
-            Spacer(GlanceModifier.height(8.dp))
-            Row(GlanceModifier.fillMaxWidth().background(R_CARD).cornerRadius(14.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(GlanceModifier.height(6.dp))
+            Row(GlanceModifier.fillMaxWidth().background(R_CARD).cornerRadius(14.dp).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(v.studyLine, maxLines = 1, style = TextStyle(color = R_INK, fontSize = 12.sp), modifier = GlanceModifier.defaultWeight())
                 Text(if (v.studyRunning) "■" else "▶", style = TextStyle(color = R_ACCENT, fontWeight = FontWeight.Bold, fontSize = 15.sp), modifier = GlanceModifier.padding(horizontal = 6.dp).clickable(study))
             }
@@ -158,8 +179,11 @@ private fun RoutineContent(v: RoutineView) {
 }
 
 private suspend fun afterTap(context: Context) {
-    Alarms.reschedule(context)
+    // Redraw straight away; the alarms can follow.
+    RoutineWidget().redraw(context)
+    CapsuleWidget().redraw(context)
     TargetWidget.refresh(context)
+    Alarms.reschedule(context)
 }
 
 class RoutineDoneAction : ActionCallback {

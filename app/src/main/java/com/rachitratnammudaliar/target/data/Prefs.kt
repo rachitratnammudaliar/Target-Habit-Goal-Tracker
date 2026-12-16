@@ -212,6 +212,18 @@ class Prefs private constructor(context: Context) {
         _homeLook.value = h
     }
 
+    /** Routine steps put off from the widget's "Later": key (a step name, or "class:<id>") to the instant it comes back. Today only. */
+    fun snoozed(day: LocalDate): Map<String, Long> {
+        val p = sp.getString("routineSnooze", "").orEmpty().split('|')
+        if (p.size < 2 || p[0].toLongOrNull() != day.toEpochDay()) return emptyMap()
+        return p[1].split(',').mapNotNull { e -> e.split('@').takeIf { it.size == 2 }?.let { (k, v) -> v.toLongOrNull()?.let { k to it } } }.toMap()
+    }
+
+    fun snooze(day: LocalDate, key: String, until: Long) {
+        val m = snoozed(day) + (key to until)
+        sp.edit().putString("routineSnooze", "${day.toEpochDay()}|${m.entries.joinToString(",") { "${it.key}@${it.value}" }}").apply()
+    }
+
     /** The widget's study timer started at this instant (millis); 0 = not running. */
     var studyTimerStart: Long
         get() = sp.getLong("studyTimerStart", 0L)

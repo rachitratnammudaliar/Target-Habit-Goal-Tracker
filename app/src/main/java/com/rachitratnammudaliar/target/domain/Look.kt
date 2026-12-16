@@ -16,13 +16,15 @@ enum class CapsuleLine(val label: String) {
 data class WidgetLook(
     val darkness: Int = 85,
     val showCount: Boolean = true,
+    /** The ⏭ Skip button on the routine widget. */
+    val showSkip: Boolean = true,
     val capsuleTop: CapsuleLine = CapsuleLine.AUTO,
     val capsuleBottom: CapsuleLine = CapsuleLine.AUTO,
 ) {
     /** The background's alpha, 0–255. */
     val alpha: Int get() = (darkness.coerceIn(0, 100) * 255 + 50) / 100
 
-    fun encode() = "darkness=$darkness;showCount=$showCount;capsuleTop=${capsuleTop.name};capsuleBottom=${capsuleBottom.name}"
+    fun encode() = "darkness=$darkness;showCount=$showCount;showSkip=$showSkip;capsuleTop=${capsuleTop.name};capsuleBottom=${capsuleBottom.name}"
 
     companion object {
         fun decode(text: String): WidgetLook {
@@ -31,6 +33,7 @@ data class WidgetLook(
             return WidgetLook(
                 darkness = m["darkness"]?.toIntOrNull()?.coerceIn(0, 100) ?: d.darkness,
                 showCount = m["showCount"]?.toBooleanStrictOrNull() ?: d.showCount,
+                showSkip = m["showSkip"]?.toBooleanStrictOrNull() ?: d.showSkip,
                 capsuleTop = CapsuleLine.entries.firstOrNull { it.name == m["capsuleTop"] } ?: d.capsuleTop,
                 capsuleBottom = CapsuleLine.entries.firstOrNull { it.name == m["capsuleBottom"] } ?: d.capsuleBottom,
             )

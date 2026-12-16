@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LookTest {
     @Test fun widgetLookRoundTripsAndDefaults() {
-        val w = WidgetLook(darkness = 40, showCount = false, capsuleTop = CapsuleLine.STUDY, capsuleBottom = CapsuleLine.CLASS)
+        val w = WidgetLook(darkness = 40, showCount = false, showSkip = false, capsuleTop = CapsuleLine.STUDY, capsuleBottom = CapsuleLine.CLASS)
         assertEquals(w, WidgetLook.decode(w.encode()))
         assertEquals(WidgetLook(), WidgetLook.decode(""))
         assertEquals(100, WidgetLook.decode("darkness=500").darkness)

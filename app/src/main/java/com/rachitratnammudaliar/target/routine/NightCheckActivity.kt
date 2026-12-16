@@ -191,17 +191,18 @@ private fun Screen(
                 }
             }
             else -> {
-                Text("${cards.size} left · swipe right Done, left Missed, up Partly", color = t.muted, fontSize = 13.sp)
+                Text("${cards.size} left", color = t.muted, fontSize = 14.sp)
                 Spacer(Modifier.height(16.dp))
-                val card = cards.first()
-                SwipeCard(card, onAnswer, onAmount)
+                SwipeCard(cards.first(), onAnswer, onAmount, Modifier.weight(1f))
+                Spacer(Modifier.height(8.dp))
+                Text("Swipe right: ${if (cards.first().lessonId != null) "Attended" else "Done"} · left: Missed · up: ${if (cards.first().lessonId != null) "Skipped" else "Partly"}", color = t.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
             }
         }
     }
 }
 
 @Composable
-private fun SwipeCard(card: NightCard, onAnswer: (NightCard, NightCheckActivity.Answer) -> Unit, onAmount: (NightCard, Double) -> Unit) {
+private fun SwipeCard(card: NightCard, onAnswer: (NightCard, NightCheckActivity.Answer) -> Unit, onAmount: (NightCard, Double) -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
     val scope = rememberCoroutineScope()
     val x = remember(card.key) { Animatable(0f) }
@@ -215,9 +216,10 @@ private fun SwipeCard(card: NightCard, onAnswer: (NightCard, NightCheckActivity.
         y.value < -limit / 2 -> labels.second
         else -> ""
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
             Modifier
+                .weight(1f)
                 .offset { IntOffset(x.value.roundToInt(), y.value.coerceAtMost(0f).roundToInt()) }
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
@@ -242,10 +244,11 @@ private fun SwipeCard(card: NightCard, onAnswer: (NightCard, NightCheckActivity.
                 }
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(hint.ifEmpty { " " }, color = t.accent, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text(card.title, color = t.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(card.title, color = t.ink, fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(card.line, color = t.muted, textAlign = TextAlign.Center)
             card.amount?.let { a ->
@@ -259,10 +262,10 @@ private fun SwipeCard(card: NightCard, onAnswer: (NightCard, NightCheckActivity.
             Spacer(Modifier.height(24.dp))
         }
         Spacer(Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onAnswer(card, NightCheckActivity.Answer.MISSED) }) { Text(labels.third) }
-            OutlinedButton(onClick = { onAnswer(card, NightCheckActivity.Answer.PARTLY) }) { Text(labels.second) }
-            Button(onClick = { onAnswer(card, NightCheckActivity.Answer.DONE) }, colors = ButtonDefaults.buttonColors(containerColor = t.done)) { Text(labels.first) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onAnswer(card, NightCheckActivity.Answer.MISSED) }, modifier = Modifier.weight(1f).height(56.dp)) { Text(labels.third) }
+            OutlinedButton(onClick = { onAnswer(card, NightCheckActivity.Answer.PARTLY) }, modifier = Modifier.weight(1f).height(56.dp)) { Text(labels.second) }
+            Button(onClick = { onAnswer(card, NightCheckActivity.Answer.DONE) }, modifier = Modifier.weight(1f).height(56.dp), colors = ButtonDefaults.buttonColors(containerColor = t.done)) { Text(labels.first) }
         }
     }
 }

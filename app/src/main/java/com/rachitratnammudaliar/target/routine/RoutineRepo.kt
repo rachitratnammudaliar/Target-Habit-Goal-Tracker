@@ -56,7 +56,12 @@ object RoutineRepo {
         val state = TargetState(db.dao().targets(), db.dao().logs(), prefs.rulesFrom)
         val due = state.dueOn(day, today)
         val byStep = due.mapNotNull { t -> Step.ofTarget(t.name)?.let { it to t } }.groupBy({ it.first }, { it.second })
-        val (skippedSteps, skippedClasses) = prefs.skipped(day)
+        val (skippedOnly, skippedClassesOnly) = prefs.skipped(day)
+        // "Later" from the widget: the step is out of the way until its time comes back.
+        val nowMillis = System.currentTimeMillis()
+        val snoozed = prefs.snoozed(day).filterValues { it > nowMillis }.keys
+        val skippedSteps = skippedOnly + Step.entries.filter { it.name in snoozed }
+        val skippedClasses = skippedClassesOnly + snoozed.mapNotNull { it.removePrefix("class:").takeIf { k -> k != it }?.toLongOrNull() }
 
         fun settled(t: Habit) = state.dayState(t, day, today).status != Status.PENDING
         val doneSteps = Step.entries.filter { s ->
@@ -109,6 +114,24 @@ object RoutineRepo {
     /** Skipped from the widget: the routine moves on, and the night check asks about it. */
     fun skip(context: Context, step: Step, classId: Long?) {
         Prefs.get(context).skip(routineDay(), step, classId)
+    }
+
+    /** "Later": the step leaves the widget for an hour, then comes back. */
+    fun later(context: Context, step: Step, classId: Long?, minutes: Int = 60) {
+        val key = if (classId != null) "class:$classId" else step.name
+        Prefs.get(context).snooze(routineDay(), key, System.currentTimeMillis() + minutes * 60_000L)
+    }
+
+    /** "Rest day" or "Not needed today": the step's targets are skipped, so they don't count against the day. */
+    suspend fun restDay(context: Context, step: Step, classId: Long?) {
+        val db = AppDatabase.get(context)
+        val day = routineDay()
+        if (classId != null) {
+            DayActions.skipLesson(db, classId, day)
+            return
+        }
+        load(context).targets[step].orEmpty().forEach { DayActions.mark(db, it.id, day, Status.SKIPPED) }
+        if (load(context).targets[step].isNullOrEmpty()) skip(context, step, null)
     }
 
     /** The widget's study timer: start, or stop and add the time to today's self-study target. */

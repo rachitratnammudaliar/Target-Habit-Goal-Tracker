@@ -9,13 +9,13 @@ import java.time.LocalDate
 /** One step of the day, in the order a good day runs. */
 enum class Step(val emoji: String, val label: String) {
     WAKE("⏰", "Wake up"),
-    PRAY("🙏", "Pray and read the Bible"),
+    PRAY("🙏", "Pray + Bible"),
     CLASS("🎓", "Class"),
-    NOTES("📝", "Review today's notes"),
+    NOTES("📝", "Review notes"),
     STUDY("📚", "Study"),
-    WORK("💼", "Work and outreach"),
+    WORK("💼", "Work + outreach"),
     GYM("🏋️", "Gym"),
-    FAMILY("📞", "Call Mom and Dad"),
+    FAMILY("📞", "Call Mom & Dad"),
     NIGHT_PRAYER("🙏", "Night prayer"),
     SLEEP("🛏️", "In bed by 23:30");
 
