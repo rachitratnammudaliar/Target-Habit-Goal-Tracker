@@ -1,34 +1,37 @@
 #!/usr/bin/env bash
-# Emulator check before a release: places the widgets on a test home screen, sets the clock to moments in a
-# day, taps Done, Skip and Start like a person would, opens the night check, and screenshots every step.
-# Run by .github/workflows/widget-lab.yml while an emulator is booted. Pictures go to lab/.
+# Emulator check before a release: uses Target the way a person would across a few real days. The widgets sit
+# on a test home screen; the clock is moved through the day; Done, Skip, Later, Rest day, the study timer, the
+# night check, settings and every tab are used; notifications are opened. Each step is screenshotted to lab/,
+# and any crash is written to lab/crashes.txt. Run by .github/workflows/widget-lab.yml.
 set -uo pipefail
 
 PKG=com.rachitratnammudaliar.target
 OUT=lab
 mkdir -p "$OUT"
+N=0
 
 ./gradlew --no-daemon installDebug || exit 1
 
 adb root >/dev/null 2>&1 || true
 sleep 3
+adb logcat -c || true
 adb shell settings put global auto_time 0 || true
 adb shell setprop persist.sys.timezone Europe/Vilnius || true
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+adb shell appops set "$PKG" GET_USAGE_STATS allow || true
 adb shell appwidget grantbind --package "$PKG" --user 0 || true
 adb shell cmd uimode night yes || true
 adb shell am force-stop com.google.android.apps.nexuslauncher || true
 
-# Wednesday 16 December 2026, local time.
-settime() { adb shell "date 1216${1}2026.00" >/dev/null; echo "Clock: $(adb shell date)"; }
-
-shot() { sleep 3; adb exec-out screencap -p > "$OUT/$1.png"; echo "Saved $OUT/$1.png"; }
-
-lab() {
-  adb shell am start -S -W -n "$PKG/.lab.WidgetLabActivity" >/dev/null
-  sleep 7
-}
+# settime MMDDhhmm, local time, 2026.
+settime() { adb shell "date ${1}2026.00" >/dev/null; echo "== Clock: $(adb shell date)"; }
+shot() { sleep 3; N=$((N + 1)); local f; f=$(printf "%s/%02d-%s.png" "$OUT" "$N" "$1"); adb exec-out screencap -p > "$f"; echo "Saved $f"; }
+lab() { adb shell am start -S -W -n "$PKG/.lab.WidgetLabActivity" "$@" >/dev/null; sleep 8; }
+app() { adb shell am start -S -W -n "$PKG/.MainActivity" --es target.screen "$1" >/dev/null; sleep 8; }
+shade() { adb shell cmd statusbar expand-notifications; sleep 3; shot "$1"; adb shell cmd statusbar collapse; sleep 1; }
+unlock() { adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard || true; sleep 2; }
+scroll() { adb shell input swipe 540 1700 540 600 400; sleep 2; }
 
 # Taps the first thing on screen whose text is $1 (or starts with it).
 tap() {
@@ -47,33 +50,99 @@ for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[
         break
 PY
 )
-  if [ -z "$xy" ]; then echo "Not found on screen: $1"; return 1; fi
+  if [ -z "$xy" ]; then echo "!! Not found on screen: $1"; return 1; fi
   adb shell input tap $xy
   echo "Tapped $1 at $xy"
   sleep 4
 }
 
-# Sample data, the way the screenshots are taken.
-settime 0700
+# ---- Wednesday 16 December: a lesson day (Maths 14:30, Java 17:05) ----
+settime 12160650
 adb shell am start -S -W -n "$PKG/.MainActivity" --ez target.demo true >/dev/null
 sleep 10
+lab --ez lab.seed true; shot wed-0650-before-wake
 
-settime 0745; lab; shot 01-wake
-tap "✓ Done" && shot 02-after-done
-tap "⏭" && shot 03-skip-dialog
-tap "Later" && lab && shot 04-after-later
+settime 12160742
+unlock
+app focus; shot wed-0742-focus-after-first-unlock
+lab; shot wed-0742-widget-after-unlock
+tap "✓ Done" && shot wed-0742-after-done
 
-settime 1000; lab; shot 05-study
-tap "▶ Start" && shot 06-study-running
+settime 12160900
+lab; shot wed-0900-gap-before-maths
+tap "▶ Start" && shot wed-0900-study-started
+settime 12161030
+lab; shot wed-1030-study-running-1h30
+tap "■ Stop" && shot wed-1030-study-stopped
 
+settime 12161200
+lab; shot wed-1200-noon
+tap "⏭" && shot wed-1200-skip-dialog
+tap "Later" && lab && shot wed-1200-after-later
+
+settime 12161420
+lab; shot wed-1420-maths-soon
+tap "⏭" && shot wed-1420-skip-dialog-class
+tap "Skipped lesson" && lab && shot wed-1420-maths-cancelled
+
+settime 12161700
+lab; shot wed-1700-java-soon
+tap "✓ Done" && shot wed-1700-java-attended
+
+settime 12161830
+lab; shot wed-1830-during-java-after-answer
+
+settime 12161940
+lab; shot wed-1940-after-java
+tap "✓ Done" && shot wed-1940-next
+tap "⏭" && tap "Rest day" && lab && shot wed-1940-after-rest-day
+tap "✓ Done" && shot wed-1940-after-second-done
+
+settime 12162240
+lab; shot wed-2240-night-prayer
 adb shell cmd uimode night no || true
-lab; shot 07-light-mode
+lab; shot wed-2240-light-mode
 adb shell cmd uimode night yes || true
 
-settime 2310; lab; shot 08-night-widget
-adb shell am start -W -n "$PKG/.routine.NightCheckActivity" >/dev/null
-sleep 5; shot 09-night-check
-adb shell input swipe 250 1300 1000 1300 300
-shot 10-after-swipe-right
+app settings; shot settings-1
+for i in 1 2 3 4 5 6 7 8; do scroll; shot "settings-$((i + 1))"; done
 
+settime 12162310
+lab; shot wed-2310-night-widget
+shade wed-2310-notifications
+adb shell am start -W -n "$PKG/.routine.NightCheckActivity" >/dev/null
+sleep 5; shot night-check-start
+adb shell input swipe 250 1200 1000 1200 300; sleep 2; shot night-check-swiped-right
+adb shell input swipe 1000 1200 150 1200 300; sleep 2; shot night-check-swiped-left
+adb shell input swipe 540 1400 540 400 300; sleep 2; shot night-check-swiped-up
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 250 1200 1000 1200 300; sleep 2; done
+shot night-check-end
+
+settime 12170130
+lab; shot thu-0130-still-last-night
+
+# ---- Thursday 17 December: the morning after ----
+settime 12170750
+unlock
+app focus; shot thu-0750-focus
+shade thu-0750-notifications-bedtime
+lab; shot thu-0750-widget
+
+# ---- Friday 18 December: no lessons ----
+settime 12180905
+app focus; shade fri-0905-notifications-self-study
+lab; shot fri-0905-widget-free-day
+
+# ---- Sunday 20 December evening: timetable check, exam question ----
+settime 12201805
+app focus; shade sun-1805-notifications
+lab; shot sun-1805-widget-weekend
+
+# ---- Every tab ----
+for s in focus insights today courses goals; do app "$s"; shot "tab-$s"; done
+app today; scroll; shot tab-today-scrolled
+
+adb logcat -d | grep -B2 -A25 "FATAL EXCEPTION" > "$OUT/crashes.txt" || true
+adb logcat -d -s AndroidRuntime:E > "$OUT/runtime-errors.txt" || true
+echo "Crashes:"; cat "$OUT/crashes.txt" | head -60
 ls -la "$OUT"

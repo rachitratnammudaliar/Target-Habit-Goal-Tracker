@@ -26,6 +26,7 @@ class WidgetLabActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra("lab.seed", false)) seedRealWeek()
         host = AppWidgetHost(this, HOST_ID)
         host.deleteAppWidgetIds()
         val manager = AppWidgetManager.getInstance(this)
@@ -55,6 +56,22 @@ class WidgetLabActivity : Activity() {
         add(TargetWidgetReceiver::class.java, 360, 220)
         root.addView(column)
         setContentView(root)
+    }
+
+    /** A week like Rachit's: Maths then Java on Wednesday, Data Management on Thursday, and an exam in five days. */
+    private fun seedRealWeek() = kotlinx.coroutines.runBlocking {
+        val db = com.rachitratnammudaliar.target.data.AppDatabase.get(applicationContext)
+        val a = db.academic()
+        if (a.lessons().none { it.title == "Mathematics" }) {
+            a.insert(com.rachitratnammudaliar.target.data.Lesson(title = "Mathematics", weekday = 3, startMinutes = 14 * 60 + 30, endMinutes = 17 * 60, place = "PR20 3-53"))
+            a.insert(com.rachitratnammudaliar.target.data.Lesson(title = "Programming Java", weekday = 3, startMinutes = 17 * 60 + 5, endMinutes = 19 * 60 + 30, place = "PR22A 4-408"))
+            a.insert(com.rachitratnammudaliar.target.data.Lesson(title = "Data Management Technology", weekday = 4, startMinutes = 12 * 60 + 40, endMinutes = 15 * 60 + 15, place = "PR20 3-2"))
+        }
+        val prefs = com.rachitratnammudaliar.target.data.Prefs.get(applicationContext)
+        val m = prefs.modes.value
+        if (m.exams.none { it.name == "Professional English" }) {
+            prefs.setModes(m.copy(exams = m.exams + com.rachitratnammudaliar.target.domain.Exam("Professional English", java.time.LocalDate.now().plusDays(5))))
+        }
     }
 
     override fun onStart() {
