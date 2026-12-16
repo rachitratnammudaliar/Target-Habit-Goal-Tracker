@@ -166,6 +166,10 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             RoutineSettings(vm)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            WidgetLookSettings(vm)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            HomeLookSettings(vm)
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             SectionLabel("Reminders")

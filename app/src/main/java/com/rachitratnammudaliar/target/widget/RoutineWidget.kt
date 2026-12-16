@@ -86,7 +86,9 @@ class RoutineWidget : GlanceAppWidget() {
         val view = runCatching { RoutineRepo.load(context).view() }.getOrElse {
             RoutineView("Target", "Open the app to set up your routine", "", null, null, false, "", false)
         }
-        provideContent { RoutineContent(view) }
+        val look = com.rachitratnammudaliar.target.data.Prefs.get(context).widgetLook.value
+        val shown = if (look.showCount) view else view.copy(progress = "")
+        provideContent { androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides glass(look.alpha)) { RoutineContent(shown) } }
     }
 }
 
@@ -113,7 +115,7 @@ private fun RoutineContent(v: RoutineView) {
     val done = actionRunCallback<RoutineDoneAction>(params)
     val skip = actionRunCallback<RoutineSkipAction>(params)
     val study = actionRunCallback<RoutineStudyAction>()
-    Column(GlanceModifier.fillMaxSize().background(R_BG).cornerRadius(28.dp).padding(16.dp)) {
+    Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(16.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(if (v.night) openNight else openApp)) {
             if (v.progress.isNotEmpty()) Text(v.progress + " done", style = TextStyle(color = R_MUTED, fontSize = 12.sp))
             Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 20.sp))

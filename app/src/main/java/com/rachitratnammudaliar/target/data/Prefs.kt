@@ -194,6 +194,24 @@ class Prefs private constructor(context: Context) {
         sp.edit().putString("routineSkips", "${day.toEpochDay()}|${s.joinToString(",") { it.name }}|${c.joinToString(",")}").apply()
     }
 
+    private val _widgetLook = MutableStateFlow(com.rachitratnammudaliar.target.domain.WidgetLook.decode(sp.getString("widgetLook", "").orEmpty()))
+    /** Widget darkness and what the widgets show (3.3). */
+    val widgetLook: StateFlow<com.rachitratnammudaliar.target.domain.WidgetLook> = _widgetLook.asStateFlow()
+
+    fun setWidgetLook(w: com.rachitratnammudaliar.target.domain.WidgetLook) {
+        sp.edit().putString("widgetLook", w.encode()).apply()
+        _widgetLook.value = w
+    }
+
+    private val _homeLook = MutableStateFlow(com.rachitratnammudaliar.target.domain.HomeLook.decode(sp.getString("homeLook", "").orEmpty()))
+    /** Focus cards, bottom tabs and the start tab (3.3). */
+    val homeLook: StateFlow<com.rachitratnammudaliar.target.domain.HomeLook> = _homeLook.asStateFlow()
+
+    fun setHomeLook(h: com.rachitratnammudaliar.target.domain.HomeLook) {
+        sp.edit().putString("homeLook", h.encode()).apply()
+        _homeLook.value = h
+    }
+
     /** The widget's study timer started at this instant (millis); 0 = not running. */
     var studyTimerStart: Long
         get() = sp.getLong("studyTimerStart", 0L)

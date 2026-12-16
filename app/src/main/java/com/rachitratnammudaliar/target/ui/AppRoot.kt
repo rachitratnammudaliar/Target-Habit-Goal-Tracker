@@ -59,10 +59,10 @@ enum class Tab(val label: String, val icon: ImageVector) {
 fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
     val tabNames = Tab.entries.map { it.name.lowercase() } + "week"
     var route by rememberSaveable { mutableStateOf(if (startScreen in tabNames) "tabs" else startScreen) }
-    var tab by rememberSaveable { mutableStateOf(initialTab(startScreen, vm.prefs.focusHome)) }
+    var tab by rememberSaveable { mutableStateOf(initialTab(startScreen, vm.prefs.focusHome, vm.prefs.homeLook.value)) }
     // A notification asked for a screen while the app was open.
     androidx.compose.runtime.LaunchedEffect(startScreen) {
-        if (startScreen in tabNames) { tab = initialTab(startScreen, vm.prefs.focusHome); route = "tabs" } else if (startScreen != "today") route = startScreen
+        if (startScreen in tabNames) { tab = initialTab(startScreen, vm.prefs.focusHome, vm.prefs.homeLook.value); route = "tabs" } else if (startScreen != "today") route = startScreen
     }
     var today by remember { mutableStateOf(LocalDate.now()) }
     var now by remember { mutableStateOf(java.time.LocalTime.now()) }
@@ -131,7 +131,8 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
         else -> {
             val s = state
             val healthNote = if (s?.usesHealth == true) healthFallback(vm.health.status(), connected) else null
-            Tabs(tab, onTab = { tab = it }, onAdd = { adding = true }) { padding, snackbar ->
+            val home by vm.prefs.homeLook.collectAsStateWithLifecycle()
+            Tabs(tab, home.shownTabs.map { Tab.valueOf(it) }, onTab = { tab = it }, onAdd = { adding = true }) { padding, snackbar ->
                 if (s == null) return@Tabs
                 when (tab) {
                     Tab.FOCUS -> FocusScreen(vm, s, today, snackbar, padding)
@@ -169,8 +170,8 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
 }
 
 /** Which tab to open first: Focus for the usual start (and the notifications that open Today), unless it is switched off. */
-fun initialTab(startScreen: String, focusHome: Boolean): Tab =
-    if (startScreen == "today" && focusHome) Tab.FOCUS else if (startScreen == "week") Tab.INSIGHTS else Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY
+fun initialTab(startScreen: String, focusHome: Boolean, look: com.rachitratnammudaliar.target.domain.HomeLook = com.rachitratnammudaliar.target.domain.HomeLook()): Tab =
+    if (startScreen == "today") Tab.valueOf(look.start(focusHome)) else if (startScreen == "week") Tab.INSIGHTS else Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY
 
 /** What to say when fitness targets can't fill themselves; null when Samsung Health is connected. */
 fun healthFallback(status: Health.Status, connected: Boolean): String? = when {
@@ -181,14 +182,14 @@ fun healthFallback(status: Health.Status, connected: Boolean): String? = when {
 }
 
 @Composable
-private fun Tabs(tab: Tab, onTab: (Tab) -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues, SnackbarHostState) -> Unit) {
+private fun Tabs(tab: Tab, shown: List<Tab>, onTab: (Tab) -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues, SnackbarHostState) -> Unit) {
     val t = LocalTokens.current
     val snackbar = remember { SnackbarHostState() }
     Scaffold(
         containerColor = t.bg,
         bottomBar = {
             NavigationBar(containerColor = t.card) {
-                Tab.entries.forEach { item ->
+                shown.forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
                         onClick = { onTab(item) },
