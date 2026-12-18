@@ -26,6 +26,9 @@ adb shell am force-stop com.google.android.apps.nexuslauncher || true
 
 # settime MMDDhhmm, local time, 2026.
 settime() { adb shell "date ${1}2026.00" >/dev/null; echo "== Clock: $(adb shell date)"; }
+settime27() { adb shell "date ${1}2027.00" >/dev/null; echo "== Clock: $(adb shell date)"; }
+# Types text into the focused field (spaces as %s).
+typetext() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 2; }
 shot() { sleep 3; N=$((N + 1)); local f; f=$(printf "%s/%02d-%s.png" "$OUT" "$N" "$1"); adb exec-out screencap -p > "$f"; echo "Saved $f"; }
 lab() { adb shell am start -S -W -n "$PKG/.lab.WidgetLabActivity" "$@" >/dev/null; sleep 8; }
 app() { adb shell am start -S -W -n "$PKG/.MainActivity" --es target.screen "$1" >/dev/null; sleep 8; }
@@ -85,7 +88,7 @@ tap "Later" && lab && shot wed-1200-after-later
 settime 12161420
 lab; shot wed-1420-maths-soon
 tap "⏭" && shot wed-1420-skip-dialog-class
-tap "Cancelled or skipped" && lab && shot wed-1420-maths-cancelled
+tap "Class cancelled" && lab && shot wed-1420-maths-cancelled
 
 settime 12161700
 lab; shot wed-1700-java-soon
@@ -98,7 +101,7 @@ settime 12161940
 lab; shot wed-1940-after-java
 tap "✓ Done" && shot wed-1940-after-notes-done
 tap "⏭" && shot wed-1940-skip-menu-for-gym
-tap "Rest day" && shot wed-1940-after-rest-day
+tap "Something important came up" && shot wed-1940-after-gym-excused
 tap "✓ Done" && shot wed-1940-after-family-done
 
 settime 12162240
@@ -132,18 +135,93 @@ app focus; shot thu-0750-focus
 shade thu-0750-notifications-bedtime
 lab; shot thu-0750-widget
 
-# ---- Friday 18 December: no lessons ----
+# ---- Friday 18 December: a planned rest day (3.5) ----
 settime 12180905
-app focus; shade fri-0905-notifications-self-study
-lab; shot fri-0905-widget-free-day
+app focus; shot fri-0905-focus-rest-day
+lab; shot fri-0905-widget-rest-pray
+tap "🙏 Prayed" && shot fri-0905-widget-rest-free
+app today; shot fri-0905-today-rest
+settime 12181830
+lab; shot fri-1830-widget-rest-family
+tap "✓ Called" && shot fri-1830-after-called
+settime 12182240
+lab; shot fri-2240-rest-night-prayer
+settime 12182310
+lab; shot fri-2310-rest-night-check-widget
+shade fri-2310-rest-night-notification
 
-# ---- Sunday 20 December evening: timetable check, exam question ----
+# ---- Saturday 19 December: rest day, a bonus tick ----
+settime 12191100
+lab; shot sat-1100-widget-rest
+tap "+ Bonus tick"; sleep 4; shot sat-1100-bonus-opens-today
+
+# ---- Sunday 20 December: exam focus starts ----
+settime 12200750
+unlock
+app focus; shot sun-0750-focus-exam-focus
+scroll; shot sun-0750-focus-exam-scrolled
+tap "Add a topic to Data Management Technology" && { typetext "SQL joins"; tap "Add"; shot sun-0750-topic-added; }
+lab; shot sun-0750-widget-exam-wake
+tap "✓ Done" && shot sun-0750-after-wake
+tap "✓ Done" && shot sun-0750-after-pray-study-with-topic
+settime 12201000
+lab; tap "▶" && shot sun-1000-study-started
+settime 12201315
+lab; shot sun-1315-study-running
+tap "■" && shot sun-1315-study-stopped
+settime 12201700
+lab; shot sun-1700-lithuanian
+tap "▶" && shot sun-1700-lithuanian-timer
+settime 12201735
+lab; tap "■" && shot sun-1735-lithuanian-stopped
+settime 12201740
+lab; shot sun-1740-next
+tap "⏭" && shot sun-1740-skip-dialog
+tap "Not needed, staying home" && shot sun-1740-swaps
+tap "Not now"; sleep 2
+lab; shot sun-1740-after-not-needed
+settime 12201905
+lab; shot sun-1905-evening
+tap "⏭" && shot sun-1905-skip-menu
+tap "Later" && lab && shot sun-1905-after-later
+settime 12202015
+lab; shot sun-2015-family-back
+tap "⏭" && shot sun-2015-family-skip-only-must-options
+tap "Cancel"; sleep 2
+tap "✓ Done" && shot sun-2015-family-done
 settime 12201805
 app focus; shade sun-1805-notifications
-lab; shot sun-1805-widget-weekend
+
+# ---- Monday 21 December: a focus day ----
+settime 12210900
+unlock
+app focus; shot mon-0900-focus
+tap "🎯 Focus on 1–3" && shot mon-0900-focus-picker
+tap "📚 Self-study, exam" && tap "🇱🇹 Lithuanian" && shot mon-0900-picked-two
+tap "Start focus" && shot mon-0900-focus-day
+lab; shot mon-0900-widget-focus-day
+app focus; tap "End focus" && shot mon-0900-focus-ended
+
+# ---- Tuesday 22 December: make today a rest day from the widget, then take it back ----
+settime 12221030
+lab; shot tue-1030-widget
+tap "⏭" && tap "🌿 Make today a rest day" && lab && shot tue-1030-widget-now-rest
+app focus; shot tue-1030-focus-rest
+tap "Undo rest day" && shot tue-1030-rest-undone
+
+# ---- Wednesday 23 December: a lesson weekday in exam focus, classes stay off ----
+settime 12231445
+lab; shot wed23-1445-no-maths-in-exam-focus
+
+# ---- Tuesday 19 January 2027: exam focus is over ----
+settime27 01190900
+app focus; shot jan19-0900-focus-after-exams
+lab; shot jan19-0900-widget-after-exams
+settime 12201200
 
 # ---- Every tab ----
 for s in focus insights today courses goals; do app "$s"; shot "tab-$s"; done
+app insights; scroll; shot tab-insights-skips
 app today; scroll; shot tab-today-scrolled
 
 adb logcat -d | grep -B2 -A25 "FATAL EXCEPTION" > "$OUT/crashes.txt" || true

@@ -224,6 +224,76 @@ class Prefs private constructor(context: Context) {
         sp.edit().putString("routineSnooze", "${day.toEpochDay()}|${m.entries.joinToString(",") { "${it.key}@${it.value}" }}").apply()
     }
 
+    // --- Target 3.5: day plans ---
+
+    private fun readPlans() = com.rachitratnammudaliar.target.domain.DayPlans(
+        restDays = com.rachitratnammudaliar.target.domain.DayPlan.decodeDays(sp.getString("restDays", "").orEmpty()),
+        focusDay = sp.getLong("focusDay", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE },
+        focusIds = sp.getString("focusIds", "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }.toSet(),
+        examFrom = sp.getLong("examFrom", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let { LocalDate.ofEpochDay(it) },
+        examTo = sp.getLong("examTo", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let { LocalDate.ofEpochDay(it) },
+    )
+
+    private val _plans = MutableStateFlow(readPlans())
+    /** Rest days, today's focus picks and the exam focus window. */
+    val plans: StateFlow<com.rachitratnammudaliar.target.domain.DayPlans> = _plans.asStateFlow()
+
+    fun setPlans(p: com.rachitratnammudaliar.target.domain.DayPlans) {
+        sp.edit()
+            .putString("restDays", com.rachitratnammudaliar.target.domain.DayPlan.encodeDays(p.restDays))
+            .putLong("focusDay", p.focusDay ?: Long.MIN_VALUE)
+            .putString("focusIds", p.focusIds.joinToString(","))
+            .putLong("examFrom", p.examFrom?.toEpochDay() ?: Long.MIN_VALUE)
+            .putLong("examTo", p.examTo?.toEpochDay() ?: Long.MIN_VALUE)
+            .apply()
+        _plans.value = p
+    }
+
+    /** Why things were skipped, for Insights (last 8 weeks). */
+    var skipLog: List<com.rachitratnammudaliar.target.domain.SkipNote>
+        get() = com.rachitratnammudaliar.target.domain.DayPlan.decodeSkips(sp.getString("skipLog", "").orEmpty())
+        set(v) { sp.edit().putString("skipLog", com.rachitratnammudaliar.target.domain.DayPlan.encodeSkips(v)).apply() }
+
+    fun logSkip(note: com.rachitratnammudaliar.target.domain.SkipNote) {
+        skipLog = com.rachitratnammudaliar.target.domain.DayPlan.trimSkips(skipLog + note, note.day)
+    }
+
+    /** Targets the day's plan skipped, so taking the plan back only undoes those: "epochDay|key|id,id". */
+    fun planSkips(day: LocalDate): Pair<String, Set<Long>> {
+        val p = sp.getString("planSkips", "").orEmpty().split('|')
+        if (p.size < 3 || p[0].toLongOrNull() != day.toEpochDay()) return "" to emptySet()
+        return p[1] to p[2].split(',').mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    fun setPlanSkips(day: LocalDate, key: String, ids: Set<Long>) {
+        sp.edit().putString("planSkips", "${day.toEpochDay()}|$key|${ids.joinToString(",")}").apply()
+    }
+
+    /** Mondly minutes already added to the Lithuanian target on a day: "epochDay|minutes". */
+    fun mondlyAdded(day: LocalDate): Int {
+        val p = sp.getString("mondlyAdded", "").orEmpty().split('|')
+        return if (p.size == 2 && p[0].toLongOrNull() == day.toEpochDay()) p[1].toIntOrNull() ?: 0 else 0
+    }
+
+    fun setMondlyAdded(day: LocalDate, minutes: Int) {
+        sp.edit().putString("mondlyAdded", "${day.toEpochDay()}|$minutes").apply()
+    }
+
+    /** The widget's Lithuanian timer (for a book or class), like the study timer; 0 = not running. */
+    var lithuanianTimerStart: Long
+        get() = sp.getLong("lithTimerStart", 0L)
+        set(v) { sp.edit().putLong("lithTimerStart", v).apply() }
+
+    /** 3.5's one-time setup ran: the family call at 20 minutes, Lithuanian, this term's rest days and exams. */
+    var setup35: Boolean
+        get() = sp.getBoolean("v35", false)
+        set(v) { sp.edit().putBoolean("v35", v).apply() }
+
+    /** Exam mode was switched by the exam focus window (on at the start, off after the end), once each. */
+    var examWindowState: String
+        get() = sp.getString("examWindowState", "").orEmpty()
+        set(v) { sp.edit().putString("examWindowState", v).apply() }
+
     /** The widget's study timer started at this instant (millis); 0 = not running. */
     var studyTimerStart: Long
         get() = sp.getLong("studyTimerStart", 0L)
@@ -293,7 +363,7 @@ class Prefs private constructor(context: Context) {
         /** Tests only: start again from what's saved, with 2.0's rules beginning on [rulesFrom]. */
         @androidx.annotation.VisibleForTesting
         fun resetForTests(context: Context, rulesFrom: LocalDate) {
-            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).putBoolean("focusHome", false).commit()
+            context.getSharedPreferences("target", Context.MODE_PRIVATE).edit().clear().putLong(RULES_FROM, rulesFrom.toEpochDay()).putBoolean("askedFreshStart", true).putBoolean("focusHome", false).putBoolean("v35", true).commit()
             instance = null
         }
     }

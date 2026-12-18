@@ -133,6 +133,48 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun replan() = com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(getApplication())
 
+    /* ---------- Target 3.5: rest days, focus, exam focus ---------- */
+
+    val plans: StateFlow<com.rachitratnammudaliar.target.domain.DayPlans> = prefs.plans
+    private val _skipLog = kotlinx.coroutines.flow.MutableStateFlow(prefs.skipLog)
+    val skipLog: StateFlow<List<com.rachitratnammudaliar.target.domain.SkipNote>> = _skipLog
+
+    private fun afterPlan() {
+        _skipLog.value = prefs.skipLog
+        replan()
+        com.rachitratnammudaliar.target.widget.TargetWidget.refresh(getApplication())
+    }
+
+    /** Puts today's plan into the targets (rest, focus, exam focus, Mondly). Runs when the app opens. */
+    fun applyPlans() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { runCatching { com.rachitratnammudaliar.target.routine.DayPlanner.apply(getApplication()) } }
+            afterPlan()
+        }
+    }
+
+    fun setRestToday(on: Boolean) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { com.rachitratnammudaliar.target.routine.DayPlanner.setRest(getApplication(), com.rachitratnammudaliar.target.routine.RoutineRepo.routineDay(), on) }
+            afterPlan()
+        }
+    }
+
+    fun setFocusToday(ids: Set<Long>) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { com.rachitratnammudaliar.target.routine.DayPlanner.setFocus(getApplication(), com.rachitratnammudaliar.target.routine.RoutineRepo.routineDay(), ids) }
+            afterPlan()
+        }
+    }
+
+    /** Exam focus dates; null clears it. */
+    fun setExamWindow(from: LocalDate?, to: LocalDate?) {
+        prefs.setPlans(prefs.plans.value.copy(examFrom = from, examTo = to))
+        prefs.examWindowState = ""
+        if (from == null) prefs.setModes(prefs.modes.value.copy(examMode = false))
+        applyPlans()
+    }
+
     /* ---------- Timetable ---------- */
 
     fun saveLesson(l: com.rachitratnammudaliar.target.data.Lesson) {
@@ -600,10 +642,15 @@ class TargetViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Takes the rest day back: the targets due that day go to not done yet. */
+    /** Takes the rest day back: the targets due that day go to not done yet, and a planned rest day is unplanned. */
     fun endRestDay(due: List<Habit>, day: LocalDate) {
-        viewModelScope.launch { due.forEach { markNow(it, day, Status.PENDING) } }
+        val p = prefs.plans.value
+        if (p.rest(day)) prefs.setPlans(p.copy(restDays = p.restDays - day.toEpochDay()))
+        viewModelScope.launch { due.filter { dayStatus(it, day) == Status.SKIPPED }.forEach { markNow(it, day, Status.PENDING) } }
     }
+
+    private suspend fun dayStatus(t: Habit, day: LocalDate): Status =
+        DayRules.state(t.goal(), dao.logs().filter { it.targetId == t.id && it.epochDay == day.toEpochDay() }.map { it.toLog() }, day, LocalDate.now(), prefs.rulesFrom).status
 
     private suspend fun markNow(target: Habit, day: LocalDate, status: Status, value: Double? = null) =
         com.rachitratnammudaliar.target.data.DayActions.mark(db, target.id, day, status, value)

@@ -35,5 +35,16 @@ object Usage {
         return (ms / 60000L).toInt()
     }
 
+    /** Foreground time since midnight (millis) for the apps whose package matches [keep], or null without permission. */
+    fun foregroundToday(context: Context, keep: (String) -> Boolean): Map<String, Long>? {
+        if (!allowed(context)) return null
+        val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
+        val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return runCatching {
+            manager.queryAndAggregateUsageStats(start, System.currentTimeMillis())
+                .filterKeys(keep).mapValues { it.value.totalTimeInForeground }
+        }.getOrNull()
+    }
+
     fun settingsIntent(): Intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

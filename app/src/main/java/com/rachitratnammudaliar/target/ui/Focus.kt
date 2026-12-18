@@ -83,13 +83,14 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     val freezeWork by vm.examFreezesWork.collectAsStateWithLifecycle()
     val look by vm.prefs.homeLook.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { vm.splitPrayer() }
+    LaunchedEffect(Unit) { vm.splitPrayer(); vm.applyPlans() }
     var showAll by rememberSaveable { mutableStateOf(false) }
 
     val due = state.dueOn(today, today).filter { it.id in metas }
     val careerFrozen = Freeze.career(modes, freezeWork)
     fun frozen(h: Habit): Boolean = careerFrozen && metas[h.id]?.area == Area.CAREER
-    val counted = due.filter { !frozen(it) }
+    // Skipped targets never count (a rest or focus day skips what doesn't count); ticking one counts as a bonus.
+    val counted = due.filter { !frozen(it) && state.dayState(it, today, today).status != Status.SKIPPED }
     val done = counted.count { state.dayState(it, today, today).status == Status.DONE }
     val nextExam = if (modes.examMode) Exams.upcoming(modes.exams, today).firstOrNull() else null
     val open = counted.filter { state.dayState(it, today, today).status.let { s -> s != Status.DONE && s != Status.SKIPPED } }
@@ -152,6 +153,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text("🌙 Night check") }
         }
+        item(key = "plan") { PlanCard(vm, state, today) }
         if (metas.isEmpty() || state.active.none { it.id in metas }) item(key = "setup") {
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

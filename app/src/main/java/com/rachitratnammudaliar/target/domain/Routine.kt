@@ -14,6 +14,7 @@ enum class Step(val emoji: String, val label: String) {
     NOTES("📝", "Review notes"),
     STUDY("📚", "Study"),
     WORK("💼", "Work + outreach"),
+    LITHUANIAN("🇱🇹", "Lithuanian · Mondly"),
     GYM("🏋️", "Gym"),
     FAMILY("📞", "Call Mom & Dad"),
     NIGHT_PRAYER("🙏", "Night prayer"),
@@ -21,7 +22,7 @@ enum class Step(val emoji: String, val label: String) {
 
     companion object {
         /** The steps a person can switch off. Sleep is always checked from the phone. */
-        val SWITCHABLE = listOf(WAKE, PRAY, CLASS, NOTES, STUDY, WORK, GYM, FAMILY, NIGHT_PRAYER)
+        val SWITCHABLE = listOf(WAKE, PRAY, CLASS, NOTES, STUDY, WORK, LITHUANIAN, GYM, FAMILY, NIGHT_PRAYER)
 
         /** Which step a target belongs to, from its name. Null: not part of the routine. */
         fun ofTarget(name: String): Step? {
@@ -32,6 +33,7 @@ enum class Step(val emoji: String, val label: String) {
                 n.contains("notes") -> NOTES
                 n.startsWith("self-study") -> STUDY
                 n.startsWith("work and outreach") -> WORK
+                n.startsWith("lithuanian") -> LITHUANIAN
                 n.startsWith("gym") -> GYM
                 n.startsWith("mom and dad") -> FAMILY
                 n.startsWith("night prayer") -> NIGHT_PRAYER
@@ -58,7 +60,9 @@ data class RoutineConfig(
     val studyFreeDay: Int = 360,
     val studyWeekend: Int = 120,
     val studyVacation: Int = 360,
-    val studyExam: Int = 360,
+    val studyExam: Int = DayPlan.EXAM_STUDY,
+    /** Lithuanian shows from this time if it isn't done yet, or as soon as study is done. */
+    val lithuanianFrom: Int = 17 * 60,
     val workWeekday: Int = 60,
     val workWeekend: Int = 120,
 ) {
@@ -83,7 +87,7 @@ object RoutineConfigs {
         "weekdayOff=${steps(c.weekdayOff)}", "weekendOff=${steps(c.weekendOff)}", "familyFirst=${c.familyFirst}",
         "eveningFrom=${c.eveningFrom}", "nightPrayerFrom=${c.nightPrayerFrom}", "nightCheckAt=${c.nightCheckAt}", "wakeAfter=${c.wakeAfter}",
         "studyLessonDay=${c.studyLessonDay}", "studyFreeDay=${c.studyFreeDay}", "studyWeekend=${c.studyWeekend}",
-        "studyVacation=${c.studyVacation}", "studyExam=${c.studyExam}", "workWeekday=${c.workWeekday}", "workWeekend=${c.workWeekend}",
+        "studyVacation=${c.studyVacation}", "studyExam=${c.studyExam}", "workWeekday=${c.workWeekday}", "workWeekend=${c.workWeekend}", "lithuanianFrom=${c.lithuanianFrom}",
     ).joinToString(";")
 
     /** Anything missing or unreadable keeps its default. */
@@ -108,6 +112,7 @@ object RoutineConfigs {
             studyExam = int("studyExam", d.studyExam, goal),
             workWeekday = int("workWeekday", d.workWeekday, goal),
             workWeekend = int("workWeekend", d.workWeekend, goal),
+            lithuanianFrom = int("lithuanianFrom", d.lithuanianFrom, day),
         )
     }
 }
@@ -125,6 +130,11 @@ data class DayInput(
     val workMinutes: Int,
     val vacation: Boolean = false,
     val exam: Boolean = false,
+    /** Target 3.5: rest day, focus day or exam focus. */
+    val kind: DayKind = DayKind.NORMAL,
+    val lithuanianMinutes: Int = 0,
+    /** What to study today (exam focus), shown with the study step. */
+    val topic: String = "",
 )
 
 /** What the widget shows. */
@@ -133,6 +143,8 @@ sealed interface RoutineNow {
     /** Nothing left in the routine before the night check. */
     data object Free : RoutineNow
     data object NightCheck : RoutineNow
+    /** A rest day. [step]: prayer or the family call, still to do; null when they are done. */
+    data class Rest(val step: Step?) : RoutineNow
 }
 
 object Routine {
@@ -155,16 +167,26 @@ object Routine {
         }
     }
 
-    fun studyGoal(x: DayInput, c: RoutineConfig) = c.studyGoal(x.day, x.classes.isNotEmpty(), x.vacation, x.exam)
+    fun studyGoal(x: DayInput, c: RoutineConfig) = c.studyGoal(x.day, x.classes.isNotEmpty(), x.vacation, x.exam || x.kind == DayKind.EXAM)
 
     /** The one thing to do now. */
     fun now(x: DayInput, c: RoutineConfig): RoutineNow {
         val t = x.now
         if (t >= c.nightCheckAt || t < NIGHT_ENDS) return RoutineNow.NightCheck
         val wk = weekend(x.day)
-        val off = c.off(wk)
+        val exam = x.kind == DayKind.EXAM || (x.exam && x.kind == DayKind.NORMAL)
+        // Exam focus: no classes, no lesson notes and no work; the day is study.
+        val off = c.off(wk) + if (exam) setOf(Step.CLASS, Step.NOTES, Step.WORK) else emptySet()
         fun on(s: Step) = s !in off && s !in x.done
         fun go(s: Step, detail: String) = RoutineNow.Do(s, s.label, detail)
+
+        if (x.kind == DayKind.REST) {
+            // Only prayer and the family call ask for anything; the rest of the day is free.
+            if (Step.PRAY !in x.done) return RoutineNow.Rest(Step.PRAY)
+            if (t >= c.eveningFrom && Step.FAMILY !in x.done) return RoutineNow.Rest(Step.FAMILY)
+            if (t >= c.nightPrayerFrom && Step.NIGHT_PRAYER !in x.done) return RoutineNow.Rest(Step.NIGHT_PRAYER)
+            return RoutineNow.Rest(null)
+        }
 
         if (on(Step.WAKE)) return go(Step.WAKE, "")
         if (on(Step.PRAY)) return go(Step.PRAY, "Morning prayer and Bible reading")
@@ -186,16 +208,22 @@ object Routine {
         if (t >= eveningAt) {
             val order = if (c.familyFirst) listOf(Step.FAMILY, Step.GYM) else listOf(Step.GYM, Step.FAMILY)
             order.firstOrNull { on(it) }?.let { s ->
-                return go(s, if (s == Step.GYM) "Workout or bodyweight" else "40 minutes with them")
+                return go(s, if (s == Step.GYM) (if (exam) "A short walk or the gym" else "Workout or bodyweight") else "At least ${DayPlan.FAMILY_MINUTES} minutes · every day")
             }
         }
 
         val studyGoal = studyGoal(x, c)
+        val lithuanian = on(Step.LITHUANIAN) && x.lithuanianMinutes < DayPlan.LITHUANIAN_MINUTES
+        val lithuanianDetail = "${hours(x.lithuanianMinutes)} of ${hours(DayPlan.LITHUANIAN_MINUTES)} · Mondly counts by itself"
+        if (lithuanian && t >= c.lithuanianFrom) return go(Step.LITHUANIAN, lithuanianDetail)
         if (on(Step.STUDY) && x.studyMinutes < studyGoal) {
             val next = classes.firstOrNull { !it.answered && it.start > t }
-            val detail = "${hours(x.studyMinutes)} of ${hours(studyGoal)}" + (next?.let { " · ${it.title} at ${clock(it.start)}" } ?: "")
+            val amount = if (exam) DayPlan.examStudy(x.studyMinutes) else "${hours(x.studyMinutes)} of ${hours(studyGoal)}"
+            val topic = x.topic.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+            val detail = amount + topic + (next?.let { " · ${it.title} at ${clock(it.start)}" } ?: "")
             return go(Step.STUDY, detail)
         }
+        if (lithuanian) return go(Step.LITHUANIAN, lithuanianDetail)
         val workGoal = c.workGoal(x.day)
         if (on(Step.WORK) && x.workMinutes < workGoal) return go(Step.WORK, "${hours(x.workMinutes)} of ${hours(workGoal)}")
         return RoutineNow.Free
@@ -205,7 +233,7 @@ object Routine {
     fun nextChange(x: DayInput, c: RoutineConfig): Int? {
         val times = buildList {
             x.classes.forEach { add(it.start - CLASS_EARLY); add(it.start); add(it.end) }
-            add(c.eveningFrom); add(c.nightPrayerFrom); add(c.nightCheckAt)
+            add(c.eveningFrom); add(c.nightPrayerFrom); add(c.nightCheckAt); add(c.lithuanianFrom)
         }
         return times.filter { it > x.now && it < 24 * 60 }.minOrNull()
     }

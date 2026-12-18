@@ -8,6 +8,9 @@ import com.rachitratnammudaliar.target.data.Habit
 import com.rachitratnammudaliar.target.data.Prefs
 import com.rachitratnammudaliar.target.data.kindValue
 import com.rachitratnammudaliar.target.domain.ClassSlot
+import com.rachitratnammudaliar.target.domain.DayKind
+import com.rachitratnammudaliar.target.domain.DayPlan
+import com.rachitratnammudaliar.target.domain.SkipReason
 import com.rachitratnammudaliar.target.domain.DayInput
 import com.rachitratnammudaliar.target.domain.Kind
 import com.rachitratnammudaliar.target.domain.LogType
@@ -33,6 +36,9 @@ data class RoutineSnapshot(
     val studyRunning: Boolean,
     /** Night check: targets and lessons still without an answer today. */
     val openCount: Int,
+    /** 3.5: the next exam ("DMT exam in 14 days") while exam focus is on. */
+    val countdown: String? = null,
+    val lithuanianRunning: Boolean = false,
 )
 
 object RoutineRepo {
@@ -53,6 +59,7 @@ object RoutineRepo {
         val db = AppDatabase.get(context)
         val prefs = Prefs.get(context)
         val day = routineDay(time, today)
+        runCatching { DayPlanner.apply(context, day) }
         val state = TargetState(db.dao().targets(), db.dao().logs(), prefs.rulesFrom)
         val due = state.dueOn(day, today)
         val byStep = due.mapNotNull { t -> Step.ofTarget(t.name)?.let { it to t } }.groupBy({ it.first }, { it.second })
@@ -70,13 +77,23 @@ object RoutineRepo {
 
         val marks = db.academic().lessonMarks().filter { it.epochDay == day.toEpochDay() }.map { it.lessonId }.toSet()
         val modes = prefs.modes.value
-        val classes = if (modes.onVacation(day)) emptyList() else db.academic().lessons()
+        val plans = prefs.plans.value
+        val kind = DayPlan.kind(plans, day)
+        val examDay = kind == DayKind.EXAM || (modes.examMode && kind == DayKind.NORMAL)
+        val classes = if (modes.onVacation(day) || examDay || kind == DayKind.REST) emptyList() else db.academic().lessons()
             .filter { !it.archived && it.weekday == day.dayOfWeek.value }
             .map { ClassSlot(it.id, it.title, it.place, it.startMinutes, it.endMinutes, it.id in marks || it.id in skippedClasses) }
 
         val running = prefs.studyTimerStart
         val runningMin = if (running > 0) ((System.currentTimeMillis() - running) / 60_000L).toInt().coerceAtLeast(0) else 0
-        val study = byStep[Step.STUDY]?.firstOrNull()
+        val lithRunning = prefs.lithuanianTimerStart
+        val lithRunningMin = if (lithRunning > 0) ((System.currentTimeMillis() - lithRunning) / 60_000L).toInt().coerceAtLeast(0) else 0
+        // In exam focus the study timer fills the exam target; otherwise the everyday self-study target.
+        val study = studyTarget(byStep, kind)
+        val lithuanian = byStep[Step.LITHUANIAN]?.firstOrNull()
+        val courses = db.academic().courses().associateBy { it.id }
+        val topic = db.academic().picks().filter { it.epochDay == day.toEpochDay() && it.doneAt == null }.sortedBy { it.id }
+            .firstOrNull()?.let { p -> listOfNotNull(courses[p.courseId]?.name?.let { shortCourse(it) }, p.topic.takeIf { it.isNotBlank() }).joinToString(": ") }.orEmpty()
         val work = byStep[Step.WORK]?.firstOrNull()
         val nowMin = minutesNow(time).let { if (day != today) it + 24 * 60 else it }
         val input = DayInput(
@@ -88,12 +105,29 @@ object RoutineRepo {
             workMinutes = amountMinutes(state, work, day),
             vacation = modes.onVacation(day),
             exam = modes.examMode,
+            kind = kind,
+            lithuanianMinutes = amountMinutes(state, lithuanian, day) + lithRunningMin,
+            topic = topic,
         )
         val config = prefs.routine.value
         val now = Routine.now(input.copy(now = minutesNow(time)), config)
         val score = state.dayScore(day, today)
         val open = due.count { Step.ofTarget(it.name) != Step.SLEEP && !settled(it) } + classes.count { !it.answered }
-        return RoutineSnapshot(input, config, now, byStep, score.done, score.due, Routine.studyGoal(input, config), running > 0, open)
+        val countdown = if (examDay) DayPlan.countdown(modes.exams, day) else null
+        return RoutineSnapshot(input, config, now, byStep, score.done, score.due, Routine.studyGoal(input, config), running > 0, open, countdown, lithRunning > 0)
+    }
+
+    /** The target the study timer fills: the exam one in exam focus, else the first everyday self-study target due. */
+    private fun studyTarget(byStep: Map<Step, List<Habit>>, kind: DayKind): Habit? {
+        val list = byStep[Step.STUDY].orEmpty()
+        return if (kind == DayKind.EXAM) list.firstOrNull { it.name == DayPlan.EXAM_TARGET } ?: list.firstOrNull()
+        else list.firstOrNull { it.name != DayPlan.EXAM_TARGET } ?: list.firstOrNull()
+    }
+
+    /** "Data Management Technology" → "DMT"; short names stay as they are. */
+    fun shortCourse(name: String): String {
+        val words = name.split(' ', '-').filter { it.isNotBlank() && it.lowercase() !in setOf("and", "of", "the", "&") }
+        return if (name.length <= 14 || words.size < 2) name else words.joinToString("") { it.first().uppercase() }
     }
 
     /** Done from the widget. Wake-up saves the time now; a class counts as attended; study starts or stops the timer. */
@@ -112,8 +146,9 @@ object RoutineRepo {
     }
 
     /** Skipped from the widget: the routine moves on, and the night check asks about it. */
-    fun skip(context: Context, step: Step, classId: Long?) {
+    fun skip(context: Context, step: Step, classId: Long?, title: String? = null) {
         Prefs.get(context).skip(routineDay(), step, classId)
+        if (title != null) DayPlanner.note(context, title, SkipReason.NONE)
     }
 
     /** "Later": the step leaves the widget for an hour, then comes back. */
@@ -147,8 +182,32 @@ object RoutineRepo {
         if (minutes < 1) return
         val db = AppDatabase.get(context)
         val day = routineDay()
-        val target = load(context).targets[Step.STUDY]?.firstOrNull() ?: return
+        val snap = load(context)
+        val target = studyTarget(snap.targets, snap.input.kind) ?: return
         val value = if (target.unit == "min") minutes.toDouble() else Math.round(minutes / 60.0 * 100) / 100.0
         db.dao().insert(Entry(targetId = target.id, epochDay = day.toEpochDay(), type = LogType.AMOUNT.name, value = value))
+    }
+
+    /** The widget's Lithuanian timer, for a book or a class (Mondly counts by itself). */
+    suspend fun toggleLithuanian(context: Context) {
+        val prefs = Prefs.get(context)
+        val started = prefs.lithuanianTimerStart
+        if (started == 0L) {
+            prefs.lithuanianTimerStart = System.currentTimeMillis()
+            return
+        }
+        prefs.lithuanianTimerStart = 0L
+        val minutes = ((System.currentTimeMillis() - started) / 60_000L).toInt()
+        if (minutes < 1) return
+        val day = routineDay()
+        val target = load(context).targets[Step.LITHUANIAN]?.firstOrNull() ?: return
+        val value = if (target.unit == "min") minutes.toDouble() else Math.round(minutes / 60.0 * 100) / 100.0
+        AppDatabase.get(context).dao().insert(Entry(targetId = target.id, epochDay = day.toEpochDay(), type = LogType.AMOUNT.name, value = value))
+    }
+
+    /** Skipped with a reason: excused (doesn't count) and written down for Insights. */
+    suspend fun excuse(context: Context, step: Step, classId: Long?, title: String, reason: SkipReason) {
+        DayPlanner.note(context, title, reason)
+        restDay(context, step, classId)
     }
 }

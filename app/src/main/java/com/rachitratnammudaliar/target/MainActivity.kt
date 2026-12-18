@@ -32,6 +32,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("target.demo", false)) {
             // Screenshots: no one-time questions, and the Focus areas already set up.
             Prefs.get(this).askedFreshStart = true
+            // Store screenshots: no rest days or exam focus from 3.5's one-time setup.
+            if (intent.getBooleanExtra("target.noplans", false)) Prefs.get(this).setup35 = true
             val vm = androidx.lifecycle.ViewModelProvider(this)[com.rachitratnammudaliar.target.ui.TargetViewModel::class.java]
             lifecycleScope.launch {
                 DemoData.seed(AppDatabase.get(this@MainActivity))
