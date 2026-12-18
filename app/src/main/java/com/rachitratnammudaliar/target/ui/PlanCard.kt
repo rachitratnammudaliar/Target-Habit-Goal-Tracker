@@ -105,6 +105,8 @@ fun PlanCard(vm: TargetViewModel, state: TargetState, today: LocalDate) {
     if (picking) FocusPicker(
         choices = due.filter { Step.ofTarget(it.name) != Step.FAMILY && state.dayState(it, today, today).status != Status.DONE }
             .filterNot { kind != DayKind.FOCUS && state.dayState(it, today, today).status == Status.SKIPPED },
+            // Study and Lithuanian first: they are what a focus day is usually for.
+            .sortedBy { if (Step.ofTarget(it.name) == Step.STUDY || Step.ofTarget(it.name) == Step.LITHUANIAN) 0 else 1 },
         picked = plans.focusIds.takeIf { kind == DayKind.FOCUS } ?: emptySet(),
         onDismiss = { picking = false },
         onSave = { picking = false; vm.setFocusToday(it) },
