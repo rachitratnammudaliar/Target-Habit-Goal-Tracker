@@ -107,13 +107,14 @@ object RoutineRepo {
             exam = modes.examMode,
             kind = kind,
             lithuanianMinutes = amountMinutes(state, lithuanian, day) + lithRunningMin,
+            lithuanianRunning = lithRunning > 0,
             topic = topic,
         )
         val config = prefs.routine.value
         val now = Routine.now(input.copy(now = minutesNow(time)), config)
         val score = state.dayScore(day, today)
         val open = due.count { Step.ofTarget(it.name) != Step.SLEEP && !settled(it) } + classes.count { !it.answered }
-        val countdown = if (examDay) DayPlan.countdown(modes.exams, day) else null
+        val countdown = if (examDay) DayPlan.countdownShort(modes.exams, day) else null
         return RoutineSnapshot(input, config, now, byStep, score.done, score.due, Routine.studyGoal(input, config), running > 0, open, countdown, lithRunning > 0)
     }
 

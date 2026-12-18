@@ -14,7 +14,7 @@ enum class Step(val emoji: String, val label: String) {
     NOTES("📝", "Review notes"),
     STUDY("📚", "Study"),
     WORK("💼", "Work + outreach"),
-    LITHUANIAN("🇱🇹", "Lithuanian · Mondly"),
+    LITHUANIAN("🇱🇹", "Lithuanian"),
     GYM("🏋️", "Gym"),
     FAMILY("📞", "Call Mom & Dad"),
     NIGHT_PRAYER("🙏", "Night prayer"),
@@ -133,6 +133,8 @@ data class DayInput(
     /** Target 3.5: rest day, focus day or exam focus. */
     val kind: DayKind = DayKind.NORMAL,
     val lithuanianMinutes: Int = 0,
+    /** The Lithuanian timer is running: the step stays until it is stopped, so the minutes are saved. */
+    val lithuanianRunning: Boolean = false,
     /** What to study today (exam focus), shown with the study step. */
     val topic: String = "",
 )
@@ -213,8 +215,9 @@ object Routine {
         }
 
         val studyGoal = studyGoal(x, c)
-        val lithuanian = on(Step.LITHUANIAN) && x.lithuanianMinutes < DayPlan.LITHUANIAN_MINUTES
-        val lithuanianDetail = "${hours(x.lithuanianMinutes)} of ${hours(DayPlan.LITHUANIAN_MINUTES)} · Mondly counts by itself"
+        val lithuanian = on(Step.LITHUANIAN) && (x.lithuanianMinutes < DayPlan.LITHUANIAN_MINUTES || x.lithuanianRunning)
+        val lithuanianDetail = "${hours(x.lithuanianMinutes)} / ${hours(DayPlan.LITHUANIAN_MINUTES)} · Mondly auto-counts"
+        if (x.lithuanianRunning && on(Step.LITHUANIAN)) return go(Step.LITHUANIAN, lithuanianDetail)
         if (lithuanian && t >= c.lithuanianFrom) return go(Step.LITHUANIAN, lithuanianDetail)
         if (on(Step.STUDY) && x.studyMinutes < studyGoal) {
             val next = classes.firstOrNull { !it.answered && it.start > t }

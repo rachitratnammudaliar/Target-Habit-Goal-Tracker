@@ -124,6 +124,15 @@ object DayPlan {
         return "${next.name} ${Exams.whenText(Exams.daysLeft(next, today))}"
     }
 
+    /** The widget's short form: "📝 DMT 14d", "📝 Java today". */
+    fun countdownShort(exams: List<Exam>, today: LocalDate): String? {
+        val next = Exams.upcoming(exams, today).firstOrNull() ?: return null
+        val name = next.name.removeSuffix(" exam").removeSuffix(" Exam").trim()
+        val left = Exams.daysLeft(next, today)
+        val whenText = when (left) { 0L -> "today"; 1L -> "tomorrow"; else -> "${left}d" }
+        return "$name $whenText"
+    }
+
     /** Exam-focus study words: "3h 10m of 8h", then "8h ✓ · bonus to 10h", then "10h 🏆". */
     fun examStudy(minutes: Int): String = when {
         minutes >= EXAM_STUDY_BONUS -> "${Routine.hours(minutes)} 🏆"

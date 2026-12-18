@@ -132,11 +132,28 @@ class DayPlanTest {
         // From 17:00, Lithuanian comes before more study.
         val five = Routine.now(day(DayKind.EXAM, 17, 0, done = morning, study = 300, lith = 10), c) as RoutineNow.Do
         assertEquals(Step.LITHUANIAN, five.step)
-        assertEquals("10m of 30m · Mondly counts by itself", five.detail)
+        assertEquals("10m / 30m · Mondly auto-counts", five.detail)
         // Study done early: Lithuanian next.
         assertEquals(Step.LITHUANIAN, (Routine.now(day(DayKind.EXAM, 13, done = morning, study = 480), c) as RoutineNow.Do).step)
         // 30 minutes reached: it's done even without a tick.
         assertEquals(Step.STUDY, (Routine.now(day(DayKind.EXAM, 17, 30, done = morning, study = 300, lith = 30), c) as RoutineNow.Do).step)
+    }
+
+    @Test fun aRunningLithuanianTimerKeepsTheStepUntilStopped() {
+        val morning = setOf(Step.WAKE, Step.PRAY)
+        // 35 minutes on the running timer: past 30, but it stays so the timer can be stopped and saved.
+        val x = day(DayKind.EXAM, 17, 35, done = morning, study = 300, lith = 35).copy(lithuanianRunning = true)
+        assertEquals(Step.LITHUANIAN, (Routine.now(x, c) as RoutineNow.Do).step)
+        // Even in the morning, before 17:00.
+        assertEquals(Step.LITHUANIAN, (Routine.now(x.copy(now = 9 * 60), c) as RoutineNow.Do).step)
+        // Stopped at 35: done.
+        assertEquals(Step.STUDY, (Routine.now(x.copy(lithuanianRunning = false), c) as RoutineNow.Do).step)
+    }
+
+    @Test fun widgetCountdownIsShort() {
+        assertEquals("DMT 14d", DayPlan.countdownShort(DayPlan.TERM_EXAMS, monday))
+        assertEquals("Java tomorrow", DayPlan.countdownShort(DayPlan.TERM_EXAMS, LocalDate.of(2027, 1, 11)))
+        assertEquals("English today", DayPlan.countdownShort(DayPlan.TERM_EXAMS, LocalDate.of(2027, 1, 18)))
     }
 
     @Test fun mondlyMinutesAddOnlyWhatIsNew() {

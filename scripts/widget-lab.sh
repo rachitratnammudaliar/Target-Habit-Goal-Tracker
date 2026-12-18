@@ -45,12 +45,14 @@ tap() {
 import re, sys
 want = sys.argv[1]
 xml = open('/tmp/ui.xml', encoding='utf-8').read()
+nodes = []
 for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-    t = m.group(1).replace('&amp;', '&')
-    if t == want or t.startswith(want):
-        x1, y1, x2, y2 = map(int, m.groups()[1:])
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
+    nodes.append((m.group(1).replace('&amp;', '&'), tuple(map(int, m.groups()[1:]))))
+# Exact or starts-with first; then anywhere in the text (emoji can render differently).
+hit = next((b for t, b in nodes if t == want or t.startswith(want)), None) or next((b for t, b in nodes if want in t), None)
+if hit:
+    x1, y1, x2, y2 = hit
+    print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
   if [ -z "$xy" ]; then echo "!! Not found on screen: $1"; return 1; fi
@@ -139,11 +141,11 @@ lab; shot thu-0750-widget
 settime 12180905
 app focus; shot fri-0905-focus-rest-day
 lab; shot fri-0905-widget-rest-pray
-tap "🙏 Prayed" && shot fri-0905-widget-rest-free
+tap "Prayed" && shot fri-0905-widget-rest-free
 app today; shot fri-0905-today-rest
 settime 12181830
 lab; shot fri-1830-widget-rest-family
-tap "✓ Called" && shot fri-1830-after-called
+tap "Called" && shot fri-1830-after-called
 settime 12182240
 lab; shot fri-2240-rest-night-prayer
 settime 12182310
@@ -153,14 +155,14 @@ shade fri-2310-rest-night-notification
 # ---- Saturday 19 December: rest day, a bonus tick ----
 settime 12191100
 lab; shot sat-1100-widget-rest
-tap "+ Bonus tick"; sleep 4; shot sat-1100-bonus-opens-today
+tap "Bonus tick"; sleep 4; shot sat-1100-bonus-opens-today
 
 # ---- Sunday 20 December: exam focus starts ----
 settime 12200750
 unlock
 app focus; shot sun-0750-focus-exam-focus
 scroll; shot sun-0750-focus-exam-scrolled
-tap "Add a topic to Data Management Technology" && { typetext "SQL joins"; tap "Add"; shot sun-0750-topic-added; }
+tap "Choose subject and topic" && shot sun-0750-topic-dialog && tap "Data Management Technology" && tap "Topic" && { typetext "SQL joins"; adb shell input keyevent KEYCODE_BACK; sleep 1; tap "Add"; shot sun-0750-topic-added; }
 lab; shot sun-0750-widget-exam-wake
 tap "✓ Done" && shot sun-0750-after-wake
 tap "✓ Done" && shot sun-0750-after-pray-study-with-topic
@@ -181,13 +183,12 @@ tap "Not needed, staying home" && shot sun-1740-swaps
 tap "Not now"; sleep 2
 lab; shot sun-1740-after-not-needed
 settime 12201905
-lab; shot sun-1905-evening
-tap "⏭" && shot sun-1905-skip-menu
-tap "Later" && lab && shot sun-1905-after-later
+lab; shot sun-1905-evening-gym
+tap "✓ Done" && shot sun-1905-gym-done-family-next
+tap "⏭" && shot sun-1905-family-skip-only-must-options
+tap "Later" && lab && shot sun-1905-family-later
 settime 12202015
 lab; shot sun-2015-family-back
-tap "⏭" && shot sun-2015-family-skip-only-must-options
-tap "Cancel"; sleep 2
 tap "✓ Done" && shot sun-2015-family-done
 settime 12201805
 app focus; shade sun-1805-notifications
@@ -196,22 +197,27 @@ app focus; shade sun-1805-notifications
 settime 12210900
 unlock
 app focus; shot mon-0900-focus
-tap "🎯 Focus on 1–3" && shot mon-0900-focus-picker
-tap "📚 Self-study, exam" && tap "🇱🇹 Lithuanian" && shot mon-0900-picked-two
+tap "Focus on 1" && shot mon-0900-focus-picker
+tap "Self-study, exam" && tap "Lithuanian (Mondly)" && shot mon-0900-picked-two
 tap "Start focus" && shot mon-0900-focus-day
 lab; shot mon-0900-widget-focus-day
+app today; shot mon-0900-today-focus-day
 app focus; tap "End focus" && shot mon-0900-focus-ended
 
 # ---- Tuesday 22 December: make today a rest day from the widget, then take it back ----
 settime 12221030
+unlock
 lab; shot tue-1030-widget
-tap "⏭" && tap "🌿 Make today a rest day" && lab && shot tue-1030-widget-now-rest
+tap "✓ Done"; tap "⏭" && shot tue-1030-skip-menu
+tap "Make today a rest day" && lab && shot tue-1030-widget-now-rest
 app focus; shot tue-1030-focus-rest
 tap "Undo rest day" && shot tue-1030-rest-undone
+lab; shot tue-1030-widget-after-undo
 
 # ---- Wednesday 23 December: a lesson weekday in exam focus, classes stay off ----
 settime 12231445
-lab; shot wed23-1445-no-maths-in-exam-focus
+unlock
+lab; tap "✓ Done"; shot wed23-1445-no-maths-in-exam-focus
 
 # ---- Tuesday 19 January 2027: exam focus is over ----
 settime27 01190900

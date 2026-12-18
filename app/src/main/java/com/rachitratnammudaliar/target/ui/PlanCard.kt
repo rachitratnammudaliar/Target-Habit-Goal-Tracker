@@ -84,7 +84,6 @@ fun PlanCard(vm: TargetViewModel, state: TargetState, today: LocalDate) {
                     }
                 }
             }
-            if (examOn && kind != DayKind.REST) StudyPickCard(vm, academic, today, today)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (kind == DayKind.REST) {
                     OutlinedButton(onClick = { vm.setRestToday(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Undo rest day") }
@@ -98,6 +97,8 @@ fun PlanCard(vm: TargetViewModel, state: TargetState, today: LocalDate) {
                     }
                 }
             }
+            // In exam focus, today's topics: they show on the widget too.
+            if (examOn && kind != DayKind.REST) StudyPickCard(vm, academic, today, today)
         }
     }
 

@@ -125,8 +125,10 @@ class RoutineWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun Pill(label: String, action: Action, filled: Boolean, modifier: GlanceModifier = GlanceModifier) {
+    // Icon-only pills (▶ ■ ⏭) are narrower, so three fit side by side at 2×2.
+    val side = if (label.length <= 2) 9.dp else 12.dp
     Box(
-        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 6.dp).clickable(action),
+        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = side, vertical = 6.dp).clickable(action),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, maxLines = 1, style = TextStyle(color = if (filled) R_ON_ACCENT else R_INK, fontWeight = FontWeight.Medium, fontSize = 13.sp))
@@ -166,10 +168,10 @@ private fun RoutineContent(v: RoutineView) {
                     val mondly = context.packageManager.getLaunchIntentForPackage(DayPlan.MONDLY)
                         ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=${DayPlan.MONDLY}"))
                     Pill("Mondly", actionStartActivity(mondly.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)), filled = true)
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.width(4.dp))
                     Pill(if (v.lithuanianRunning) "■" else "▶", actionRunCallback<RoutineLithuanianAction>(), filled = false)
-                    if (v.showSkip) {
-                        Spacer(GlanceModifier.width(6.dp))
+                    if (v.showSkip && !v.lithuanianRunning) {
+                        Spacer(GlanceModifier.width(4.dp))
                         Pill("⏭", skip, filled = false)
                     }
                 }
