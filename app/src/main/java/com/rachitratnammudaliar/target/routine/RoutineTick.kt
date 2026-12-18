@@ -218,7 +218,11 @@ object RoutineTick {
             context, NIGHT_NOTE, Intent(context, NightCheckActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        note(context, NIGHT_NOTE, "🌙 Night check · ${snap.openCount} left", "Swipe through what you haven't marked today. About a minute.", openIt)
+        val rest = snap.input.kind == com.rachitratnammudaliar.target.domain.DayKind.REST
+        note(
+            context, NIGHT_NOTE, "🌙 Night check · ${snap.openCount} left",
+            if (rest) "Rest day: did you pray and call home? A few seconds." else "Swipe through what you haven't marked today. About a minute.", openIt,
+        )
     }
 
     // --- Notifications ---

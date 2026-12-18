@@ -67,6 +67,8 @@ class WidgetLabActivity : Activity() {
             a.insert(com.rachitratnammudaliar.target.data.Lesson(title = "Programming Java", weekday = 3, startMinutes = 17 * 60 + 5, endMinutes = 19 * 60 + 30, place = "PR22A 4-408"))
             a.insert(com.rachitratnammudaliar.target.data.Lesson(title = "Data Management Technology", weekday = 4, startMinutes = 12 * 60 + 40, endMinutes = 15 * 60 + 15, place = "PR20 3-2"))
         }
+        // A course to pick study topics from in exam focus.
+        if (a.courses().none { it.name == "Data Management Technology" }) a.insert(com.rachitratnammudaliar.target.data.Course(name = "Data Management Technology"))
         val prefs = com.rachitratnammudaliar.target.data.Prefs.get(applicationContext)
         val m = prefs.modes.value
         if (m.exams.none { it.name == "Professional English" }) {

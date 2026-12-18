@@ -155,7 +155,8 @@ fun TodayScreen(
     val due = state.dueOn(day, today)
     val score = state.dayScore(day, today)
     val toMark = state.toMark(today)
-    val isRest = state.isRestDay(day, today)
+    val plans by vm.plans.collectAsStateWithLifecycle()
+    val isRest = state.isRestDay(day, today) || plans.rest(day)
     val modes by vm.modes.collectAsStateWithLifecycle()
 
     fun tap(h: Habit, on: LocalDate) {
@@ -273,14 +274,14 @@ fun TodayScreen(
         if (!day.isAfter(today) && due.isNotEmpty()) item(key = "rest") {
             if (isRest) {
                 OutlinedButton(
-                    onClick = { vm.endRestDay(due, day) },
+                    onClick = { if (day == today) vm.setRestToday(false) else vm.endRestDay(due, day) },
                     border = androidx.compose.foundation.BorderStroke(1.5.dp, t.rest),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text("Undo rest day", color = t.rest) }
             } else {
                 OutlinedButton(
                     onClick = {
-                        vm.restDay(due, day) { undo ->
+                        if (day == today) vm.setRestToday(true) else vm.restDay(due, day) { undo ->
                             scope.launch { undoSnackbar(snackbar, if (day == today) "Today is a rest day" else "Rest day set", undo) }
                         }
                     },

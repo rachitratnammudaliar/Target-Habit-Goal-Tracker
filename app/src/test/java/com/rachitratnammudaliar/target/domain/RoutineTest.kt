@@ -14,7 +14,8 @@ class RoutineTest {
     private val saturday = LocalDate.of(2026, 12, 19)
     private val maths = ClassSlot(1, "Mathematics", "PR20 3-53", 14 * 60 + 30, 17 * 60, false)
     private val java = ClassSlot(2, "Programming Java", "PR22A 4-408", 17 * 60 + 5, 19 * 60 + 30, false)
-    private val morning = setOf(Step.WAKE, Step.PRAY)
+    // Lithuanian has its own tests below; here it is done so the older order stays the same.
+    private val morning = setOf(Step.WAKE, Step.PRAY, Step.LITHUANIAN)
 
     private fun at(h: Int, m: Int = 0, day: LocalDate = wednesday, classes: List<ClassSlot> = listOf(maths, java), done: Set<Step> = morning, study: Int = 0, work: Int = 0) =
         DayInput(day, h * 60 + m, classes, done, study, work)
@@ -23,7 +24,7 @@ class RoutineTest {
 
     @Test fun wakeThenPrayFirst() {
         assertEquals(Step.WAKE, step(at(7, 40, done = emptySet())))
-        assertEquals(Step.PRAY, step(at(7, 40, done = setOf(Step.WAKE))))
+        assertEquals(Step.PRAY, step(at(7, 40, done = setOf(Step.WAKE, Step.LITHUANIAN))))
     }
 
     @Test fun studyFillsTheGapBeforeClass() {
@@ -87,12 +88,12 @@ class RoutineTest {
 
     @Test fun lateStartStillPraysFirstAndClassesKeepTheirTime() {
         // Woke at 14:40: prayer first, then the class that is already on.
-        assertEquals(Step.PRAY, step(at(14, 40, done = setOf(Step.WAKE))))
+        assertEquals(Step.PRAY, step(at(14, 40, done = setOf(Step.WAKE, Step.LITHUANIAN))))
         assertEquals(Step.CLASS, step(at(14, 40)))
     }
 
     @Test fun studyGoalByMode() {
-        assertEquals(360, c.studyGoal(wednesday, hasLessons = true, vacation = false, exam = true))
+        assertEquals(480, c.studyGoal(wednesday, hasLessons = true, vacation = false, exam = true))
         assertEquals(360, c.studyGoal(wednesday, hasLessons = true, vacation = true, exam = false))
         assertEquals(240, c.studyGoal(wednesday, hasLessons = true, vacation = false, exam = false))
         assertEquals(120, c.studyGoal(saturday, hasLessons = false, vacation = false, exam = false))

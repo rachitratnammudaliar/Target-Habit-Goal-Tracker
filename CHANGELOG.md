@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.5.0
+
+Android only. Rest days, focus days and exam focus.
+
+- **Rest days:** the routine widget says "🌿 Rest day: have fun. Pray and worship the Almighty 🙏". Only prayer and the family call count; anything else you tick is a bonus and nothing is marked missed. Friday 18 and Saturday 19 December are rest days, this time only
+- **Make today a rest day** from the widget's ⏭ menu, the Focus home or Today, and undo it the same way
+- **Focus day:** pick 1–3 targets on the Focus home; only those (and the family call) count today
+- **Exam focus** from Sunday 20 December to 18 January: 8 hours of study a day (10 hours is the bonus), no classes, notes or work, the next exam's countdown on the widget, and today's study topics on the Focus home and the widget. It switches itself off after the last exam
+- **Skip with a reason:** Something important came up (excused), Not needed, staying home (excused, and it suggests 30 minutes of Mondly or revising today's topic), Class cancelled, or Skip for now (the night check asks). Insights shows this week's skips by reason
+- **Lithuanian, 30 minutes every day:** a new target. Time in Mondly counts by itself (with Usage access), and the widget has a timer for books and classes
+- **Family call, at least 20 minutes, every day:** it counts on rest days and focus days too, and its ⏭ only offers Later or Something important
+- The night check on a rest day asks only about prayer and the family call
+
 ## 3.4.0
 
 Android only.

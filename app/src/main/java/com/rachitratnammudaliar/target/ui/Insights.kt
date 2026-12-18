@@ -161,6 +161,20 @@ fun InsightsScreen(
                     }
                 }
             }
+            item(key = "skips") {
+                val log by vm.skipLog.collectAsStateWithLifecycle()
+                val week = com.rachitratnammudaliar.target.domain.DayPlan.weekSkips(log, today)
+                Card {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Skips this week", style = MaterialTheme.typography.labelLarge, color = t.muted)
+                        if (week.isEmpty()) Text("None. Every plan held.", style = MaterialTheme.typography.bodyMedium, color = t.ink)
+                        else com.rachitratnammudaliar.target.domain.SkipReason.entries.forEach { r ->
+                            week[r]?.let { n -> Text("${r.label}: $n", style = MaterialTheme.typography.bodyMedium, color = if (r == com.rachitratnammudaliar.target.domain.SkipReason.NONE) t.missed else t.ink) }
+                        }
+                        Text("Only you see this. \"Skipped for now\" has no reason yet.", style = MaterialTheme.typography.bodySmall, color = t.muted)
+                    }
+                }
+            }
             item(key = "how") {
                 Text("How each area is scored", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
             }

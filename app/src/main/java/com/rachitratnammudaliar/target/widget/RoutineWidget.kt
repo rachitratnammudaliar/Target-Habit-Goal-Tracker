@@ -38,6 +38,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.rachitratnammudaliar.target.MainActivity
+import com.rachitratnammudaliar.target.domain.DayPlan
 import com.rachitratnammudaliar.target.domain.Routine
 import com.rachitratnammudaliar.target.domain.RoutineNow
 import com.rachitratnammudaliar.target.domain.Step
@@ -68,16 +69,30 @@ internal data class RoutineView(
     val studyRunning: Boolean,
     val wakeTargetId: Long? = null,
     val showSkip: Boolean = true,
+    /** 3.5: a rest day, the next exam, and the Lithuanian timer. */
+    val rest: Boolean = false,
+    val countdown: String = "",
+    val lithuanianRunning: Boolean = false,
 )
 
 internal fun RoutineSnapshot.view(): RoutineView {
-    val studyLine = "📚 Study ${Routine.hours(input.studyMinutes)} / ${Routine.hours(studyGoal)}"
+    val topic = input.topic.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+    val studyLine = "📚 ${Routine.hours(input.studyMinutes)} / ${Routine.hours(studyGoal)}" + topic
     val progress = if (due > 0) "$done/$due" else ""
     return when (val n = now) {
+        is RoutineNow.Rest -> {
+            val detail = when (n.step) {
+                Step.PRAY -> "🙏 Pray and worship the Almighty"
+                Step.FAMILY -> "📞 Call Mom & Dad · at least 20 min"
+                Step.NIGHT_PRAYER -> "🙏 Night prayer"
+                else -> DayPlan.REST_TEXT
+            }
+            RoutineView(DayPlan.REST_TITLE, detail, progress, n.step, null, false, "", false, rest = true)
+        }
         is RoutineNow.NightCheck -> RoutineView("🌙 Night check", if (openCount == 0) "All answered. Sleep well." else "$openCount left · tap to answer", progress, null, null, true, studyLine, studyRunning)
         is RoutineNow.Free -> RoutineView("✨ Free time", "Routine done for now. Study more, rest or get ahead.", progress, null, null, false, studyLine, studyRunning)
         is RoutineNow.Do -> RoutineView("${n.step.emoji} ${n.title}", n.detail, progress, n.step, n.classId, false, studyLine, studyRunning, targets[Step.WAKE]?.firstOrNull()?.id)
-    }
+    }.copy(countdown = countdown.orEmpty(), lithuanianRunning = lithuanianRunning)
 }
 
 /** The daily routine, about 2×2: what to do now with Done and Skip, and the study timer underneath. */
@@ -110,8 +125,10 @@ class RoutineWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun Pill(label: String, action: Action, filled: Boolean, modifier: GlanceModifier = GlanceModifier) {
+    // Icon-only pills (▶ ■ ⏭) are narrower, so three fit side by side at 2×2.
+    val side = if (label.length <= 2) 9.dp else 12.dp
     Box(
-        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 6.dp).clickable(action),
+        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = side, vertical = 6.dp).clickable(action),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, maxLines = 1, style = TextStyle(color = if (filled) R_ON_ACCENT else R_INK, fontWeight = FontWeight.Medium, fontSize = 13.sp))
@@ -137,13 +154,27 @@ private fun RoutineContent(v: RoutineView) {
     val study = actionRunCallback<RoutineStudyAction>()
     Column(GlanceModifier.fillMaxSize().background(LocalGlass.current).cornerRadius(28.dp).padding(12.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(if (v.night) openNight else openApp)) {
-            if (v.progress.isNotEmpty()) Text(v.progress + " done", maxLines = 1, style = TextStyle(color = R_MUTED, fontSize = 11.sp))
+            val head = listOfNotNull(v.progress.takeIf { it.isNotEmpty() }?.let { "$it done" }, v.countdown.takeIf { it.isNotEmpty() }?.let { "📝 $it" }).joinToString(" · ")
+            if (head.isNotEmpty()) Text(head, maxLines = 1, style = TextStyle(color = R_MUTED, fontSize = 11.sp))
             Text(v.title, maxLines = 2, style = TextStyle(color = R_INK, fontWeight = FontWeight.Bold, fontSize = 16.sp))
-            if (v.detail.isNotEmpty()) Text(v.detail, maxLines = 1, style = TextStyle(color = R_MUTED, fontSize = 12.sp))
+            if (v.detail.isNotEmpty()) Text(v.detail, maxLines = if (v.rest) 2 else 1, style = TextStyle(color = R_MUTED, fontSize = 12.sp))
         }
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             when {
                 v.night && v.detail.contains("left") -> Pill("Start", openNight, filled = true)
+                v.rest && v.step != null -> Pill(if (v.step == Step.FAMILY) "✓ Called" else "🙏 Prayed", done, filled = true)
+                v.rest -> Pill("+ Bonus tick", actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_SCREEN, "today")), filled = false)
+                v.step == Step.LITHUANIAN -> {
+                    val mondly = context.packageManager.getLaunchIntentForPackage(DayPlan.MONDLY)
+                        ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=${DayPlan.MONDLY}"))
+                    Pill("Mondly", actionStartActivity(mondly.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)), filled = true)
+                    Spacer(GlanceModifier.width(4.dp))
+                    Pill(if (v.lithuanianRunning) "■" else "▶", actionRunCallback<RoutineLithuanianAction>(), filled = false)
+                    if (v.showSkip && !v.lithuanianRunning) {
+                        Spacer(GlanceModifier.width(4.dp))
+                        Pill("⏭", skip, filled = false)
+                    }
+                }
                 v.step == Step.STUDY -> {
                     Pill(if (v.studyRunning) "■ Stop" else "▶ Start", study, filled = true)
                     if (v.showSkip) {
@@ -198,6 +229,13 @@ class RoutineSkipAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val step = Step.entries.firstOrNull { it.name == parameters[StepKey] } ?: return
         RoutineRepo.skip(context, step, parameters[ClassKey]?.takeIf { it > 0 })
+        afterTap(context)
+    }
+}
+
+class RoutineLithuanianAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        RoutineRepo.toggleLithuanian(context)
         afterTap(context)
     }
 }
