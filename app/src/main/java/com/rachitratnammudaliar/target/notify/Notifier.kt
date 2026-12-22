@@ -97,6 +97,8 @@ object Notifier {
             }
             EventKind.LESSON -> {
                 val l = db.academic().lesson(e.refId)?.takeIf { !it.archived } ?: return null
+                // An alarm set before exam focus, a rest day or a vacation began must not ask about a class.
+                if (com.rachitratnammudaliar.target.domain.DayPlan.noClasses(prefs.modes.value, prefs.plans.value, e.day)) return null
                 if (db.academic().lessonMarks().any { it.lessonId == l.id && it.epochDay == e.day.toEpochDay() }) return null
                 base(LESSONS).setContentTitle("Are you at the lesson?")
                     .setContentText(listOf(l.title, Times.format(l.startMinutes), l.place).filter { it.isNotBlank() }.joinToString(" · "))

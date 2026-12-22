@@ -39,6 +39,15 @@ data class DayPlans(
 }
 
 object DayPlan {
+    /**
+     * No classes that day: vacation, a rest day, exam focus or exam mode. Everything that asks about lessons
+     * (notifications, the night check, the Today card, the routine widget) uses this one rule.
+     */
+    fun noClasses(modes: Modes, plans: DayPlans, day: LocalDate): Boolean {
+        val kind = kind(plans, day)
+        return modes.onVacation(day) || plans.inExam(day) || kind == DayKind.REST || (modes.examMode && kind == DayKind.NORMAL)
+    }
+
     const val FOCUS_MAX = 3
     /** Exam focus: 8 hours is a good day, 10 hours is the bonus. */
     const val EXAM_STUDY = 8 * 60

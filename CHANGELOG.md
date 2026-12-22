@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.5.1
+
+Android only. Fix.
+
+- **No more "Are you at the lesson?" during exam focus.** Exam focus (20 December to 18 January), rest days and vacations now stop every lesson question: the notification, the night check and the lesson card on Today. Before, only the routine widget knew; the rest only checked vacation. A lesson notification set before the change is dropped when it would fire
+
 ## 3.5.0
 
 Android only. Rest days, focus days and exam focus.

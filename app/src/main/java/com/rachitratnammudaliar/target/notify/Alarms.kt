@@ -50,7 +50,7 @@ object Alarms {
         val deadlines = db.academic().assessments().filter { it.deadlineDay != null && it.status == "NOT_STARTED" && it.deadlineDay >= today.toEpochDay() }
             .map { DeadlineSlot(it.id, LocalDate.ofEpochDay(it.deadlineDay!!)) }
         val modes = prefs.modes.value
-        val planned = Planner.upcoming(after, zone, targets, lessons, deadlines, prefs.notify.value, days) { d -> !modes.onVacation(d) }
+        val planned = Planner.upcoming(after, zone, targets, lessons, deadlines, prefs.notify.value, days) { d -> !com.rachitratnammudaliar.target.domain.DayPlan.noClasses(modes, prefs.plans.value, d) }
         val snoozed = prefs.snoozes.mapNotNull { parseSnooze(it) }.filter { it.second.isAfter(after) }
         return (planned + snoozed).sortedBy { it.second }
     }

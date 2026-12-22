@@ -114,7 +114,7 @@ class NightCheckActivity : ComponentActivity() {
                 NightCard("t${t.id}", "${t.emoji} ${t.name}", if (amount != null) "Logged so far" else "Did you do it today?", targetId = t.id, amount = amount, unit = t.unit, step = if (t.step > 0) t.step else 0.5)
             }
         val marks = db.academic().lessonMarks().filter { it.epochDay == day.toEpochDay() }.map { it.lessonId }.toSet()
-        val lessons = if (prefs.modes.value.onVacation(day)) emptyList() else db.academic().lessons()
+        val lessons = if (com.rachitratnammudaliar.target.domain.DayPlan.noClasses(prefs.modes.value, prefs.plans.value, day)) emptyList() else db.academic().lessons()
             .filter { !it.archived && it.weekday == day.dayOfWeek.value && it.id !in marks }
             .sortedBy { it.startMinutes }
             .map { NightCard("l${it.id}", "🎓 ${it.title}", "Were you at the lesson?", lessonId = it.id) }
