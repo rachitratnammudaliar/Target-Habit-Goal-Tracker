@@ -49,6 +49,8 @@ object DayPlan {
     }
 
     const val FOCUS_MAX = 3
+    /** Bumped when what a day plan sets aside changes, so a day planned by an older version is planned again. */
+    const val RULES_VERSION = 36
     /** What still counts in exam focus. Everything else pauses (skipped, so no streak breaks) until it ends. */
     val EXAM_BASICS = setOf(Step.WAKE, Step.PRAY, Step.NIGHT_PRAYER, Step.SLEEP)
     /** Exam focus: 8 hours is a good day, 10 hours is the bonus. */
