@@ -138,7 +138,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                     Tab.FOCUS -> FocusScreen(vm, s, today, snackbar, padding)
                     Tab.TODAY -> TodayScreen(
                         vm, s, today, healthNote, snackbar,
-                        lessonCard = { val vac by vm.modes.collectAsStateWithLifecycle(); if (!vac.onVacation(today)) LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
+                        lessonCard = { val vac by vm.modes.collectAsStateWithLifecycle(); val dayPlans by vm.plans.collectAsStateWithLifecycle(); if (!com.rachitratnammudaliar.target.domain.DayPlan.noClasses(vac, dayPlans, today)) LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
                         modesCard = { ModesCard(vm, s, today) },
                         pickCard = { d -> StudyPickCard(vm, academic, d, today) },
                         checkinCard = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { HoldCard(vm, today); CheckinCard(vm, academic, today) } },

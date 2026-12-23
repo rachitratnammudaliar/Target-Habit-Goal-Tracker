@@ -80,7 +80,7 @@ object RoutineRepo {
         val plans = prefs.plans.value
         val kind = DayPlan.kind(plans, day)
         val examDay = kind == DayKind.EXAM || (modes.examMode && kind == DayKind.NORMAL)
-        val classes = if (modes.onVacation(day) || examDay || kind == DayKind.REST) emptyList() else db.academic().lessons()
+        val classes = if (DayPlan.noClasses(modes, plans, day)) emptyList() else db.academic().lessons()
             .filter { !it.archived && it.weekday == day.dayOfWeek.value }
             .map { ClassSlot(it.id, it.title, it.place, it.startMinutes, it.endMinutes, it.id in marks || it.id in skippedClasses) }
 

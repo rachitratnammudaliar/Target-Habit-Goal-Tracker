@@ -200,3 +200,29 @@ class DayPlanTest {
         assertNull(DayPlan.countdown(DayPlan.TERM_EXAMS, LocalDate.of(2027, 1, 19)))
     }
 }
+
+class NoClassesTest {
+    private val from = java.time.LocalDate.of(2026, 12, 20)
+    private val to = java.time.LocalDate.of(2027, 1, 18)
+    private val plans = DayPlans(examFrom = from, examTo = to)
+
+    @org.junit.Test fun examFocusMeansNoClasses() {
+        org.junit.Assert.assertTrue(DayPlan.noClasses(Modes(), plans, java.time.LocalDate.of(2026, 12, 23)))
+    }
+
+    @org.junit.Test fun focusDayInsideExamFocusHasNoClassesEither() {
+        val d = java.time.LocalDate.of(2026, 12, 23)
+        org.junit.Assert.assertTrue(DayPlan.noClasses(Modes(), plans.copy(focusDay = d.toEpochDay(), focusIds = setOf(1L)), d))
+    }
+
+    @org.junit.Test fun restDayAndVacationMeanNoClasses() {
+        val d = java.time.LocalDate.of(2027, 2, 3)
+        org.junit.Assert.assertTrue(DayPlan.noClasses(Modes(), DayPlans(restDays = setOf(d.toEpochDay())), d))
+        org.junit.Assert.assertTrue(DayPlan.noClasses(Modes(vacationFrom = d, vacationTo = d), DayPlans(), d))
+    }
+
+    @org.junit.Test fun ordinaryDayAfterExamsHasClasses() {
+        org.junit.Assert.assertFalse(DayPlan.noClasses(Modes(), plans, java.time.LocalDate.of(2027, 2, 3)))
+        org.junit.Assert.assertTrue(DayPlan.noClasses(Modes(examMode = true), plans, java.time.LocalDate.of(2027, 2, 3)))
+    }
+}
