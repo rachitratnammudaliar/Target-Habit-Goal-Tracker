@@ -42,6 +42,8 @@ object HoldCheckin {
 
     fun show(context: Context) {
         val prefs = Prefs.get(context)
+        // Exam focus keeps only the basics: no Hold the line check-in until it ends.
+        if (prefs.plans.value.inExam(LocalDate.now())) return
         if (prefs.holdCheckinOn && HoldRules.asksCheckin(LocalDate.now()) && Notifier.allowed(context)) {
             val held = PendingIntent.getBroadcast(
                 context, REQUEST + 1, Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.HOLD_HELD),

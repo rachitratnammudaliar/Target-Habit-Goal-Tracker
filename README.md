@@ -72,6 +72,10 @@ Samsung Health shares your data with **Health Connect**, which is built into And
 
 Target only **reads**; it never writes to Samsung Health or sends anything anywhere. If Health Connect is missing, needs an update or isn't connected, Today says so and you enter amounts by hand.
 
+## Exam weeks (3.6)
+
+During exam focus the home screen shows the next exam, **Study today** (hours out of 8, today's topic, one Start/Stop button) and only the basics: wake up, prayer, sleep and the call home. Everything else is paused without breaking streaks until the last exam.
+
 ## Features (Android 2.0)
 
 **Today**

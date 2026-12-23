@@ -3,7 +3,7 @@
 Instructions for any AI coding agent (Codex, Claude Code, Copilot, Cursor and others) working in this repository.
 
 ## What this is
-Target: an offline tracker for daily targets, long-term goals and grades (Android first; iPhone version behind at 1.2). Current release v3.5.0. Six life areas on a radar (Body, Routine, Study, Career, Faith, People); routine widget that shows "what to do now" and a night check at 23:00; Study tab with Kauno Kolegija 10-point grades and course projection (exam scores round up: above 9.0 shows 9.5, above 9.5 shows 10); exam/focus mode; rest-day mode; "Hold the line" streaks; Samsung Health auto-ticks for steps and workouts. App page: https://rachitratnammudaliar.github.io/Target-Habit-Goal-Tracker/
+Target: an offline tracker for daily targets, long-term goals and grades (Android first; iPhone version behind at 1.2). Current release v3.6.0. Six life areas on a radar (Body, Routine, Study, Career, Faith, People); routine widget that shows "what to do now" and a night check at 23:00; Study tab with Kauno Kolegija 10-point grades and course projection (exam scores round up: above 9.0 shows 9.5, above 9.5 shows 10); exam/focus mode; rest-day mode; "Hold the line" streaks; Samsung Health auto-ticks for steps and workouts. App page: https://rachitratnammudaliar.github.io/Target-Habit-Goal-Tracker/
 
 ## Stack
 - Android: Kotlin, Jetpack Compose, Room (`app/`). Gradle wrapper: `./gradlew`.
