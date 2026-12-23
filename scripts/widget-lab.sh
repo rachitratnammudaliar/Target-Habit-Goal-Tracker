@@ -162,7 +162,7 @@ settime 12200750
 unlock
 app focus; shot sun-0750-focus-exam-focus
 scroll; shot sun-0750-focus-exam-scrolled
-tap "Choose subject and topic" && shot sun-0750-topic-dialog && tap "Data Management Technology" && tap "Topic" && { typetext "SQL joins"; adb shell input keyevent KEYCODE_BACK; sleep 1; tap "Add"; shot sun-0750-topic-added; }
+tap "No topic picked" && shot sun-0750-exam-home-topics && tap "Choose subject and topic" && shot sun-0750-topic-dialog && tap "Data Management Technology" && tap "Topic" && { typetext "SQL joins"; adb shell input keyevent KEYCODE_BACK; sleep 1; tap "Add"; shot sun-0750-topic-added; }
 lab; shot sun-0750-widget-exam-wake
 tap "✓ Done" && shot sun-0750-after-wake
 tap "✓ Done" && shot sun-0750-after-pray-study-with-topic
@@ -171,6 +171,9 @@ lab; tap "▶" && shot sun-1000-study-started
 settime 12201315
 lab; shot sun-1315-study-running
 tap "■" && shot sun-1315-study-stopped
+app focus; shot sun-1315-exam-home-after-study
+tap "Start studying" && shot sun-1315-exam-home-timer-on
+tap "Stop" && shot sun-1315-exam-home-timer-off
 settime 12201700
 lab; shot sun-1700-lithuanian
 tap "▶" && shot sun-1700-lithuanian-timer

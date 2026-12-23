@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.6.0
+
+Android only. A home screen for exam weeks.
+
+- **Exam home:** from 20 December to 18 January the Focus tab opens on study. On top: the next exam and how many days are left. Then **Study today**: hours so far out of 8, how much is left, today's topic, and one big **Start studying / Stop** button (the same timer as the widget, so it fills the 8-hour target)
+- **Only the basics count in exam weeks:** wake up, morning prayer and Bible, night prayer, in bed by 23:30, and the call home (it always counts). Gym, steps, Lithuanian, work and outreach, notes, healthy food and Hold the line are paused, not missed, so no streak breaks. They come back after the last exam. The Hold the line check-in at 23:00 is off until then too. The Today widget and the capsule count only what still counts
+- **Less clutter:** the "Keep Target running" battery card is gone from the home screen (it's in Settings → Reliability check). Today's topics, the night check and Rest day are in the ⋮ menu; the Night check button shows on the home screen only after 22:30
+
 ## 3.5.1
 
 Android only. Fix.

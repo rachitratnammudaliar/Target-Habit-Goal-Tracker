@@ -122,7 +122,8 @@ class TargetWidget : GlanceAppWidget() {
             val state = TargetState(dao.targets(), dao.logs(), Prefs.get(context).rulesFrom)
             val today = LocalDate.now()
             val metas = Prefs.get(context).metas.value
-            val ordered = state.dueOn(today, today).sortedBy { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area, it.name) }
+            // Skipped targets (paused by exam focus, a rest day or a ⏭) are left out, so the count is only what still counts.
+            val ordered = state.dueOn(today, today).filter { state.dayState(it, today, today).status != Status.SKIPPED }.sortedBy { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area, it.name) }
             val tiles = ordered.map { t ->
                 val s = state.dayState(t, today, today)
                 val kind = t.kindValue()

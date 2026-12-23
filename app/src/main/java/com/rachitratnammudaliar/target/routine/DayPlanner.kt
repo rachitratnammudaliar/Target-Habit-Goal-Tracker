@@ -116,7 +116,7 @@ object DayPlanner {
 
         // Rest and focus: skip what doesn't count today, and take back what an earlier plan for today skipped.
         val kind = DayPlan.kind(plans, day)
-        val key = "$kind:${if (kind == DayKind.FOCUS) plans.focusIds.sorted().joinToString("+") else ""}"
+        val key = "$kind:${DayPlan.RULES_VERSION}:${if (kind == DayKind.FOCUS) plans.focusIds.sorted().joinToString("+") else ""}"
         val (oldKey, oldIds) = prefs.planSkips(day)
         if (oldKey != key) {
             val today = LocalDate.now()

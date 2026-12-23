@@ -49,6 +49,10 @@ object DayPlan {
     }
 
     const val FOCUS_MAX = 3
+    /** Bumped when what a day plan sets aside changes, so a day planned by an older version is planned again. */
+    const val RULES_VERSION = 36
+    /** What still counts in exam focus. Everything else pauses (skipped, so no streak breaks) until it ends. */
+    val EXAM_BASICS = setOf(Step.WAKE, Step.PRAY, Step.NIGHT_PRAYER, Step.SLEEP)
     /** Exam focus: 8 hours is a good day, 10 hours is the bonus. */
     const val EXAM_STUDY = 8 * 60
     const val EXAM_STUDY_BONUS = 10 * 60
@@ -80,7 +84,7 @@ object DayPlan {
      * Whether a target due on a day is set aside by the day's plan: it is skipped, so it never counts against the day,
      * but ticking it still counts as a bonus.
      * Rest day: everything but prayer and the family call. Focus: everything but the picked targets and the family call.
-     * Exam focus: the everyday self-study targets, because the exam target replaces them.
+     * Exam focus: everything but the basics. The everyday self-study targets go too, because the exam target replaces them.
      */
     fun setAside(kind: DayKind, id: Long, name: String, focusIds: Set<Long>): Boolean {
         val step = Step.ofTarget(name)
@@ -89,7 +93,8 @@ object DayPlan {
         return when (kind) {
             DayKind.REST -> step != Step.PRAY && step != Step.NIGHT_PRAYER
             DayKind.FOCUS -> id !in focusIds
-            DayKind.EXAM -> step == Step.STUDY && !examStudy
+            // Exam focus: only the basics count (wake, prayer, the exam study target, sleep; the family call is a must).
+            DayKind.EXAM -> !examStudy && step !in EXAM_BASICS
             DayKind.NORMAL -> examStudy
         }
     }

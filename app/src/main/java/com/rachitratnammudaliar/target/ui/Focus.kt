@@ -82,8 +82,14 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     val modes by vm.modes.collectAsStateWithLifecycle()
     val freezeWork by vm.examFreezesWork.collectAsStateWithLifecycle()
     val look by vm.prefs.homeLook.collectAsStateWithLifecycle()
+    val dayPlans by vm.plans.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.splitPrayer(); vm.applyPlans() }
+    // Exam focus has its own, simpler home: study first, then only the basics.
+    if (dayPlans.inExam(today) && !dayPlans.rest(today)) {
+        ExamHome(vm, state, today, snackbar, padding)
+        return
+    }
     var showAll by rememberSaveable { mutableStateOf(false) }
 
     val due = state.dueOn(today, today).filter { it.id in metas }
@@ -118,31 +124,6 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH)), style = MaterialTheme.typography.labelLarge, color = t.muted)
                 Text("Focus", style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
-            }
-        }
-        item(key = "battery") {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            var hidden by rememberSaveable { mutableStateOf(false) }
-            val pm = context.getSystemService(android.os.PowerManager::class.java)
-            val restricted = remember { pm?.isIgnoringBatteryOptimizations(context.packageName) == false }
-            if (restricted && !hidden) Card {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Keep Target running", style = MaterialTheme.typography.titleMedium, color = t.ink)
-                    Text(
-                        "Samsung puts apps to sleep, which stops the routine widget, wake-up detection and the night check. Set Target's battery use to Unrestricted.",
-                        style = MaterialTheme.typography.bodyMedium, color = t.muted,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}")),
-                                )
-                            }
-                        }) { Text("Open app settings") }
-                        TextButton(onClick = { hidden = true }) { Text("Not now") }
-                    }
-                }
             }
         }
         item(key = "night") {
