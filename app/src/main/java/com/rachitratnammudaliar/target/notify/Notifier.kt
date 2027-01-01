@@ -120,8 +120,6 @@ object Notifier {
             }
             EventKind.SUMMARY -> {
                 val state = db.dao().targets().filter { !it.archived }
-                val plans = prefs.plans.value
-                if (DayPlan.setAside(DayPlan.kind(plans, e.day), t.id, t.name, plans.focusIds)) return null
                 val logs = db.dao().logs().groupBy { it.targetId }
                 val goals = state.map { it.goal() to logs[it.id].orEmpty().map { l -> l.toLog() }.groupBy { l -> l.date } }
                 val score = DayRules.dayScore(goals, e.day, today, prefs.rulesFrom)

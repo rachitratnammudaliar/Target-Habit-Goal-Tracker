@@ -215,6 +215,7 @@ private fun defaultTitle(type: GoalType, threshold: Int, course: String?, target
     GoalType.ALL_COURSES_FLOOR -> "Every course at or above its floor"
     GoalType.COURSE_GRADE -> "${course ?: "Course"}: ${Grades.scoreText(threshold)} or higher"
     GoalType.TARGET_HIT_RATE -> "${target ?: "Target"}: ${threshold / 100}% of days"
+    GoalType.STUDY_YEAR -> "${Grades.scoreText(threshold)} h of study this year" + (course?.let { " for $it" } ?: "")
     GoalType.STUDY_HOURS_WEEK -> "${Grades.scoreText(threshold)} h of study a week" + (course?.let { " for $it" } ?: "")
     GoalType.LESSON_ATTENDANCE -> "Attend ${threshold / 100}% of lessons"
     GoalType.PERFECT_DAY -> "Every target done today"
@@ -231,6 +232,7 @@ private fun thresholdText(type: GoalType, v: Int): String = when (type) {
 
 private fun parseThreshold(type: GoalType, text: String): Int? = when (type) {
     GoalType.TARGET_HIT_RATE, GoalType.LESSON_ATTENDANCE -> text.trim().toIntOrNull()?.takeIf { it in 1..100 }?.times(100)
+    GoalType.STUDY_YEAR -> text.trim().toIntOrNull()?.takeIf { it in 1..8784 }?.times(100)
     GoalType.STUDY_HOURS_WEEK, GoalType.STUDY_TODAY -> Grades.parseWeight(text)?.takeIf { it > 0 }
     else -> Grades.parseScore(text)?.takeIf { it > 0 }
 }
@@ -258,10 +260,10 @@ private fun GoalDialog(start: GoalEntity, state: TargetState, academic: Academic
                 ChipRow(GoalType.entries.filter { it.daily }, type, { it.label }, { type = it; value = thresholdText(it, defaultThreshold(it)) })
                 if (type.hasThreshold) OutlinedTextField(
                     value, { value = it.take(6) },
-                    label = { Text(when (type) { GoalType.TARGET_HIT_RATE, GoalType.LESSON_ATTENDANCE -> "Percent"; GoalType.STUDY_HOURS_WEEK, GoalType.STUDY_TODAY -> "Hours"; else -> "Grade out of 10" }) },
+                    label = { Text(when (type) { GoalType.TARGET_HIT_RATE, GoalType.LESSON_ATTENDANCE -> "Percent"; GoalType.STUDY_YEAR -> "Whole hours this year"; GoalType.STUDY_HOURS_WEEK, GoalType.STUDY_TODAY -> "Hours"; else -> "Grade out of 10" }) },
                     isError = threshold == null, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                 )
-                if (type.needsCourse || type == GoalType.STUDY_HOURS_WEEK || type == GoalType.STUDY_TODAY) {
+                if (type.needsCourse || type == GoalType.STUDY_YEAR || type == GoalType.STUDY_HOURS_WEEK || type == GoalType.STUDY_TODAY) {
                     Text(if (type.needsCourse) "Course" else "Course (optional)", style = MaterialTheme.typography.labelLarge)
                     ChipRow((if (type.needsCourse) emptyList() else listOf<Long?>(null)) + academic.activeCourses.map { it.id }, course, { academic.course(it)?.name ?: "All courses" }, { course = it })
                     if (type.needsCourse && academic.activeCourses.isEmpty()) Hint("Add a course first.", error = true)
@@ -271,7 +273,8 @@ private fun GoalDialog(start: GoalEntity, state: TargetState, academic: Academic
                     ChipRow(state.active.map { it.id }, target, { id -> state.target(id)?.name ?: "" }, { target = it })
                     if (state.active.isEmpty()) Hint("Add a target first.", error = true)
                 }
-                if (!type.daily) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (type == GoalType.STUDY_YEAR) Hint("Counts course timer sessions from 1 January through 31 December. The routine widget tracks habits separately.")
+                if (!type.daily && type != GoalType.STUDY_YEAR) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { pickDate(context, end?.let { LocalDate.ofEpochDay(it) } ?: LocalDate.now().plusDays(90), min = LocalDate.now()) { end = it.toEpochDay() } }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(end?.let { "Reach it by " + LocalDate.ofEpochDay(it).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) } ?: "Set a date to reach it by")
                     }
@@ -283,9 +286,9 @@ private fun GoalDialog(start: GoalEntity, state: TargetState, academic: Academic
         confirmButton = {
             TextButton(enabled = ok, onClick = {
                 onSave(start.copy(type = type.name, horizon = if (type.daily) "DAILY" else "LONG", threshold = threshold ?: 0, title = title.trim().ifBlank { auto },
-                    courseId = if (type.needsCourse || type == GoalType.STUDY_HOURS_WEEK || type == GoalType.STUDY_TODAY) course else null,
+                    courseId = if (type.needsCourse || type == GoalType.STUDY_YEAR || type == GoalType.STUDY_HOURS_WEEK || type == GoalType.STUDY_TODAY) course else null,
                     targetId = if (type.needsTarget) target else null,
-                    endDay = if (type.daily) null else end))
+                    endDay = if (type.daily || type == GoalType.STUDY_YEAR) null else end))
             }) { Text("Save") }
         },
         dismissButton = {
@@ -301,6 +304,7 @@ private fun defaultThreshold(type: GoalType): Int = when (type) {
     GoalType.SEMESTER_AVERAGE, GoalType.COURSE_GRADE -> 800
     GoalType.TARGET_HIT_RATE -> 8000
     GoalType.LESSON_ATTENDANCE -> 9000
+    GoalType.STUDY_YEAR -> 36500
     GoalType.STUDY_HOURS_WEEK -> 1000
     GoalType.STUDY_TODAY -> 200
     else -> 0

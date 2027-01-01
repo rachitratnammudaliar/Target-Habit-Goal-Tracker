@@ -12,7 +12,7 @@ N=0
 checks=0
 failed=0
 
-./gradlew --no-daemon installDebug || exit 1
+./gradlew --no-daemon :app:connectedDebugAndroidTest :app:installDebug || exit 1
 
 adb root >/dev/null 2>&1 || true
 sleep 3
@@ -181,7 +181,7 @@ expect "Start studying"; shot sun-0750-focus-exam-top
 tap "Choose today" && shot sun-0750-exam-home-topics && tap "Choose subject and topic" && shot sun-0750-topic-dialog && tap "Data Management Technology" && tap "Topic" && { typetext "SQL joins"; adb shell input keyevent KEYCODE_BACK; sleep 1; tap "Add"; expect "SQL joins"; shot sun-0750-topic-added; }
 lab; shot sun-0750-widget-exam-wake
 tap "✓ Done"; if locate "✓ Done" >/dev/null; then tap "✓ Done"; fi
-expect "▶ Start"; shot sun-0750-after-pray-study-with-topic
+expect "Study"; shot sun-0750-after-pray-study-with-topic
 settime 12201000
 lab; tap "▶" && shot sun-1000-study-started
 settime 12201315
@@ -242,7 +242,7 @@ lab; tap "✓ Done"; shot wed23-1445-no-maths-in-exam-focus
 settime27 01190900
 app focus; shot jan19-0900-focus-after-exams
 tap "Full day & history"; expect "Back to now"; tap "Back to now"
-tap "Study"; tap "Topics & study timer"; expect "Study focus"
+app courses; tap "Topics & study timer"; expect "Study focus"
 tap "Goals"; expect "Long-term"
 tap "Insights"; expect "Life score"
 adb shell settings put system font_scale 1.6

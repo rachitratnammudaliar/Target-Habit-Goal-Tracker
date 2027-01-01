@@ -1,6 +1,7 @@
 package com.rachitratnammudaliar.target.notify
 
 import android.app.AlarmManager
+import com.rachitratnammudaliar.target.domain.DayPlan
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -55,8 +56,10 @@ object PushAlarm {
         val db = AppDatabase.get(context)
         val prefs = Prefs.get(context)
         val must = prefs.modes.value.pushMust
+        val plans = prefs.plans.value
+        val kind = DayPlan.kind(plans, today)
         val logs = db.dao().logs().groupBy { it.targetId }
-        return db.dao().targets().filter { !it.archived && it.id in must }.filter { t ->
+        return db.dao().targets().filter { !it.archived && it.id in must && !DayPlan.setAside(kind, it.id, it.name, plans.focusIds) }.filter { t ->
             val l = logs[t.id].orEmpty().filter { it.epochDay == today.toEpochDay() }.map { it.toLog() }
             DayRules.state(t.goal(), l, today, today, prefs.rulesFrom).status == Status.PENDING
         }

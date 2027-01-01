@@ -12,6 +12,7 @@ enum class GoalType(val label: String, val daily: Boolean, val needsCourse: Bool
     COURSE_GRADE("Course grade", daily = false, needsCourse = true),
     TARGET_HIT_RATE("Target hit rate", daily = false, needsTarget = true),
     STUDY_HOURS_WEEK("Study hours this week", daily = false),
+    STUDY_YEAR("Study hours this year", daily = false),
     LESSON_ATTENDANCE("Lessons attended", daily = false),
     PERFECT_DAY("Every target done today", daily = true, hasThreshold = false),
     STUDY_TODAY("Study today", daily = true),
@@ -111,12 +112,28 @@ object GoalRules {
                 val f = r.fraction?.toFloat() ?: 0f
                 GoalProgress((f / (g.threshold / 10000f)).coerceIn(0f, 1f), "${pct(r)} of ${g.threshold / 100}%", r.fraction != null && f * 10000 >= g.threshold - 0.5f)
             }
-            GoalType.STUDY_HOURS_WEEK -> {
-                val monday = Goals.weekStart(x.today)
-                val m = x.studyMinutes(g.courseId, monday, x.today)
+            GoalType.STUDY_YEAR, GoalType.STUDY_HOURS_WEEK, GoalType.STUDY_TODAY -> {
+                val today = x.today
+                val first = when (g.type) {
+                    GoalType.STUDY_YEAR -> today.withDayOfYear(1)
+                    GoalType.STUDY_HOURS_WEEK -> Goals.weekStart(today)
+                    else -> today
+                }
+                val last = when (g.type) {
+                    GoalType.STUDY_YEAR -> today.withDayOfYear(today.lengthOfYear())
+                    GoalType.STUDY_HOURS_WEEK -> first.plusDays(6)
+                    else -> today
+                }
+                val minutes = x.studyMinutes(g.courseId, first, today)
                 val goalMin = g.threshold * 60L / 100
-                GoalProgress(if (goalMin == 0L) 1f else (m.toFloat() / goalMin).coerceIn(0f, 1f), "${hours(m)} of ${Grades.scoreText(g.threshold)} h", m >= goalMin,
-                    note = if (m >= goalMin) null else "Aim for ${DailyGuide.pace(goalMin - m, if (g.type == GoalType.STUDY_TODAY) 1 else 8 - x.today.dayOfWeek.value)} more min today")
+                val days = (last.toEpochDay() - today.toEpochDay() + 1).toInt()
+                val remaining = goalMin - minutes
+                val pace = DailyGuide.pace(remaining, days)
+                GoalProgress(
+                    if (goalMin == 0L) 1f else (minutes.toFloat() / goalMin).coerceIn(0f, 1f),
+                    "${hours(minutes)} of ${Grades.scoreText(g.threshold)} h", remaining <= 0,
+                    note = if (remaining <= 0) null else "Course timer · $pace min per day from today",
+                )
             }
             GoalType.LESSON_ATTENDANCE -> {
                 val (went, answered) = x.attendance(from, to)
@@ -128,12 +145,6 @@ object GoalRules {
                 val s = x.todayScore
                 if (s.due == 0) GoalProgress(1f, "Nothing due today", true)
                 else GoalProgress(s.fraction, "${s.done} of ${s.due} done", s.perfect)
-            }
-            GoalType.STUDY_TODAY -> {
-                val m = x.studyMinutes(g.courseId, x.today, x.today)
-                val goalMin = g.threshold * 60L / 100
-                GoalProgress(if (goalMin == 0L) 1f else (m.toFloat() / goalMin).coerceIn(0f, 1f), "${hours(m)} of ${Grades.scoreText(g.threshold)} h", m >= goalMin,
-                    note = if (m >= goalMin) null else "Aim for ${DailyGuide.pace(goalMin - m, if (g.type == GoalType.STUDY_TODAY) 1 else 8 - x.today.dayOfWeek.value)} more min today")
             }
             GoalType.LESSONS_TODAY -> {
                 val all = x.lessonsToday.filter { it != "SKIPPED" }

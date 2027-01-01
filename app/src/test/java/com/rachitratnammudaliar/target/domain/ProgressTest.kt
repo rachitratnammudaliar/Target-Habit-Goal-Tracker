@@ -24,6 +24,19 @@ class ProgressTest {
 
     private fun goal(type: GoalType, threshold: Int = 0, course: Long? = null, target: Long? = null) = GoalDef(type, threshold, course, target, start)
 
+    @Test fun annualStudyPaceUsesCalendarYearAndCourse() {
+        val jan = LocalDate.of(2028, 1, 1)
+        val x = GoalInputs(jan, emptyList(), { _, _, _ -> Goals.Rate(0,0) }, { _, _ -> Status.OFF },
+            DayRules.DayScore(jan, 0, 0), { id, from, to ->
+                assertEquals(2L, id)
+                assertEquals(jan, from)
+                assertEquals(jan, to)
+                0L
+            }, emptyList(), { _, _ -> 0 to 0 })
+        val plan = GoalRules.progress(goal(GoalType.STUDY_YEAR, 36600, course = 2L), x)
+        assertEquals("Course timer · 60 min per day from today", plan.note)
+    }
+
     @Test
     fun semesterAverageGoalIsComputedFromCourses() {
         val courses = listOf(

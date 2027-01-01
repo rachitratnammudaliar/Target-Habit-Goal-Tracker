@@ -22,7 +22,7 @@ object Checkins {
      * measure themselves, so they are not asked about (a wake-up time target is ticked when you wake up).
      */
     fun asks(type: GoalType?, targetKind: String?): Boolean = when (type) {
-        GoalType.SEMESTER_AVERAGE, GoalType.ALL_COURSES_FLOOR, GoalType.COURSE_GRADE -> false
+        GoalType.STUDY_YEAR, GoalType.SEMESTER_AVERAGE, GoalType.ALL_COURSES_FLOOR, GoalType.COURSE_GRADE -> false
         GoalType.TARGET_HIT_RATE, GoalType.TARGET_TODAY -> targetKind != "BY_TIME"
         else -> true
     }

@@ -110,7 +110,7 @@ fun ExamHome(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar
                 when (r) {
                     is TapResult.Done -> undoSnackbar(snackbar, "${h.name}: done", r.undo)
                     is TapResult.Undone -> undoSnackbar(snackbar, "${h.name}: undone", r.undo)
-                    is TapResult.StillDone -> snackbar.showSnackbar("${h.name} is done from the amount. Change it from Today.")
+                    is TapResult.StillDone -> snackbar.showSnackbar("${h.name} is done from the amount. Change it in Full day & history.")
                 }
             }
         }
@@ -242,7 +242,7 @@ private fun BasicRow(h: Habit, status: Status, detail: String, onTap: () -> Unit
         }
         Spacer(Modifier.width(12.dp))
         Box(
-            Modifier.size(44.dp).clip(CircleShape)
+            Modifier.size(48.dp).clip(CircleShape)
                 .then(if (done) Modifier.background(t.accent) else Modifier.border(2.dp, t.line, CircleShape))
                 .clickable(role = Role.Checkbox, onClick = onTap)
                 .semantics { contentDescription = if (done) "Undo done for ${h.name}" else "Mark ${h.name} done" },
