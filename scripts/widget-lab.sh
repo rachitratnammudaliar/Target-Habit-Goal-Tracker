@@ -9,6 +9,8 @@ PKG=com.rachitratnammudaliar.target
 OUT=lab
 mkdir -p "$OUT"
 N=0
+checks=0
+failed=0
 
 ./gradlew --no-daemon installDebug || exit 1
 
@@ -29,37 +31,51 @@ settime() { adb shell "date ${1}2026.00" >/dev/null; echo "== Clock: $(adb shell
 settime27() { adb shell "date ${1}2027.00" >/dev/null; echo "== Clock: $(adb shell date)"; }
 # Types text into the focused field (spaces as %s).
 typetext() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 2; }
-shot() { sleep 3; N=$((N + 1)); local f; f=$(printf "%s/%02d-%s.png" "$OUT" "$N" "$1"); adb exec-out screencap -p > "$f"; echo "Saved $f"; }
-lab() { adb shell am start -S -W -n "$PKG/.lab.WidgetLabActivity" "$@" >/dev/null; sleep 8; }
-app() { adb shell am start -S -W -n "$PKG/.MainActivity" --es target.screen "$1" >/dev/null; sleep 8; }
+shot() { sleep 2; N=$((N + 1)); local f; f=$(printf "%s/%02d-%s.png" "$OUT" "$N" "$1"); adb exec-out screencap -p > "$f"; echo "Saved $f"; }
+lab() { adb shell am start -S -W -n "$PKG/.lab.WidgetLabActivity" "$@" >/dev/null; sleep 5; }
+app() { adb shell am start -S -W -n "$PKG/.MainActivity" --es target.screen "$1" >/dev/null; sleep 5; }
 shade() { adb shell cmd statusbar expand-notifications; sleep 3; shot "$1"; adb shell cmd statusbar collapse; sleep 1; }
 unlock() { adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard || true; sleep 2; }
 scroll() { adb shell input swipe 540 1700 540 600 400; sleep 2; }
 
-# Taps the first thing on screen whose text is $1 (or starts with it).
-tap() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  local xy
-  xy=$(python3 - "$1" <<'PY'
-import re, sys
+# Inspect a fresh hierarchy for each action. Never reuse a previous screen.
+locate() {
+  adb shell rm -f /sdcard/ui.xml
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || return 1
+  python3 - "$1" <<'FIND'
+import re, sys, xml.etree.ElementTree as ET
 want = sys.argv[1]
-xml = open('/tmp/ui.xml', encoding='utf-8').read()
 nodes = []
-for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-    nodes.append((m.group(1).replace('&amp;', '&'), tuple(map(int, m.groups()[1:]))))
-# Exact or starts-with first; then anywhere in the text (emoji can render differently).
-hit = next((b for t, b in nodes if t == want or t.startswith(want)), None) or next((b for t, b in nodes if want in t), None)
-if hit:
-    x1, y1, x2, y2 = hit
-    print((x1 + x2) // 2, (y1 + y2) // 2)
-PY
-)
-  if [ -z "$xy" ]; then echo "!! Not found on screen: $1"; return 1; fi
-  adb shell input tap $xy
-  echo "Tapped $1 at $xy"
-  sleep 4
+for node in ET.parse('/tmp/ui.xml').iter('node'):
+    b = list(map(int, re.findall(r'-?[0-9]+', node.get('bounds',''))))
+    if len(b)!=4 or b[2]<=b[0] or b[3]<=b[1]: continue
+    for attr in ['text','content-desc']:
+        t=node.get(attr,'')
+        if want in t:
+            nodes.append((0 if t==want else 1 if t.startswith(want) else 2,b))
+if not nodes: sys.exit(1)
+x,y,r,d=min(nodes,key=lambda n:n[0])[1]
+print((x+r)//2,(y+d)//2)
+FIND
 }
+check() {
+  local xy
+  checks=$((checks+1))
+  if ! xy=$(locate "$2") && ! xy=$(locate "$2"); then
+    echo "FAIL $1: $2"
+    failed=$((failed+1))
+    shot "failure-$checks"
+    return 1
+  fi
+  if [[ $1 == tap ]]; then
+    adb shell input tap $xy || { failed=$((failed+1)); return 1; }
+    sleep 3
+  fi
+  echo "PASS $1: $2"
+}
+tap() { check tap "$1"; }
+expect() { check visible "$1"; }
 
 # ---- Wednesday 16 December: a lesson day (Maths 14:30, Java 17:05) ----
 settime 12160650
@@ -155,17 +171,17 @@ shade fri-2310-rest-night-notification
 # ---- Saturday 19 December: rest day, a bonus tick ----
 settime 12191100
 lab; shot sat-1100-widget-rest
-tap "Bonus tick"; sleep 4; shot sat-1100-bonus-opens-today
+tap "Prayed"; lab; tap "Bonus tick"; expect "Back to now"; sleep 4; shot sat-1100-bonus-opens-today
 
 # ---- Sunday 20 December: exam focus starts ----
 settime 12200750
 unlock
 app focus; shot sun-0750-focus-exam-focus
-scroll; shot sun-0750-focus-exam-scrolled
-tap "No topic picked" && shot sun-0750-exam-home-topics && tap "Choose subject and topic" && shot sun-0750-topic-dialog && tap "Data Management Technology" && tap "Topic" && { typetext "SQL joins"; adb shell input keyevent KEYCODE_BACK; sleep 1; tap "Add"; shot sun-0750-topic-added; }
+expect "Start studying"; shot sun-0750-focus-exam-top
+tap "Choose today" && shot sun-0750-exam-home-topics && tap "Choose subject and topic" && shot sun-0750-topic-dialog && tap "Data Management Technology" && tap "Topic" && { typetext "SQL joins"; adb shell input keyevent KEYCODE_BACK; sleep 1; tap "Add"; expect "SQL joins"; shot sun-0750-topic-added; }
 lab; shot sun-0750-widget-exam-wake
-tap "✓ Done" && shot sun-0750-after-wake
-tap "✓ Done" && shot sun-0750-after-pray-study-with-topic
+tap "✓ Done"; if locate "✓ Done" >/dev/null; then tap "✓ Done"; fi
+expect "▶ Start"; shot sun-0750-after-pray-study-with-topic
 settime 12201000
 lab; tap "▶" && shot sun-1000-study-started
 settime 12201315
@@ -175,10 +191,10 @@ app focus; shot sun-1315-exam-home-after-study
 tap "Start studying" && shot sun-1315-exam-home-timer-on
 tap "Stop" && shot sun-1315-exam-home-timer-off
 settime 12201700
-lab; shot sun-1700-lithuanian
-tap "▶" && shot sun-1700-lithuanian-timer
+lab; shot sun-1700-study
+tap "▶" && shot sun-1700-study-timer
 settime 12201735
-lab; tap "■" && shot sun-1735-lithuanian-stopped
+lab; tap "■" && shot sun-1735-study-stopped
 settime 12201740
 lab; shot sun-1740-next
 tap "⏭" && shot sun-1740-skip-dialog
@@ -186,8 +202,8 @@ tap "Not needed, staying home" && shot sun-1740-swaps
 tap "Not now"; sleep 2
 lab; shot sun-1740-after-not-needed
 settime 12201905
-lab; shot sun-1905-evening-gym
-tap "✓ Done" && shot sun-1905-gym-done-family-next
+lab; shot sun-1905-family
+expect "Call Mom"
 tap "⏭" && shot sun-1905-family-skip-only-must-options
 tap "Later" && lab && shot sun-1905-family-later
 settime 12202015
@@ -196,16 +212,16 @@ tap "✓ Done" && shot sun-2015-family-done
 settime 12201805
 app focus; shade sun-1805-notifications
 
-# ---- Monday 21 December: a focus day ----
-settime 12210900
+# ---- Monday 25 January: a focus day ----
+settime27 01250900
 unlock
 app focus; shot mon-0900-focus
 tap "Focus on 1" && shot mon-0900-focus-picker
-tap "Self-study, exam" && tap "Lithuanian (Mondly)" && shot mon-0900-picked-two
+tap "Self-study, 4 h" && tap "Lithuanian (Mondly)" && shot mon-0900-picked-two
 tap "Start focus" && shot mon-0900-focus-day
 lab; shot mon-0900-widget-focus-day
-app today; shot mon-0900-today-focus-day
-app focus; tap "End focus" && shot mon-0900-focus-ended
+app history; expect "Back to now"; shot mon-0900-today-focus-day
+app focus; expect "Change focus"; tap "End focus" && shot mon-0900-focus-ended
 
 # ---- Tuesday 22 December: make today a rest day from the widget, then take it back ----
 settime 12221030
@@ -225,6 +241,13 @@ lab; tap "✓ Done"; shot wed23-1445-no-maths-in-exam-focus
 # ---- Tuesday 19 January 2027: exam focus is over ----
 settime27 01190900
 app focus; shot jan19-0900-focus-after-exams
+tap "Full day & history"; expect "Back to now"; tap "Back to now"
+tap "Study"; tap "Topics & study timer"; expect "Study focus"
+tap "Goals"; expect "Long-term"
+tap "Insights"; expect "Life score"
+adb shell settings put system font_scale 1.6
+app focus; expect "Full day & history"; shot large-text
+adb shell settings put system font_scale 1.0
 lab; shot jan19-0900-widget-after-exams
 settime 12201200
 
@@ -237,3 +260,11 @@ adb logcat -d | grep -B2 -A25 "FATAL EXCEPTION" > "$OUT/crashes.txt" || true
 adb logcat -d -s AndroidRuntime:E > "$OUT/runtime-errors.txt" || true
 echo "Crashes:"; cat "$OUT/crashes.txt" | head -60
 ls -la "$OUT"
+
+
+if [[ -s "$OUT/crashes.txt" || -s "$OUT/runtime-errors.txt" ]]; then
+  echo "Android runtime errors"
+  exit 1
+fi
+echo "Lab: $((checks-failed)) of $checks checks passed, $failed failed"
+[[ $failed -eq 0 && $checks -ge 40 ]]
