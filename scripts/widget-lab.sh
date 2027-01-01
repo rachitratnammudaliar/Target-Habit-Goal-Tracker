@@ -12,7 +12,11 @@ N=0
 checks=0
 failed=0
 
-./gradlew --no-daemon :app:connectedDebugAndroidTest :app:installDebug || exit 1
+# Device tests uninstall their app on completion. Installing in the same Gradle
+# invocation can race that cleanup, leaving the launcher instead of Target.
+./gradlew --no-daemon :app:connectedDebugAndroidTest || exit 1
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
+adb shell pm path "$PKG" | grep -q '^package:' || { echo "Target not installed"; exit 1; }
 
 adb root >/dev/null 2>&1 || true
 sleep 3
