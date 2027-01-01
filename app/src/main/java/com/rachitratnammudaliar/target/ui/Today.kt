@@ -313,7 +313,7 @@ fun TodayScreen(
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val t = LocalTokens.current
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.card)) { content() }
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(t.card)) { content() }
 }
 
 @Composable

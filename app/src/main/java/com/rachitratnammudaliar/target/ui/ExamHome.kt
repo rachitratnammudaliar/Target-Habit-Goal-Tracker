@@ -3,6 +3,7 @@ package com.rachitratnammudaliar.target.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +100,6 @@ fun ExamHome(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar
     val runningMin = if (timerStart > 0) ((now - timerStart) / 60_000L).toInt().coerceAtLeast(0) else 0
     val studied = Math.round(examHours * 60).toInt() + runningMin
     val goal = DayPlan.EXAM_STUDY
-    val doneCount = basics.count { status(it) == Status.DONE }
     val topic = academic.picks(today).firstOrNull { it.doneAt == null }?.let { p ->
         listOfNotNull(academic.course(p.courseId)?.name, p.topic.takeIf { it.isNotBlank() }).joinToString(": ")
     }
@@ -137,14 +137,8 @@ fun ExamHome(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar
     ) {
         item(key = "head") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH)), style = MaterialTheme.typography.labelLarge, color = t.muted)
-                    Text(
-                        DayPlan.countdown(modes.exams, today)?.let { "📝 $it" } ?: "Exam focus",
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
+                Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale.ENGLISH)),
+                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = t.muted)
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -160,37 +154,25 @@ fun ExamHome(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar
         }
 
         item(key = "study") {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.accent.copy(alpha = 0.22f)).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("📚 Study today", style = MaterialTheme.typography.titleMedium, color = t.ink, modifier = Modifier.weight(1f))
-                    Text(
-                        "${studyMinutesText(studied)} / ${goal / 60} h",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = t.ink,
-                    )
+            Dashboard("Exam focus", DayPlan.countdown(modes.exams, today) ?: "Study today") {
+                val ratio = (studied.toFloat() / goal).coerceIn(0f, 1f)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Meter(ratio, "${(ratio * 100).toInt()}%")
+                    Column(Modifier.weight(1f)) {
+                        Text(studyMinutesText(studied), style = MaterialTheme.typography.headlineMedium, color = t.ink)
+                        Text(if (studied >= goal) "Daily goal reached" else "${studyMinutesText(goal - studied)} left of ${goal / 60} h",
+                            style = MaterialTheme.typography.bodyMedium, color = t.muted)
+                    }
                 }
-                LinearProgressIndicator(
-                    progress = { (studied.toFloat() / goal).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
-                    color = t.accent, trackColor = t.line, gapSize = 0.dp, drawStopIndicator = {},
-                )
-                Text(
-                    when {
-                        studied >= DayPlan.EXAM_STUDY_BONUS -> "10 hours: bonus day 🎉"
-                        studied >= goal -> "8 hours done. Anything more is a bonus."
-                        else -> "${studyMinutesText(goal - studied)} to go"
-                    },
-                    style = MaterialTheme.typography.bodyMedium, color = t.ink.copy(alpha = 0.85f),
-                )
-                Text(
-                    topic?.let { "Topic: $it" } ?: "Choose today’s topic",
-                    style = MaterialTheme.typography.bodyMedium, color = t.ink,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Choose study topics") { topics = !topics }.padding(vertical = 10.dp),
-                )
-                Button(onClick = ::toggleTimer, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(if (timerStart > 0) "⏸ Stop · ${studyMinutesText(runningMin)}" else "▶ Start studying", style = MaterialTheme.typography.titleMedium)
+                Button(onClick = ::toggleTimer, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    shape = RoundedCornerShape(16.dp)) {
+                    Text(if (timerStart > 0) "Stop · ${studyMinutesText(runningMin)}" else "Start studying", style = MaterialTheme.typography.titleMedium)
+                }
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClickLabel = if (topics) "Hide study topics" else "Choose study topics") { topics = !topics },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(topic ?: "Choose today’s topic", modifier = Modifier.weight(1f), color = t.ink, style = MaterialTheme.typography.bodyLarge)
+                    Text(if (topics) "−" else "+", color = t.accent, style = MaterialTheme.typography.headlineMedium)
                 }
             }
         }
@@ -198,7 +180,7 @@ fun ExamHome(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar
         if (topics) item(key = "topics") { StudyPickCard(vm, academic, today, today) }
 
         item(key = "basics-title") {
-            Text("Today · $doneCount of ${basics.size}", style = MaterialTheme.typography.titleMedium, color = t.ink, modifier = Modifier.padding(top = 4.dp))
+            Text("Daily essentials  ·  ${rows.count { status(it) == Status.DONE }} of ${rows.size}", style = MaterialTheme.typography.titleMedium, color = t.ink, modifier = Modifier.padding(top = 4.dp))
         }
         items(rows, key = { it.id }) { h -> BasicRow(h, status(h), detail(h, state, today)) { tap(h) } }
         item(key = "paused") {
@@ -224,7 +206,7 @@ private fun detail(h: Habit, state: TargetState, today: LocalDate): String {
         Step.WAKE -> if (s.status == Status.DONE) "Done" else "Ticks itself when you first unlock after 07:00"
         Step.SLEEP -> "Ticks itself from your last phone use"
         Step.FAMILY -> s.amount?.takeIf { it > 0 }?.let { "${Math.round(it)} of ${Math.round(h.goalValue)} min" } ?: "At least ${Math.round(h.goalValue)} min"
-        else -> if (s.status == Status.DONE) "Done" else "Tap the circle when done"
+        else -> if (s.status == Status.DONE) "Done" else "Tap to complete"
     }
 }
 
@@ -233,20 +215,20 @@ private fun BasicRow(h: Habit, status: Status, detail: String, onTap: () -> Unit
     val t = LocalTokens.current
     val done = status == Status.DONE
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(t.card).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(t.card)
+            .toggleable(value = done, role = Role.Checkbox, onValueChange = { onTap() })
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text("${h.emoji} ${h.name}", style = MaterialTheme.typography.bodyLarge, color = if (done) t.muted else t.ink)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = t.muted)
+        Box(Modifier.size(28.dp).clip(CircleShape)
+            .then(if (done) Modifier.background(t.accent) else Modifier.border(2.dp, t.muted, CircleShape)),
+            contentAlignment = Alignment.Center) {
+            if (done) Icon(Icons.Filled.Check, contentDescription = null, tint = t.onAccent, modifier = Modifier.size(19.dp))
         }
-        Spacer(Modifier.width(12.dp))
-        Box(
-            Modifier.size(48.dp).clip(CircleShape)
-                .then(if (done) Modifier.background(t.accent) else Modifier.border(2.dp, t.line, CircleShape))
-                .clickable(role = Role.Checkbox, onClick = onTap)
-                .semantics { contentDescription = if (done) "Undo done for ${h.name}" else "Mark ${h.name} done" },
-            contentAlignment = Alignment.Center,
-        ) { if (done) Icon(Icons.Filled.Check, contentDescription = null) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(h.name, style = MaterialTheme.typography.titleMedium, color = if (done) t.muted else t.ink)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = t.muted)
+        }
     }
 }

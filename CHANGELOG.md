@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.1.0
+
+Android · A new layout for regular days and exam weeks.
+
+- Exam focus shows the next exam, study progress, timer and topic in one place. Tap anywhere on an essential task to mark or undo it.
+- Add is in the top bar, clear of the task list. Settings now opens by topic, with history controls in a separate section.
+- Open Study for a semester overview, Goals for yearly planning and Insights for the year so far. The six-area radar opens on demand.
+- Mint replaces the old default dark and light palettes. For the previous colours choose Settings → Appearance → Rose dark or Rose light. Other saved palettes stay selected.
+
+
 ## 4.0.0
 
 Android · Today puts the next action first. Full day & history keeps date navigation and detailed logging. Expand individual areas or see them all. Your targets, grades and history stay on this phone.

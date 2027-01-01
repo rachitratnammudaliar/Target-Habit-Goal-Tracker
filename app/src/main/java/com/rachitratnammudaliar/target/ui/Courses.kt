@@ -120,35 +120,22 @@ fun CoursesScreen(vm: TargetViewModel, academic: AcademicState, today: LocalDate
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Text("Study", style = MaterialTheme.typography.headlineMedium, color = t.ink, modifier = Modifier.semantics { heading() })
-        }
         item(key = "study-plan") {
             var expanded by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (expanded) "Hide study plan" else "Topics & study timer")
-            }
-            if (expanded) StudyPickCard(vm, academic, today, today)
-        }
-        item {
-            Card {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Semester overall (so far)", style = MaterialTheme.typography.labelLarge, color = t.muted)
-                        Text(avg?.let { Grades.show(it) + " / 10" } ?: "–", style = MaterialTheme.typography.displayMedium, color = avg?.let { scoreColor((it.toBigDecimal(2, java.math.RoundingMode.HALF_UP).movePointRight(2)).toInt()) } ?: t.ink)
-                        val provisional = summaries.any { it.second.provisional || (!it.second.complete && it.second.grade != null) }
-                        Text(
-                            when {
-                                avg == null -> "Add grades to see it."
-                                graded.size < courses.size -> "From ${graded.size} of ${courses.size} courses" + if (provisional) ", provisional" else ""
-                                provisional -> "Provisional: some grades aren't final"
-                                else -> "Plain average of ${courses.size} courses"
-                            },
-                            style = MaterialTheme.typography.bodyMedium, color = t.muted,
-                        )
-                    }
+            val provisional = summaries.any { it.second.provisional || (!it.second.complete && it.second.grade != null) }
+            Dashboard("Semester overall (so far)", avg?.let { Grades.show(it) + " / 10" } ?: "No grades yet",
+                when {
+                    avg == null -> "Add a course or enter a grade to get started."
+                    graded.size < courses.size -> "From ${graded.size} of ${courses.size} courses" + if (provisional) ", provisional" else ""
+                    provisional -> "Provisional: some grades aren't final"
+                    else -> "Plain average of ${courses.size} courses"
+                }) {
+                Button(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
+                    Text(if (expanded) "Hide study plan" else "Topics & study timer")
                 }
             }
+            if (expanded) StudyPickCard(vm, academic, today, today)
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,6 +152,7 @@ fun CoursesScreen(vm: TargetViewModel, academic: AcademicState, today: LocalDate
                 }
             }
         }
+        if (courses.isNotEmpty()) item { Text("Courses · ${courses.size}", color = t.ink, style = MaterialTheme.typography.titleLarge) }
         items(summaries, key = { it.first.id }) { (c, s) ->
             val recheck = academic.assessments.count { it.courseId == c.id && Flag.fromName(it.flag) == Flag.RED }
             Card(Modifier.clickable(onClickLabel = "Open the table") { onOpen(c.id) }) {
@@ -177,6 +165,12 @@ fun CoursesScreen(vm: TargetViewModel, academic: AcademicState, today: LocalDate
                         }
                         val hundredths = s.grade?.toBigDecimal(2, java.math.RoundingMode.HALF_UP)?.movePointRight(2)?.toInt()
                         Text(s.grade?.let { Grades.show(it) + " / 10" } ?: "–", style = MaterialTheme.typography.headlineSmall, color = scoreColor(hundredths))
+                    }
+                    if (s.grade != null) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { (s.grade!!.toBigDecimal(2, java.math.RoundingMode.HALF_UP).toFloat() / 10f).coerceIn(0f,1f) },
+                            modifier = Modifier.fillMaxWidth(), color = t.accent, trackColor = t.line,
+                            gapSize = 0.dp, drawStopIndicator = {})
                     }
                     Text(gradeLine(s), style = MaterialTheme.typography.bodyMedium, color = t.muted)
                     if (!s.weightsOk) Text("Weights total ${Grades.weightText(s.totalWeight)}: open it to fix", style = MaterialTheme.typography.bodyMedium, color = t.partly)

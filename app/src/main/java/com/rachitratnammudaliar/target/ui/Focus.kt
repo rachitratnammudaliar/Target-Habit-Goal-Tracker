@@ -127,15 +127,13 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "head") {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH)), style = MaterialTheme.typography.labelLarge, color = t.muted)
-                Text("Today", style = MaterialTheme.typography.headlineLarge, color = t.ink, modifier = Modifier.semantics { heading() })
-            }
+            Text(today.format(java.time.format.DateTimeFormatter.ofPattern("'Today'  ·  EEEE, d MMM", java.util.Locale.ENGLISH)),
+                style = MaterialTheme.typography.titleMedium, color = t.muted, modifier = Modifier.semantics { heading() })
         }
         if (state.active.isEmpty()) item(key = "setup") {
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Set up your routine", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
+                    Text("Set up your routine", style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage), color = t.ink)
                     Text(
                         "Adds your daily targets in six areas: Body, Routine, Study, Career, Faith and People. Lessons come from your timetable, and Hold the line has its own card below. You can change or remove any of them.",
                         style = MaterialTheme.typography.bodyMedium, color = t.muted,
@@ -153,18 +151,12 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
             when (key) {
                 "score" -> {
                 item(key = "score") {
-                    Card {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(
-                                if (counted.isEmpty()) "–" else ScoreRound.text(done * 10.0 / counted.size),
-                                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink,
-                            )
-                            Row(Modifier.weight(1f).height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                val segments = counted.size.coerceIn(1, 24)
-                                val filled = if (counted.isEmpty()) 0 else Math.round(done.toFloat() / counted.size * segments)
-                                repeat(segments) { i -> Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(3.dp)).background(if (i < filled) t.accent else t.line)) }
-                            }
-                            Text(if (counted.isEmpty()) "Nothing due" else "$done of ${counted.size}", style = MaterialTheme.typography.labelLarge, color = t.muted)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Meter(done.toFloat() / counted.size.coerceAtLeast(1), "$done/${counted.size}")
+                        Column(Modifier.weight(1f)) {
+                            Text(if (counted.isEmpty()) "Nothing due" else "$done of ${counted.size} complete", style = MaterialTheme.typography.titleMedium, color = t.ink)
+                            if (counted.isNotEmpty()) Text("Score  ${ScoreRound.text(done * 10.0 / counted.size)} / 10", color = t.muted)
                         }
                     }
                 }
@@ -182,7 +174,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                             Text(Exams.tip(left), style = MaterialTheme.typography.bodySmall, color = t.ink.copy(alpha = 0.8f))
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$left", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink)
+                            Text("$left", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage, fontWeight = FontWeight.Bold), color = t.ink)
                             Text(if (left == 1L) "day" else "days", style = MaterialTheme.typography.labelMedium, color = t.ink.copy(alpha = 0.8f))
                         }
                     }
@@ -190,17 +182,11 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 }
                 "next" -> {
                 if (next != null && !showAll) item(key = "next") {
-                    val area = metas[next.id]?.area
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.accent.copy(alpha = 0.22f)).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    Dashboard(
+                        if (recovering) "Fresh start" else if (next.kindValue() == Kind.BY_TIME) "Next up · ${clock(next.timeMinutes)}" else "Next up",
+                        next.name,
+                        if (recovering) "Start with this one task." else metas[next.id]?.area?.label
                     ) {
-                        Text(
-                            if (recovering) "Fresh start · one thing is enough" else if (next.kindValue() == Kind.BY_TIME) "Next up · ${clock(next.timeMinutes)}" else "Next up",
-                            style = MaterialTheme.typography.labelLarge, color = t.ink.copy(alpha = 0.8f),
-                        )
-                        Text("${next.emoji} ${next.name}", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif), color = t.ink)
-                        if (area != null) Text(area.label, style = MaterialTheme.typography.bodyMedium, color = t.ink.copy(alpha = 0.8f))
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Button(onClick = { tap(next) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Mark done") }
                             OutlinedButton(onClick = { vm.toggleSkip(next, today) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Skip") }
@@ -289,7 +275,7 @@ private fun AreaCard(
             ) {
                 Box(Modifier.width(4.dp).height(40.dp).clip(RoundedCornerShape(2.dp)).background(tint))
                 Column(Modifier.weight(1f)) {
-                    Text(area.label, style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
+                    Text(area.label, style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage), color = t.ink, modifier = Modifier.semantics { heading() })
                     val sub = if (frozen) "Frozen in exam mode · streak kept" else groups.joinToString(", ")
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = t.muted)
                 }

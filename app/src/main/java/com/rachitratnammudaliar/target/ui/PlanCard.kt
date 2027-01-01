@@ -59,18 +59,18 @@ fun PlanCard(vm: TargetViewModel, state: TargetState, today: LocalDate) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (kind) {
                 DayKind.REST -> {
-                    Text(DayPlan.REST_TITLE, style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.rest)
+                    Text(DayPlan.REST_TITLE, style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage), color = t.rest)
                     Text(DayPlan.REST_TEXT, style = MaterialTheme.typography.bodyLarge, color = t.ink)
                     Text("Only prayer and the family call count today. Anything else you tick is a bonus.", style = MaterialTheme.typography.bodySmall, color = t.muted)
                 }
                 DayKind.FOCUS -> {
-                    Text("🎯 Focus day", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
+                    Text("🎯 Focus day", style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage), color = t.ink)
                     val names = due.filter { it.id in plans.focusIds }.map { it.name }
                     Text(names.joinToString(" · ").ifEmpty { "Nothing picked" }, style = MaterialTheme.typography.bodyMedium, color = t.ink)
                     Text("Only these count today, and the family call (a daily must).", style = MaterialTheme.typography.bodySmall, color = t.muted)
                 }
                 else -> if (examOn) {
-                    Text("📚 Exam focus", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
+                    Text("📚 Exam focus", style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage), color = t.ink)
                     DayPlan.countdown(modes.exams, today)?.let { Text("📝 $it", style = MaterialTheme.typography.bodyLarge, color = t.ink) }
                     Text(
                         "Study ${Routine8h()} a day, 10 h is the bonus. Pray, Mondly 30 min, call home 20 min, sleep on time." +
@@ -78,7 +78,7 @@ fun PlanCard(vm: TargetViewModel, state: TargetState, today: LocalDate) {
                         style = MaterialTheme.typography.bodySmall, color = t.muted,
                     )
                 } else {
-                    Text("Adjust today", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
+                    Text("Day plan", style = MaterialTheme.typography.titleMedium, color = t.ink)
                     plans.examFrom?.takeIf { it.isAfter(today) }?.let {
                         Text("📚 Exam focus starts ${it.format(short)}", style = MaterialTheme.typography.bodyMedium, color = t.ink)
                     }

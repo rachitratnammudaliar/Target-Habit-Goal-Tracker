@@ -112,148 +112,179 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
         )
     }
 
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val back: () -> Unit = { if (section.isEmpty()) onBack() else section = "" }
+    androidx.activity.compose.BackHandler(enabled = section.isNotEmpty(), onBack = back)
+    val pages = listOf(
+        "Appearance" to "Colours, Today and bottom tabs",
+        "Daily routine" to "Schedule and daily targets",
+        "Reminders" to "Alerts, quiet hours and reliability",
+        "Home widgets" to "Glass, contrast and shortcuts",
+        "Health" to "Samsung Health and automatic tracking",
+        "Backup & privacy" to "Export or restore your data",
+        "History controls" to "Clear old activity or start fresh",
+    )
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                title = { Text(section.ifEmpty { "Settings" }) },
+                navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
+        androidx.compose.runtime.key(section) {
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Samsung Health", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    when (status) {
-                        Health.Status.NOT_SUPPORTED -> Text("Health Connect isn't available on this phone, so targets are logged by hand.")
-                        Health.Status.NEEDS_UPDATE -> {
-                            Text("Health Connect needs an update from the Play Store first.")
-                            FilledTonalButton(onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=${Health.HEALTH_CONNECT}")))
-                                }
-                            }) { Text("Update Health Connect") }
-                        }
-                        Health.Status.AVAILABLE -> {
-                            Text(
-                                if (connected) "Connected. Steps, workouts, distance and calories fill in your targets automatically. ${syncNote}"
-                                else "Let targets like Run 10 km or 10,000 steps tick themselves. Target only reads; it never writes or sends anything.",
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (connected) {
-                                    Button(onClick = { vm.syncHealth(30) }) { Text("Sync now") }
-                                    OutlinedButton(onClick = { permissions.launch(Health.PERMISSIONS) }) { Text("Permissions") }
-                                } else {
-                                    Button(onClick = { permissions.launch(Health.PERMISSIONS) }) { Text("Connect") }
-                                }
+            if (section.isEmpty()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilledTonalButton(onClick = onModes, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Exam & vacation") }
+                    FilledTonalButton(onClick = onTimetable, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Timetable") }
+                }
+                pages.forEach { (title, hint) ->
+                    Card(onClick = { section = title }, modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        shape = RoundedCornerShape(16.dp)) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(title, style = MaterialTheme.typography.titleMedium)
+                                Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(
-                                "One-time setup in Samsung Health: open it → ☰ or profile → Settings → Health Connect, and allow Samsung Health to share " +
-                                    "steps, exercise, distance and calories. Target reads it from there, on this phone.",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { open(Health.SAMSUNG_HEALTH) }) { Text("Open Samsung Health") }
+                            Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+                Text("What’s new in 4.1 · A new exam dashboard, larger task rows, mint themes and quicker access to settings. Rose is still available in Appearance.", style = MaterialTheme.typography.bodyMedium)
+                Text("Target $version", style = MaterialTheme.typography.labelLarge)
+            }
+            if (section == "Appearance") {
+                SectionLabel("Look")
+                val theme by vm.prefs.theme.collectAsStateWithLifecycle()
+                ThemePicker(theme) { vm.prefs.setTheme(it) }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                HomeLookSettings(vm)
+            }
+            if (section == "Daily routine") {
+                RoutineSettings(vm)
+            }
+            if (section == "Reminders") {
+                SectionLabel("Reminders")
+                val reliable = remember { ReliabilityState.read(context) }
+                OutlinedButton(onClick = onReliability, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(if (reliable.allGood) "Reliability check: all set" else "Reliability check: needs attention")
+                }
+                var capsuleOn by remember { mutableStateOf(vm.prefs.capsuleOn) }
+                SwitchRow("Capsule notification", "Off by default. A quiet line that stays: targets done today, and the next exam or open target", capsuleOn) {
+                    capsuleOn = it; vm.prefs.capsuleOn = it; com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
+                }
+                var holdCheckin by remember { mutableStateOf(vm.prefs.holdCheckinOn) }
+                SwitchRow("Hold the line check-in", "Weekdays at 23:00: did you hold the line? Weekends are off", holdCheckin) {
+                    holdCheckin = it; vm.prefs.holdCheckinOn = it; com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
+                }
+                val n by vm.prefs.notify.collectAsStateWithLifecycle()
+                fun setN(x: com.rachitratnammudaliar.target.domain.NotifySettings) { vm.prefs.setNotify(x); com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context) }
+                SwitchRow("Evening summary", "At ${com.rachitratnammudaliar.target.domain.Times.format(n.summaryMinutes)}: how the day went", n.summaryOn) { setN(n.copy(summaryOn = it)) }
+                if (n.summaryOn) TextButton(onClick = { pickTime(context, n.summaryMinutes) { m -> setN(n.copy(summaryMinutes = m)) } }) { Text("Change the summary time") }
+                SwitchRow("Deadlines", "The evening before, at 18:00, for work not started", n.deadlinesOn) { setN(n.copy(deadlinesOn = it)) }
+                SwitchRow("Monthly backup reminder", "On the 1st, if you haven't exported a backup for a month", n.backupOn) { setN(n.copy(backupOn = it)) }
+                SwitchRow(
+                    "Quiet hours",
+                    if (n.quietStart >= 0) "No notifications from ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)} to ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}" else "Off",
+                    n.quietStart >= 0,
+                ) { on -> setN(if (on) n.copy(quietStart = 23 * 60 + 30, quietEnd = 7 * 60) else n.copy(quietStart = -1)) }
+                if (n.quietStart >= 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickTime(context, n.quietStart) { m -> setN(n.copy(quietStart = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("From ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)}") }
+                    OutlinedButton(onClick = { pickTime(context, n.quietEnd) { m -> setN(n.copy(quietEnd = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("To ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}") }
+                }
+                Text("At most a day", style = MaterialTheme.typography.bodyMedium)
+                ChipRow(listOf(5, 10, 15, 25), n.dailyCap, { "$it" }, { setN(n.copy(dailyCap = it)) })
+                Hint("Each notification has Snooze 15 min. Lesson prompts left unanswered stay open in the app.")
+            }
+            if (section == "Home widgets") {
+                WidgetLookSettings(vm)
+            }
+            if (section == "Health") {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Samsung Health", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        when (status) {
+                            Health.Status.NOT_SUPPORTED -> Text("Health Connect isn't available on this phone, so targets are logged by hand.")
+                            Health.Status.NEEDS_UPDATE -> {
+                                Text("Health Connect needs an update from the Play Store first.")
+                                FilledTonalButton(onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=${Health.HEALTH_CONNECT}")))
+                                    }
+                                }) { Text("Update Health Connect") }
+                            }
+                            Health.Status.AVAILABLE -> {
+                                Text(
+                                    if (connected) "Connected. Steps, workouts, distance and calories fill in your targets automatically. ${syncNote}"
+                                    else "Let targets like Run 10 km or 10,000 steps tick themselves. Target only reads; it never writes or sends anything.",
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (connected) {
+                                        Button(onClick = { vm.syncHealth(30) }) { Text("Sync now") }
+                                        OutlinedButton(onClick = { permissions.launch(Health.PERMISSIONS) }) { Text("Permissions") }
+                                    } else {
+                                        Button(onClick = { permissions.launch(Health.PERMISSIONS) }) { Text("Connect") }
+                                    }
+                                }
+                                Text(
+                                    "One-time setup in Samsung Health: open it → ☰ or profile → Settings → Health Connect, and allow Samsung Health to share " +
+                                        "steps, exercise, distance and calories. Target reads it from there, on this phone.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { open(Health.SAMSUNG_HEALTH) }) { Text("Open Samsung Health") }
+                                }
                             }
                         }
                     }
                 }
             }
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            RoutineSettings(vm)
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            WidgetLookSettings(vm)
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            HomeLookSettings(vm)
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            SectionLabel("Reminders")
-            val reliable = remember { ReliabilityState.read(context) }
-            OutlinedButton(onClick = onReliability, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(if (reliable.allGood) "Reliability check: all set" else "Reliability check: needs attention")
+            if (section == "Backup & privacy") {
+                SectionLabel("Backup")
+                Text(
+                    "Save everything to a file you keep: targets and history, courses and grades, timetable, study time and goals. " +
+                        "Import it on a new phone. Nothing is backed up to the cloud.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(vm.prefs.lastExport?.let { "Last exported ${it.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))}." } ?: "Not exported yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilledTonalButton(onClick = { exporter.launch("target-backup-${LocalDate.now()}.json") }) { Text("Export") }
+                    OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import") }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                SectionLabel("Privacy")
+                Text(
+                    "Target works completely offline. It has no internet permission, no account, no ads and no tracking. " +
+                        "Everything stays on this phone and is never copied to a cloud backup; a direct phone-to-phone transfer on Android 12+ can move it to your new phone. " +
+                        "Health data is only read, through Health Connect on this phone, to tick your targets; it's never written, shared or sent anywhere.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
-            OutlinedButton(onClick = onTimetable, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Timetable and lesson prompts") }
-            OutlinedButton(onClick = onModes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Exam prep, vacation and push mode") }
-            var capsuleOn by remember { mutableStateOf(vm.prefs.capsuleOn) }
-            SwitchRow("Capsule notification", "Off by default. A quiet line that stays: targets done today, and the next exam or open target", capsuleOn) {
-                capsuleOn = it; vm.prefs.capsuleOn = it; com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
+            if (section == "History controls") {
+                SectionLabel("Start fresh")
+                Text("Delete what you achieved so far: target history, study time, lesson answers and study picks. Your targets, goals, courses, scores and settings stay. Export a backup first if you might want it back.", style = MaterialTheme.typography.bodyMedium)
+                var confirmFresh by remember { mutableStateOf(false) }
+                OutlinedButton(onClick = { confirmFresh = true }) { Text("Start fresh") }
+                if (confirmFresh) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmFresh = false },
+                    title = { Text("Start fresh?") },
+                    text = { Text("This deletes your history of achieved targets, study time and lesson answers. Targets, goals, courses, scores and settings are kept. It can't be undone.") },
+                    confirmButton = { TextButton(onClick = { confirmFresh = false; vm.startFresh { scope.launch { snackbar.showSnackbar("Fresh start done") } } }) { Text("Delete history") } },
+                    dismissButton = { TextButton(onClick = { confirmFresh = false }) { Text("Cancel") } },
+                )
+
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                SectionLabel("Clear old history")
+                Text("Delete what you logged before a date. Your targets stay; streaks and charts only use what's left. Export a backup first if you might want it back.", style = MaterialTheme.typography.bodyMedium)
+                ChipRow(listOf(3, 6, 12, 0), null, { if (it == 0) "Everything" else "Older than $it months" }, { clearMonths = it })
             }
-            var holdCheckin by remember { mutableStateOf(vm.prefs.holdCheckinOn) }
-            SwitchRow("Hold the line check-in", "Weekdays at 23:00: did you hold the line? Weekends are off", holdCheckin) {
-                holdCheckin = it; vm.prefs.holdCheckinOn = it; com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context)
-            }
-            val n by vm.prefs.notify.collectAsStateWithLifecycle()
-            fun setN(x: com.rachitratnammudaliar.target.domain.NotifySettings) { vm.prefs.setNotify(x); com.rachitratnammudaliar.target.notify.Alarms.rescheduleAsync(context) }
-            SwitchRow("Evening summary", "At ${com.rachitratnammudaliar.target.domain.Times.format(n.summaryMinutes)}: how the day went", n.summaryOn) { setN(n.copy(summaryOn = it)) }
-            if (n.summaryOn) TextButton(onClick = { pickTime(context, n.summaryMinutes) { m -> setN(n.copy(summaryMinutes = m)) } }) { Text("Change the summary time") }
-            SwitchRow("Deadlines", "The evening before, at 18:00, for work not started", n.deadlinesOn) { setN(n.copy(deadlinesOn = it)) }
-            SwitchRow("Monthly backup reminder", "On the 1st, if you haven't exported a backup for a month", n.backupOn) { setN(n.copy(backupOn = it)) }
-            SwitchRow(
-                "Quiet hours",
-                if (n.quietStart >= 0) "No notifications from ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)} to ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}" else "Off",
-                n.quietStart >= 0,
-            ) { on -> setN(if (on) n.copy(quietStart = 23 * 60 + 30, quietEnd = 7 * 60) else n.copy(quietStart = -1)) }
-            if (n.quietStart >= 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickTime(context, n.quietStart) { m -> setN(n.copy(quietStart = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("From ${com.rachitratnammudaliar.target.domain.Times.format(n.quietStart)}") }
-                OutlinedButton(onClick = { pickTime(context, n.quietEnd) { m -> setN(n.copy(quietEnd = m)) } }, modifier = Modifier.heightIn(min = 48.dp)) { Text("To ${com.rachitratnammudaliar.target.domain.Times.format(n.quietEnd)}") }
-            }
-            Text("At most a day", style = MaterialTheme.typography.bodyMedium)
-            ChipRow(listOf(5, 10, 15, 25), n.dailyCap, { "$it" }, { setN(n.copy(dailyCap = it)) })
-            Hint("Each notification has Snooze 15 min. Lesson prompts left unanswered stay open in the app.")
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            SectionLabel("Look")
-            val theme by vm.prefs.theme.collectAsStateWithLifecycle()
-            ThemePicker(theme) { vm.prefs.setTheme(it) }
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            SectionLabel("Backup")
-            Text(
-                "Save everything to a file you keep: targets and history, courses and grades, timetable, study time and goals. " +
-                    "Import it on a new phone. Nothing is backed up to the cloud.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(vm.prefs.lastExport?.let { "Last exported ${it.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))}." } ?: "Not exported yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilledTonalButton(onClick = { exporter.launch("target-backup-${LocalDate.now()}.json") }) { Text("Export") }
-                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import") }
-            }
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            SectionLabel("Start fresh")
-            Text("Delete what you achieved so far: target history, study time, lesson answers and study picks. Your targets, goals, courses, scores and settings stay. Export a backup first if you might want it back.", style = MaterialTheme.typography.bodyMedium)
-            var confirmFresh by remember { mutableStateOf(false) }
-            OutlinedButton(onClick = { confirmFresh = true }) { Text("Start fresh") }
-            if (confirmFresh) androidx.compose.material3.AlertDialog(
-                onDismissRequest = { confirmFresh = false },
-                title = { Text("Start fresh?") },
-                text = { Text("This deletes your history of achieved targets, study time and lesson answers. Targets, goals, courses, scores and settings are kept. It can't be undone.") },
-                confirmButton = { TextButton(onClick = { confirmFresh = false; vm.startFresh { scope.launch { snackbar.showSnackbar("Fresh start done") } } }) { Text("Delete history") } },
-                dismissButton = { TextButton(onClick = { confirmFresh = false }) { Text("Cancel") } },
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            SectionLabel("Clear old history")
-            Text("Delete what you logged before a date. Your targets stay; streaks and charts only use what's left. Export a backup first if you might want it back.", style = MaterialTheme.typography.bodyMedium)
-            ChipRow(listOf(3, 6, 12, 0), null, { if (it == 0) "Everything" else "Older than $it months" }, { clearMonths = it })
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            SectionLabel("Privacy")
-            Text(
-                "Target works completely offline. It has no internet permission, no account, no ads and no tracking. " +
-                    "Everything stays on this phone and is never copied to a cloud backup; a direct phone-to-phone transfer on Android 12+ can move it to your new phone. " +
-                    "Health data is only read, through Health Connect on this phone, to tick your targets; it's never written, shared or sent anywhere.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Text("What’s new in 4.0 · Today brings your next action and history together. Open Study for topics and timers, Goals for annual study targets and daily steps and Insights for your year so far.", style = MaterialTheme.typography.bodyMedium)
-            Text("Target $version · github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         }
     }
 }

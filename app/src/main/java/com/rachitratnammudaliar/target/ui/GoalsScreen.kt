@@ -98,8 +98,16 @@ fun GoalsScreen(vm: TargetViewModel, state: TargetState, academic: AcademicState
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text("Goals", style = MaterialTheme.typography.headlineMedium, color = t.ink, modifier = Modifier.semantics { heading() }) }
-        item { Text("Progress is worked out from your courses, targets, lessons and study time. Nothing here is typed in.", style = MaterialTheme.typography.bodyMedium, color = t.muted) }
+        item {
+            val reached = goals.count { it.second.met }
+            val closest = goals.filterNot { it.second.met }.maxByOrNull { it.second.fraction }
+            Dashboard("Goals reached", "$reached of ${goals.size}",
+                closest?.let { "Next milestone · ${it.first.title}" }
+                    ?: if (goals.isEmpty()) "Add a goal to start tracking." else "You’ve reached every goal.") {
+                TextButton(onClick = { editing = GoalEntity(title = "", horizon = "LONG", type = GoalType.STUDY_YEAR.name, threshold = 36500, startDay = today.toEpochDay()) },
+                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Set a yearly study goal") }
+            }
+        }
         listOf(false to "Long-term", true to "Today").forEach { (daily, title) ->
             // Long-term: the goal closest to being reached comes first.
             val list = goals.filter { GoalType.fromName(it.first.type)?.daily == daily }.let { l -> if (daily) l else l.sortedWith(compareBy({ it.second.met }, { -it.second.fraction })) }
@@ -129,7 +137,7 @@ private fun GoalCard(g: GoalEntity, p: GoalProgress, today: LocalDate, checkins:
     val todays = Checkins.on(checkins, g.id, today)
     Card(Modifier.clickable(onClickLabel = "Edit") { onClick() }) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (closest) Text("Closest to reach", style = MaterialTheme.typography.labelLarge, color = t.accent)
+            if (closest) Text("Next milestone", style = MaterialTheme.typography.labelLarge, color = t.accent)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(g.title, style = MaterialTheme.typography.titleMedium, color = t.ink, modifier = Modifier.weight(1f))
                 if (p.met) Pill("Reached", t.done) else if (p.onTrack) Pill("On track", t.accent)

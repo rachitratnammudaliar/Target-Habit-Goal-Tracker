@@ -129,7 +129,9 @@ lab; shot wed-2240-light-mode
 adb shell cmd uimode night yes || true
 
 app settings; shot settings-1
-for i in 1 2 3 4 5 6 7 8; do scroll; shot "settings-$((i + 1))"; done
+tap "Appearance"; expect "Mint dark"; expect "Rose dark"; shot appearance
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Reminders"; expect "Reliability check"; shot reminder-controls
 
 settime 12162310
 lab; shot wed-2310-night-widget
@@ -243,17 +245,21 @@ settime27 01190900
 app focus; shot jan19-0900-focus-after-exams
 tap "Full day & history"; expect "Back to now"; tap "Back to now"
 app courses; tap "Topics & study timer"; expect "Study focus"
-tap "Goals"; expect "Long-term"
+tap "Goals"; expect "Long-term"; expect "Set a yearly study goal"
 tap "Insights"; expect "Life score"
 adb shell settings put system font_scale 1.6
 app focus; expect "Full day & history"; shot large-text
+settime27 01030900
+app focus; expect "Start studying"; shot exam-large-text
+settime27 01190900
 adb shell settings put system font_scale 1.0
 lab; shot jan19-0900-widget-after-exams
 settime 12201200
 
 # ---- Every tab ----
 for s in focus insights today courses goals; do app "$s"; shot "tab-$s"; done
-app insights; scroll; shot tab-insights-skips
+app insights; expect "so far"; tap "Compare all six areas"; expect "Hide radar"; shot tab-radar
+scroll; shot tab-insights-skips
 app today; scroll; shot tab-today-scrolled
 
 adb logcat -d | grep -B2 -A25 "FATAL EXCEPTION" > "$OUT/crashes.txt" || true

@@ -1,6 +1,9 @@
 package com.rachitratnammudaliar.target.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,7 +24,6 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -204,13 +206,21 @@ private fun Tabs(tab: Tab, shown: List<Tab>, onSettings: () -> Unit, onTab: (Tab
         topBar = {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                if (tab == Tab.FOCUS || tab == Tab.TODAY) {
-                    TextButton(onClick = { onTab(if (tab == Tab.FOCUS) Tab.TODAY else Tab.FOCUS) },
-                        modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(if (tab == Tab.FOCUS) "Full day & history" else "Back to now")
+                if (tab != Tab.INSIGHTS) {
+                    IconButton(onClick = onAdd) {
+                        Icon(Icons.Filled.Add, contentDescription = "Add", tint = t.onAccent,
+                            modifier = Modifier.size(36.dp).background(t.accent, CircleShape).padding(6.dp))
                     }
                 }
-                Box(Modifier.weight(1f))
+                if (tab == Tab.FOCUS || tab == Tab.TODAY) {
+                    TextButton(onClick = { onTab(if (tab == Tab.FOCUS) Tab.TODAY else Tab.FOCUS) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(if (tab == Tab.FOCUS) "Full day & history" else "Back to now", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                if (tab != Tab.FOCUS && tab != Tab.TODAY) {
+                    Text(tab.label, modifier = Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.headlineMedium, color = t.ink)
+                }
                 if (tab != Tab.TODAY) IconButton(onClick = onSettings) {
                     Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = t.ink)
                 }
@@ -230,16 +240,11 @@ private fun Tabs(tab: Tab, shown: List<Tab>, onSettings: () -> Unit, onTab: (Tab
                             Text(item.label, maxLines = 2, style = base.copy(fontSize = base.fontSize * (minOf(scale, 1.6f) / scale)))
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = t.onAccent, indicatorColor = t.accent, selectedTextColor = t.ink,
+                            selectedIconColor = t.accent, indicatorColor = t.accent.copy(alpha = 0.15f), selectedTextColor = t.accent,
                             unselectedIconColor = t.muted, unselectedTextColor = t.muted,
                         ),
                     )
                 }
-            }
-        },
-        floatingActionButton = {
-            if (tab != Tab.INSIGHTS) FloatingActionButton(onClick = onAdd, containerColor = t.accent, contentColor = t.onAccent) {
-                Icon(Icons.Filled.Add, contentDescription = "Add")
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },

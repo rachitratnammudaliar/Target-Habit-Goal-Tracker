@@ -109,6 +109,7 @@ fun InsightsScreen(
     var span by rememberSaveable { mutableIntStateOf(if (startOnCharts) Span.CHARTS.ordinal else Span.TODAY.ordinal) }
     var customIndex by rememberSaveable { mutableIntStateOf(1) }
     val current = Span.entries[span]
+    var radar by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -116,7 +117,7 @@ fun InsightsScreen(
                 when (current) { Span.TODAY -> "Today"; Span.WEEK -> "Last 7 days"; Span.CUSTOM -> "Last ${CUSTOM_DAYS[customIndex]} days"; Span.CHARTS -> "Charts" },
                 style = MaterialTheme.typography.labelLarge, color = t.muted,
             )
-            Text("Insights", style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
+
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Span.entries.forEach { s -> Pill(s.label, selected = s == current) { span = s.ordinal } }
             }
@@ -148,7 +149,7 @@ fun InsightsScreen(
                                 Text("Life score", style = MaterialTheme.typography.labelLarge, color = t.muted)
                                 Text(
                                     life?.let { ScoreRound.text(it) } ?: "–",
-                                    style = MaterialTheme.typography.displayMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = t.ink,
+                                    style = MaterialTheme.typography.displayMedium.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage, fontWeight = FontWeight.Bold), color = t.ink,
                                 )
                                 Text("Average of your six areas, 0 to 10", style = MaterialTheme.typography.bodySmall, color = t.muted)
                             }
@@ -157,13 +158,32 @@ fun InsightsScreen(
                                 Text(if (current == Span.WEEK) "vs the 7 days before" else "vs before", style = MaterialTheme.typography.bodySmall, color = t.muted)
                             }
                         }
-                        RadarChart(now.map { it.area.label }, now.map { it.score }, before?.map { it.score })
-                        if (before != null) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.TextButton(onClick = { radar = !radar }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(if (radar) "Hide radar" else "Compare all six areas")
+                        }
+                        if (radar) RadarChart(now.map { it.area.label }, now.map { it.score }, before?.map { it.score })
+                        if (radar && before != null) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Legend(t.accent, filled = true, "This period")
                             Legend(t.muted, filled = false, "Before")
                         }
                     }
                 }
+            }
+            if (current == Span.TODAY) item(key = "year") {
+                val summary = androidx.compose.runtime.remember(state, today) {
+                    val days = (1..today.dayOfYear).map { state.dayScore(today.withDayOfYear(it), today) }
+                    val week = (6L downTo 0L).map { state.dayScore(today.minusDays(it), today) }
+                    val prior = (13L downTo 7L).map { state.dayScore(today.minusDays(it), today) }
+                    "${days.sumOf { it.done }} targets done across ${days.count { it.done > 0 }} days" to DailyGuide.trend(prior + week)
+                }
+                Dashboard("${today.year} so far", summary.first, summary.second)
+            }
+            item(key = "how") {
+                Text("How each area is scored", style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.rachitratnammudaliar.target.ui.theme.Bricolage), color = t.ink, modifier = Modifier.semantics { heading() })
+            }
+            items(now.size, key = { now[it].area.name }) { i ->
+                val r = now[i]
+                AreaScoreCard(r)
             }
             item(key = "skips") {
                 val log by vm.skipLog.collectAsStateWithLifecycle()
@@ -175,33 +195,11 @@ fun InsightsScreen(
                         else com.rachitratnammudaliar.target.domain.SkipReason.entries.forEach { r ->
                             week[r]?.let { n -> Text("${r.label}: $n", style = MaterialTheme.typography.bodyMedium, color = if (r == com.rachitratnammudaliar.target.domain.SkipReason.NONE) t.missed else t.ink) }
                         }
-                        Text("Only you see this. \"Skipped for now\" has no reason yet.", style = MaterialTheme.typography.bodySmall, color = t.muted)
-                    }
-                }
-            }
-            item(key = "how") {
-                Text("How each area is scored", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
-            }
-            if (current == Span.TODAY) item(key = "year") {
-                val summary = androidx.compose.runtime.remember(state, today) {
-                    val days = (1..today.dayOfYear).map { state.dayScore(today.withDayOfYear(it), today) }
-                    val week = (6L downTo 0L).map { state.dayScore(today.minusDays(it), today) }
-                    val prior = (13L downTo 7L).map { state.dayScore(today.minusDays(it), today) }
-                    "${days.sumOf { it.done }} targets done across ${days.count { it.done > 0 }} days" to DailyGuide.trend(prior + week)
-                }
-                Card {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("${today.year} so far", style = MaterialTheme.typography.titleLarge, color = t.ink)
-                        Text(summary.first, color = t.ink)
-                        Text(summary.second, color = t.muted)
+                        if (week.isNotEmpty()) Text("Only you see this. \"Skipped for now\" has no reason yet.", style = MaterialTheme.typography.bodySmall, color = t.muted)
                     }
                 }
             }
 
-            items(now.size, key = { now[it].area.name }) { i ->
-                val r = now[i]
-                AreaScoreCard(r)
-            }
         }
     }
 }

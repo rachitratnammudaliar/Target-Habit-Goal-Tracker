@@ -51,12 +51,30 @@ data class Tokens(
 
 val DarkTokens = Tokens(
     dark = true,
+    bg = Color(0xFF0D1319), card = Color(0xFF19232C), ink = Color(0xFFF3F8FC),
+    muted = Color(0xFFB2C4CF), line = Color(0xFF384A56), accent = Color(0xFF85E6C3),
+    onAccent = Color(0xFF082B23), done = Color(0xFF8EE6AE), partly = Color(0xFFFFCD81),
+    missed = Color(0xFFFF9698), rest = Color(0xFFA3BCFF),
+    lessonFrom = Color(0xFF93E9C9), lessonTo = Color(0xFFACC7FF),
+)
+
+val RoseDark = Tokens(
+    dark = true,
     bg = Color(0xFF17080E), card = Color(0xFF26111A), ink = Color(0xFFFBEFF2), muted = Color(0xFFD1A9B5), line = Color(0xFF432030),
     accent = Color(0xFFFF6FA1), onAccent = Color(0xFF17080E),
     done = Color(0xFF6FD3A0), partly = Color(0xFFF2B84B), missed = Color(0xFFFF7A7A), rest = Color(0xFF8EC5FF),
 )
 
 val LightTokens = Tokens(
+    dark = false,
+    bg = Color(0xFFEFF5F4), card = Color.White, ink = Color(0xFF112727),
+    muted = Color(0xFF455F62), line = Color(0xFFCBDEDC), accent = Color(0xFF006850),
+    onAccent = Color.White, done = Color(0xFF1F6B45), partly = Color(0xFF805100),
+    missed = Color(0xFFB3303F), rest = Color(0xFF3F5FB8),
+    lessonFrom = Color(0xFF93E9C9), lessonTo = Color(0xFFACC7FF),
+)
+
+val RoseLight = Tokens(
     dark = false,
     bg = Color(0xFFF5E9EC), card = Color(0xFFFDF6F7), ink = Color(0xFF2A0E18), muted = Color(0xFF6B4452), line = Color(0xFFEBD3D9),
     accent = Color(0xFF8E1B45), onAccent = Color(0xFFFFFFFF),
@@ -116,10 +134,10 @@ private val AppTypography = Typography(
     titleSmall = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
     bodyLarge = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
     bodyMedium = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+    bodySmall = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
     labelLarge = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp),
-    labelSmall = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp),
+    labelMedium = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    labelSmall = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp),
 )
 
 /** Numbers that should line up: tabular figures in Bricolage. */
@@ -127,8 +145,10 @@ val Numbers = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fo
 
 /** The stored names DARK, LIGHT and SYSTEM stay as they were; [tokens] is null for SYSTEM, which follows the phone. */
 enum class ThemeMode(val label: String, val tokens: Tokens?) {
-    DARK("Rose dark", DarkTokens),
-    LIGHT("Rose light", LightTokens),
+    DARK("Mint dark", DarkTokens),
+    LIGHT("Mint light", LightTokens),
+    ROSE_DARK("Rose dark", RoseDark),
+    ROSE_LIGHT("Rose light", RoseLight),
     MIDNIGHT("Midnight", MidnightTokens),
     FOREST("Forest", ForestTokens),
     VIOLET("Violet", VioletTokens),
