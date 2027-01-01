@@ -3,6 +3,8 @@ package com.rachitratnammudaliar.target.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.selected
+import com.rachitratnammudaliar.target.domain.DailyGuide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +78,7 @@ import java.time.LocalDate
  * areas as cards that open and close (frozen ones dimmed), and Hold the line, the week and the rules at the end.
  */
 @Composable
-fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar: SnackbarHostState, padding: PaddingValues) {
+fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar: SnackbarHostState, padding: PaddingValues, onFullDay: () -> Unit) {
     val t = LocalTokens.current
     val metas by vm.metas.collectAsStateWithLifecycle()
     val modes by vm.modes.collectAsStateWithLifecycle()
@@ -92,15 +94,19 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
     }
     var showAll by rememberSaveable { mutableStateOf(false) }
 
-    val due = state.dueOn(today, today).filter { it.id in metas }
+    val due = state.dueOn(today, today)
     val careerFrozen = Freeze.career(modes, freezeWork)
     fun frozen(h: Habit): Boolean = careerFrozen && metas[h.id]?.area == Area.CAREER
     // Skipped targets never count (a rest or focus day skips what doesn't count); ticking one counts as a bonus.
     val counted = due.filter { !frozen(it) && state.dayState(it, today, today).status != Status.SKIPPED }
     val done = counted.count { state.dayState(it, today, today).status == Status.DONE }
     val nextExam = if (modes.examMode) Exams.upcoming(modes.exams, today).firstOrNull() else null
-    val open = counted.filter { state.dayState(it, today, today).status.let { s -> s != Status.DONE && s != Status.SKIPPED } }
-    val next = open.minByOrNull { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area, it.name) }
+    val open = counted.filter { state.dayState(it, today, today).status in setOf(Status.PENDING, Status.PARTLY) }
+    val recovering = DailyGuide.recover(state.dayScore(today.minusDays(1), today)) && done == 0 && !dayPlans.rest(today)
+    val minute = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+    val available = open.filter { it.kindValue() != Kind.BY_TIME || it.timeMinutes <= minute }
+    val candidates = available.ifEmpty { open }
+    val next = candidates.minByOrNull { DaySequence.rank(it.kindValue() == Kind.BY_TIME, it.timeMinutes, metas[it.id]?.area, it.name) }
     val areas = Area.entries.filter { it != Area.HOLD }
 
     fun tap(h: Habit) {
@@ -109,7 +115,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 when (r) {
                     is TapResult.Done -> undoSnackbar(snackbar, "${h.name}: done", r.undo)
                     is TapResult.Undone -> undoSnackbar(snackbar, "${h.name}: undone", r.undo)
-                    is TapResult.StillDone -> snackbar.showSnackbar("${h.name} is done from the amount. Change it from Today.")
+                    is TapResult.StillDone -> snackbar.showSnackbar("${h.name} is done from the amount. Change it in Full day & history.")
                 }
             }
         }
@@ -123,22 +129,13 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
         item(key = "head") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH)), style = MaterialTheme.typography.labelLarge, color = t.muted)
-                Text("Focus", style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
+                Text("Today", style = MaterialTheme.typography.headlineLarge, color = t.ink, modifier = Modifier.semantics { heading() })
             }
         }
-        item(key = "night") {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            val hour = java.time.LocalTime.now().hour
-            if (hour >= 21 || hour < 4) OutlinedButton(
-                onClick = { context.startActivity(android.content.Intent(context, com.rachitratnammudaliar.target.routine.NightCheckActivity::class.java)) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) { Text("🌙 Night check") }
-        }
-        item(key = "plan") { PlanCard(vm, state, today) }
-        if (metas.isEmpty() || state.active.none { it.id in metas }) item(key = "setup") {
+        if (state.active.isEmpty()) item(key = "setup") {
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Set up Target 3.0", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
+                    Text("Set up your routine", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
                     Text(
                         "Adds your daily targets in six areas: Body, Routine, Study, Career, Faith and People. Lessons come from your timetable, and Hold the line has its own card below. You can change or remove any of them.",
                         style = MaterialTheme.typography.bodyMedium, color = t.muted,
@@ -148,7 +145,11 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
             }
         }
         // The cards below follow Settings → Home screen: shown or hidden, in the chosen order.
-        look.shownCards.forEach { key ->
+        val order = look.shownCards.let { cards ->
+            if (look.cards == com.rachitratnammudaliar.target.domain.Look.CARDS && "next" in cards)
+                listOf("next") + (cards - "next") else cards
+        }
+        (if ("next" in order) order.toMutableList().apply { add(indexOf("next") + 1, "controls") } else listOf("controls") + order).forEach { key ->
             when (key) {
                 "score" -> {
                 item(key = "score") {
@@ -188,12 +189,6 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                 }
                 }
                 "next" -> {
-                item(key = "chips") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FocusPill("Focus", selected = !showAll) { showAll = false }
-                        FocusPill("All", selected = showAll) { showAll = true }
-                    }
-                }
                 if (next != null && !showAll) item(key = "next") {
                     val area = metas[next.id]?.area
                     Column(
@@ -201,7 +196,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            if (next.kindValue() == Kind.BY_TIME) "Next up · ${clock(next.timeMinutes)}" else "Next up",
+                            if (recovering) "Fresh start · one thing is enough" else if (next.kindValue() == Kind.BY_TIME) "Next up · ${clock(next.timeMinutes)}" else "Next up",
                             style = MaterialTheme.typography.labelLarge, color = t.ink.copy(alpha = 0.8f),
                         )
                         Text("${next.emoji} ${next.name}", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif), color = t.ink)
@@ -213,11 +208,35 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
                     }
                 }
                 }
+                "controls" -> {
+        item(key = "night") {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val hour = java.time.LocalTime.now().hour
+            if (hour >= 21 || hour < 4) OutlinedButton(
+                onClick = { context.startActivity(android.content.Intent(context, com.rachitratnammudaliar.target.routine.NightCheckActivity::class.java)) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text("🌙 Night check") }
+        }
+        item(key = "plan") { PlanCard(vm, state, today) }
+        if (next == null && counted.isNotEmpty() && done == counted.size) item(key = "complete") {
+            Text("All done for today", style = MaterialTheme.typography.titleLarge, color = t.ink)
+        }
+                }
                 "areas" -> {
+                item(key = "chips") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FocusPill("Now", selected = !showAll) { showAll = false }
+                        FocusPill("All areas", selected = showAll) { showAll = true }
+                    }
+                }
+                items(due.filter { it.id !in metas }, key = { "personal-" + it.id }) { h ->
+                    TargetRow(h, state.dayState(h, today, today), state.streak(h, today),
+                        onCircle = { tap(h) }, onOpen = onFullDay)
+                }
                 items(areas, key = { it.name }) { area ->
                     val inArea = due.filter { metas[it.id]?.area == area }
                     if (inArea.isNotEmpty()) {
-                        val isOpen = true
+                        val isOpen = showAll || (next != null && area == metas[next.id]?.area)
                         AreaCard(
                             area, inArea, metas, state, today, careerFrozen && area == Area.CAREER, isOpen,
                             onTap = ::tap,
@@ -238,7 +257,7 @@ fun FocusScreen(vm: TargetViewModel, state: TargetState, today: LocalDate, snack
 private fun FocusPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val t = LocalTokens.current
     Box(
-        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(if (selected) t.accent else t.card)
+        Modifier.heightIn(min = 48.dp).semantics { this.selected = selected }.clip(RoundedCornerShape(50)).background(if (selected) t.accent else t.card)
             .clickable(role = Role.Tab, onClickLabel = label, onClick = onClick).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) t.onAccent else t.muted) }
@@ -256,13 +275,15 @@ private fun AreaCard(
     onTap: (Habit) -> Unit,
 ) {
     val t = LocalTokens.current
+    var expanded by rememberSaveable(area, open) { mutableStateOf(open) }
     val tint = Color(area.color)
-    val count = if (frozen) AreaCount(0, 0) else AreaCount(targets.count { state.dayState(it, today, today).status == Status.DONE }, targets.size)
+    val statuses = targets.map { state.dayState(it, today, today).status }
+    val count = if (frozen) AreaCount(0, 0) else AreaCount(statuses.count { it == Status.DONE }, statuses.count { it != Status.SKIPPED })
     val groups = targets.mapNotNull { metas[it.id]?.group?.takeIf { g -> g.isNotEmpty() } }.distinct()
     Card {
         Column(Modifier.fillMaxWidth().alpha(if (frozen) 0.6f else 1f)) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClickLabel = if (expanded) "Collapse" else "Expand") { expanded = !expanded }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -272,9 +293,9 @@ private fun AreaCard(
                     val sub = if (frozen) "Frozen in exam mode · streak kept" else groups.joinToString(", ")
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = t.muted)
                 }
-                Text(if (frozen) "Frozen" else "${count.done} of ${count.due}", style = MaterialTheme.typography.labelLarge, color = if (frozen) t.muted else tint)
+                Text(if (frozen) "Frozen" else "${count.done} of ${count.due} " + if (expanded) "−" else "+", style = MaterialTheme.typography.labelLarge, color = if (frozen) t.muted else t.ink)
             }
-            if (open) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (expanded) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 targets.groupBy { metas[it.id]?.group.orEmpty() }.forEach { (group, rows) ->
                     if (group.isNotEmpty()) Text(group, style = MaterialTheme.typography.labelMedium, color = t.muted)
                     rows.forEach { h -> FocusRow(h, state, today, tint, frozen, onTap) }

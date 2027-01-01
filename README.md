@@ -1,5 +1,15 @@
 # Target – Habit & Goal Tracker
 
+## 4.0.0
+
+Android · Today puts the next action first. Full day & history keeps date navigation and detailed logging. Expand individual areas or see them all. Your targets, grades and history stay on this phone.
+
+- Open Study for topics and the study timer. Weekly study goals now suggest a daily pace.
+- See progress since January and a seven-day comparison in Insights. After a difficult day, start with one priority.
+- Larger controls, labeled widget actions and fewer reminders for targets set aside by the daily plan.
+- Four default tabs share one Today destination. Existing home and tab preferences are retained.
+
+
 **An offline tracker for your daily targets, your long-term goals and your grades. Android first; the iPhone version is still 1.2.**
 
 🌐 **[rachitratnammudaliar.github.io/Target-Habit-Goal-Tracker](https://rachitratnammudaliar.github.io/Target-Habit-Goal-Tracker/)**

@@ -252,6 +252,7 @@ fun SettingsScreen(vm: TargetViewModel, onBack: () -> Unit, onReliability: () ->
             )
 
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Text("What’s new in 4.0 · Today brings your next action and history together. Open Study for topics and timers, Goals for daily steps and Insights for your year so far.", style = MaterialTheme.typography.bodyMedium)
             Text("Target $version · github.com/rachitratnammudaliar/Target-Habit-Goal-Tracker", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

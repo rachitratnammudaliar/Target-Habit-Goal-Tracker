@@ -64,7 +64,7 @@ fun StudyPickCard(vm: TargetViewModel, academic: AcademicState, day: LocalDate, 
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Study focus", style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.semantics { heading() })
             if (academic.activeCourses.isEmpty()) {
-                Text("Add a course in the Courses tab, then pick what to study.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
+                Text("Add a course in the Study tab, then pick what to study.", style = MaterialTheme.typography.bodyMedium, color = t.muted)
             } else if (bySubject.isEmpty()) {
                 Text(
                     "Pick subjects and topics for ${when (day) { today -> "today"; today.plusDays(1) -> "tomorrow"; else -> "this day" }}. Add as many as you like.",

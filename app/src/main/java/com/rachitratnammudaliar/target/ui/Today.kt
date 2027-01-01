@@ -407,7 +407,7 @@ fun TargetRow(h: Habit, s: DayState, streak: Int, onCircle: () -> Unit, onOpen: 
     val content = @Composable {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(56.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = circleAction(h, s)) { onCircle() }
+                Modifier.size(56.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = h.name + ", " + s.status.label + ". " + circleAction(h, s)) { onCircle() }
                     .semantics { contentDescription = circleAction(h, s); stateDescription = s.status.label },
                 contentAlignment = Alignment.Center,
             ) { StatusMark(s.status) }

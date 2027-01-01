@@ -1,6 +1,13 @@
 package com.rachitratnammudaliar.target.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,17 +54,20 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 enum class Tab(val label: String, val icon: ImageVector) {
-    FOCUS("Focus", Icons.Filled.Home),
+    FOCUS("Today", Icons.Filled.Home),
     INSIGHTS("Insights", Icons.Filled.DateRange),
-    TODAY("Today", Icons.Filled.CheckCircle),
+    TODAY("Full day", Icons.Filled.CheckCircle),
     COURSES("Study", Icons.Filled.List),
     GOALS("Goals", Icons.Filled.Star),
 }
 
-/** The app: five tabs (Focus, Insights, Today, Courses, Goals) plus Add, and the screens they open. */
+// Keep both stored routes for upgrades, shortcuts and the date editor.
+internal fun bottomTabs(shown: List<Tab>): List<Tab> =
+    shown.map { if (it == Tab.TODAY) Tab.FOCUS else it }.distinct()
+
 @Composable
 fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
-    val tabNames = Tab.entries.map { it.name.lowercase() } + "week"
+    val tabNames = Tab.entries.map { it.name.lowercase() } + "week" + "history"
     var route by rememberSaveable { mutableStateOf(if (startScreen in tabNames) "tabs" else startScreen) }
     var tab by rememberSaveable { mutableStateOf(initialTab(startScreen, vm.prefs.focusHome, vm.prefs.homeLook.value)) }
     // A notification asked for a screen while the app was open.
@@ -132,10 +142,14 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
             val s = state
             val healthNote = if (s?.usesHealth == true) healthFallback(vm.health.status(), connected) else null
             val home by vm.prefs.homeLook.collectAsStateWithLifecycle()
-            Tabs(tab, home.shownTabs.map { Tab.valueOf(it) }, onTab = { tab = it }, onAdd = { adding = true }) { padding, snackbar ->
+            val visible = bottomTabs(home.shownTabs.map { Tab.valueOf(it) })
+            BackHandler(enabled = tab == Tab.TODAY && "FOCUS" in home.shownTabs) { tab = Tab.FOCUS }
+            Tabs(tab, visible, onSettings = { route = "settings" }, onTab = {
+                tab = if (it == Tab.FOCUS && "FOCUS" !in home.shownTabs && tab != Tab.TODAY) Tab.TODAY else it
+            }, onAdd = { adding = true }) { padding, snackbar ->
                 if (s == null) return@Tabs
                 when (tab) {
-                    Tab.FOCUS -> FocusScreen(vm, s, today, snackbar, padding)
+                    Tab.FOCUS -> FocusScreen(vm, s, today, snackbar, padding) { tab = Tab.TODAY }
                     Tab.TODAY -> TodayScreen(
                         vm, s, today, healthNote, snackbar,
                         lessonCard = { val vac by vm.modes.collectAsStateWithLifecycle(); val dayPlans by vm.plans.collectAsStateWithLifecycle(); if (!com.rachitratnammudaliar.target.domain.DayPlan.noClasses(vac, dayPlans, today)) LessonCard(academic, today, now, onSkip = { vm.skipLesson(it, today) }) { lesson, yes -> vm.answerLesson(lesson, today, yes) } },
@@ -148,7 +162,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
                     Tab.INSIGHTS -> InsightsScreen(vm, s, today, padding, startOnCharts = startScreen == "week") {
                         WeekScreen(s, academic, today, PaddingValues(0.dp), onReview = { route = "review" })
                     }
-                    Tab.COURSES -> CoursesScreen(academic, today, padding, onOpen = { route = "course:$it" }, onPaste = { route = "paste:0" }, onTimetable = { route = "timetable" }, onNew = { newCourse = true })
+                    Tab.COURSES -> CoursesScreen(vm, academic, today, padding, onOpen = { route = "course:$it" }, onPaste = { route = "paste:0" }, onTimetable = { route = "timetable" }, onNew = { newCourse = true })
                     Tab.GOALS -> GoalsScreen(vm, s, academic, today, padding)
                 }
             }
@@ -171,7 +185,7 @@ fun AppRoot(startScreen: String = "today", vm: TargetViewModel = viewModel()) {
 
 /** Which tab to open first: Focus for the usual start (and the notifications that open Today), unless it is switched off. */
 fun initialTab(startScreen: String, focusHome: Boolean, look: com.rachitratnammudaliar.target.domain.HomeLook = com.rachitratnammudaliar.target.domain.HomeLook()): Tab =
-    if (startScreen == "today") Tab.valueOf(look.start(focusHome)) else if (startScreen == "week") Tab.INSIGHTS else Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY
+    if (startScreen == "history") Tab.TODAY else if (startScreen == "today") Tab.valueOf(look.start(focusHome)) else if (startScreen == "week") Tab.INSIGHTS else Tab.entries.firstOrNull { it.name.equals(startScreen, true) } ?: Tab.TODAY
 
 /** What to say when fitness targets can't fill themselves; null when Samsung Health is connected. */
 fun healthFallback(status: Health.Status, connected: Boolean): String? = when {
@@ -182,23 +196,38 @@ fun healthFallback(status: Health.Status, connected: Boolean): String? = when {
 }
 
 @Composable
-private fun Tabs(tab: Tab, shown: List<Tab>, onTab: (Tab) -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues, SnackbarHostState) -> Unit) {
+private fun Tabs(tab: Tab, shown: List<Tab>, onSettings: () -> Unit, onTab: (Tab) -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues, SnackbarHostState) -> Unit) {
     val t = LocalTokens.current
     val snackbar = remember { SnackbarHostState() }
     Scaffold(
         containerColor = t.bg,
+        topBar = {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                if (tab == Tab.FOCUS || tab == Tab.TODAY) {
+                    TextButton(onClick = { onTab(if (tab == Tab.FOCUS) Tab.TODAY else Tab.FOCUS) },
+                        modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(if (tab == Tab.FOCUS) "Full day & history" else "Back to now")
+                    }
+                }
+                Box(Modifier.weight(1f))
+                if (tab != Tab.TODAY) IconButton(onClick = onSettings) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = t.ink)
+                }
+            }
+        },
         bottomBar = {
             NavigationBar(containerColor = t.card) {
                 shown.forEach { item ->
                     NavigationBarItem(
-                        selected = tab == item,
+                        selected = tab == item || (tab == Tab.TODAY && item == Tab.FOCUS),
                         onClick = { onTab(item) },
                         icon = { Icon(item.icon, contentDescription = null) },
-                        // Tab labels grow with the text size up to 1.3x and stay on one line; everything else scales fully.
+                        // Tab labels grow with the text size up to 1.6x and can wrap; everything else scales fully.
                         label = {
                             val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
                             val base = MaterialTheme.typography.labelMedium
-                            Text(item.label, maxLines = 1, softWrap = false, style = base.copy(fontSize = base.fontSize * (minOf(scale, 1.3f) / scale)))
+                            Text(item.label, maxLines = 2, style = base.copy(fontSize = base.fontSize * (minOf(scale, 1.6f) / scale)))
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = t.onAccent, indicatorColor = t.accent, selectedTextColor = t.ink,

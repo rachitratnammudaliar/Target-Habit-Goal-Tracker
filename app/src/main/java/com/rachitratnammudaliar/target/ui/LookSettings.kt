@@ -106,13 +106,14 @@ fun HomeLookSettings(vm: TargetViewModel) {
     val tabLabel = Tab.entries.associate { it.name to it.label }
 
     SectionLabel("Home screen")
-    Text("Focus cards", style = MaterialTheme.typography.bodyMedium)
+    Text("Today cards", style = MaterialTheme.typography.bodyMedium)
     Hint("Switch cards on or off, and move them with the arrows.")
     OrderList(h.cards, h.hiddenCards, { Look.cardLabel(it) },
         onShow = { k, on -> save(h.copy(hiddenCards = if (on) h.hiddenCards - k else h.hiddenCards + k)) },
         onMove = { k, by -> save(h.copy(cards = Look.move(h.cards, k, by))) })
 
     Spacer(Modifier.height(8.dp))
+    Hint("Today and Full day share one tab. Choose which view opens below.")
     Text("Bottom tabs", style = MaterialTheme.typography.bodyMedium)
     OrderList(h.tabs, h.hiddenTabs, { tabLabel[it] ?: it },
         onShow = { k, on ->

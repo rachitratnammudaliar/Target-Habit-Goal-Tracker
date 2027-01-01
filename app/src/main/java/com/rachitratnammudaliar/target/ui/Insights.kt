@@ -3,6 +3,10 @@ package com.rachitratnammudaliar.target.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.rachitratnammudaliar.target.domain.DailyGuide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,10 +117,10 @@ fun InsightsScreen(
                 style = MaterialTheme.typography.labelLarge, color = t.muted,
             )
             Text("Insights", style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Span.entries.forEach { s -> Pill(s.label, selected = s == current) { span = s.ordinal } }
             }
-            if (current == Span.CUSTOM) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (current == Span.CUSTOM) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CUSTOM_DAYS.forEachIndexed { i, d -> Pill("$d days", selected = i == customIndex, small = true) { customIndex = i } }
             }
         }
@@ -178,6 +182,22 @@ fun InsightsScreen(
             item(key = "how") {
                 Text("How each area is scored", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink, modifier = Modifier.semantics { heading() })
             }
+            if (current == Span.TODAY) item(key = "year") {
+                val summary = androidx.compose.runtime.remember(state, today) {
+                    val days = (1..today.dayOfYear).map { state.dayScore(today.withDayOfYear(it), today) }
+                    val week = (6L downTo 0L).map { state.dayScore(today.minusDays(it), today) }
+                    val prior = (13L downTo 7L).map { state.dayScore(today.minusDays(it), today) }
+                    "${days.sumOf { it.done }} targets done across ${days.count { it.done > 0 }} days" to DailyGuide.trend(prior + week)
+                }
+                Card {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("${today.year} so far", style = MaterialTheme.typography.titleLarge, color = t.ink)
+                        Text(summary.first, color = t.ink)
+                        Text(summary.second, color = t.muted)
+                    }
+                }
+            }
+
             items(now.size, key = { now[it].area.name }) { i ->
                 val r = now[i]
                 AreaScoreCard(r)
@@ -190,7 +210,7 @@ fun InsightsScreen(
 private fun Pill(label: String, selected: Boolean, small: Boolean = false, onClick: () -> Unit) {
     val t = LocalTokens.current
     Box(
-        Modifier.heightIn(min = if (small) 36.dp else 44.dp).clip(RoundedCornerShape(50))
+        Modifier.heightIn(min = 48.dp).semantics { this.selected = selected }.clip(RoundedCornerShape(50))
             .background(if (selected) t.accent else t.card)
             .clickable(role = Role.Tab, onClickLabel = label, onClick = onClick)
             .padding(horizontal = if (small) 12.dp else 18.dp),

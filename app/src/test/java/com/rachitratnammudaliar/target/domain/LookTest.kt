@@ -32,7 +32,7 @@ class LookTest {
     @Test fun startTabFallsBackToAShownTab() {
         assertEquals("FOCUS", HomeLook().start(focusHome = true))
         assertEquals("TODAY", HomeLook().start(focusHome = false))
-        assertEquals("INSIGHTS", HomeLook(startTab = "GOALS", hiddenTabs = setOf("GOALS", "FOCUS")).start(true))
+        assertEquals("TODAY", HomeLook(startTab = "GOALS", hiddenTabs = setOf("GOALS", "FOCUS")).start(true))
         // Hiding every tab still leaves one.
         assertEquals(listOf("FOCUS"), HomeLook(hiddenTabs = Look.TABS.toSet()).shownTabs)
     }

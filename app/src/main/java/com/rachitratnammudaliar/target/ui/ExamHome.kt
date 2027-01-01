@@ -185,9 +185,9 @@ fun ExamHome(vm: TargetViewModel, state: TargetState, today: LocalDate, snackbar
                     style = MaterialTheme.typography.bodyMedium, color = t.ink.copy(alpha = 0.85f),
                 )
                 Text(
-                    topic?.let { "Topic: $it" } ?: "No topic picked for today",
+                    topic?.let { "Topic: $it" } ?: "Choose today’s topic",
                     style = MaterialTheme.typography.bodyMedium, color = t.ink,
-                    modifier = Modifier.clickable(role = Role.Button) { topics = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Choose study topics") { topics = !topics }.padding(vertical = 10.dp),
                 )
                 Button(onClick = ::toggleTimer, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(if (timerStart > 0) "⏸ Stop · ${studyMinutesText(runningMin)}" else "▶ Start studying", style = MaterialTheme.typography.titleMedium)

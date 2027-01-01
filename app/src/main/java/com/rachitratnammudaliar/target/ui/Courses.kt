@@ -109,7 +109,7 @@ fun studyMinutes(academic: AcademicState, courseId: Long?, from: LocalDate, to: 
 fun hoursText(minutes: Long): String = if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min".replace(" 0 min", "")
 
 @Composable
-fun CoursesScreen(academic: AcademicState, today: LocalDate, padding: PaddingValues, onOpen: (Long) -> Unit, onPaste: () -> Unit, onTimetable: () -> Unit, onNew: () -> Unit) {
+fun CoursesScreen(vm: TargetViewModel, academic: AcademicState, today: LocalDate, padding: PaddingValues, onOpen: (Long) -> Unit, onPaste: () -> Unit, onTimetable: () -> Unit, onNew: () -> Unit) {
     val t = LocalTokens.current
     val courses = academic.activeCourses
     val summaries = courses.map { it to academic.summary(it) }
@@ -121,7 +121,14 @@ fun CoursesScreen(academic: AcademicState, today: LocalDate, padding: PaddingVal
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Scores", style = MaterialTheme.typography.headlineMedium, color = t.ink, modifier = Modifier.semantics { heading() })
+            Text("Study", style = MaterialTheme.typography.headlineMedium, color = t.ink, modifier = Modifier.semantics { heading() })
+        }
+        item(key = "study-plan") {
+            var expanded by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (expanded) "Hide study plan" else "Topics & study timer")
+            }
+            if (expanded) StudyPickCard(vm, academic, today, today)
         }
         item {
             Card {

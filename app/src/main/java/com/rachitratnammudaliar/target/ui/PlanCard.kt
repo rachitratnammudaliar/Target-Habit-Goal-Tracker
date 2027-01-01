@@ -78,7 +78,7 @@ fun PlanCard(vm: TargetViewModel, state: TargetState, today: LocalDate) {
                         style = MaterialTheme.typography.bodySmall, color = t.muted,
                     )
                 } else {
-                    Text("Today", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
+                    Text("Adjust today", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif), color = t.ink)
                     plans.examFrom?.takeIf { it.isAfter(today) }?.let {
                         Text("📚 Exam focus starts ${it.format(short)}", style = MaterialTheme.typography.bodyMedium, color = t.ink)
                     }

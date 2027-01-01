@@ -11,6 +11,8 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.action.Action
+import androidx.glance.semantics.semantics
+import androidx.glance.semantics.contentDescription
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -128,7 +130,14 @@ private fun Pill(label: String, action: Action, filled: Boolean, modifier: Glanc
     // Icon-only pills (▶ ■ ⏭) are narrower, so three fit side by side at 2×2.
     val side = if (label.length <= 2) 9.dp else 12.dp
     Box(
-        modifier = modifier.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = side, vertical = 6.dp).clickable(action),
+        modifier = modifier.semantics {
+            contentDescription = when (label) {
+                "⏭" -> "Skip or reschedule"
+                "▶" -> "Start timer"
+                "■" -> "Stop timer"
+                else -> label
+            }
+        }.background(if (filled) R_ACCENT else R_CARD).cornerRadius(16.dp).padding(horizontal = side, vertical = 6.dp).clickable(action),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, maxLines = 1, style = TextStyle(color = if (filled) R_ON_ACCENT else R_INK, fontWeight = FontWeight.Medium, fontSize = 13.sp))
@@ -163,7 +172,7 @@ private fun RoutineContent(v: RoutineView) {
             when {
                 v.night && v.detail.contains("left") -> Pill("Start", openNight, filled = true)
                 v.rest && v.step != null -> Pill(if (v.step == Step.FAMILY) "✓ Called" else "🙏 Prayed", done, filled = true)
-                v.rest -> Pill("+ Bonus tick", actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_SCREEN, "today")), filled = false)
+                v.rest -> Pill("+ Bonus tick", actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_SCREEN, "history")), filled = false)
                 v.step == Step.LITHUANIAN -> {
                     val mondly = context.packageManager.getLaunchIntentForPackage(DayPlan.MONDLY)
                         ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=${DayPlan.MONDLY}"))

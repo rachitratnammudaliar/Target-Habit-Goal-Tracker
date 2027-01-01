@@ -1,6 +1,7 @@
 package com.rachitratnammudaliar.target.notify
 
 import android.Manifest
+import com.rachitratnammudaliar.target.domain.DayPlan
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -88,6 +89,8 @@ object Notifier {
         return when (e.kind) {
             EventKind.TARGET -> {
                 val t = db.dao().target(e.refId)?.takeIf { !it.archived } ?: return null
+                val plans = prefs.plans.value
+                if (DayPlan.setAside(DayPlan.kind(plans, e.day), t.id, t.name, plans.focusIds)) return null
                 val logs = db.dao().logs().filter { it.targetId == t.id && it.epochDay == e.day.toEpochDay() }.map { it.toLog() }
                 if (DayRules.state(t.goal(), logs, e.day, today, prefs.rulesFrom).status != Status.PENDING) return null
                 base(TARGETS).setContentTitle("${t.emoji} ${t.name}")
@@ -117,6 +120,8 @@ object Notifier {
             }
             EventKind.SUMMARY -> {
                 val state = db.dao().targets().filter { !it.archived }
+                val plans = prefs.plans.value
+                if (DayPlan.setAside(DayPlan.kind(plans, e.day), t.id, t.name, plans.focusIds)) return null
                 val logs = db.dao().logs().groupBy { it.targetId }
                 val goals = state.map { it.goal() to logs[it.id].orEmpty().map { l -> l.toLog() }.groupBy { l -> l.date } }
                 val score = DayRules.dayScore(goals, e.day, today, prefs.rulesFrom)

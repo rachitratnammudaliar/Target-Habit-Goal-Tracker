@@ -86,7 +86,7 @@ object Look {
     /** Focus cards that can be hidden or moved. */
     val CARDS = listOf("score", "exam", "next", "areas", "hold", "week", "usage", "rules")
     /** The bottom tabs, by their names. */
-    val TABS = listOf("FOCUS", "INSIGHTS", "TODAY", "COURSES", "GOALS")
+    val TABS = listOf("FOCUS", "TODAY", "COURSES", "GOALS", "INSIGHTS")
 
     fun cardLabel(key: String) = when (key) {
         "score" -> "Score strip"
